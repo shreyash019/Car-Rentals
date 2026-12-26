@@ -9,7 +9,7 @@ export const BRAND = {
   name: "Car Rentals",
   shortName: "CR",
   tagline: "Rent the right car in minutes",
-  description: "Book cars from trusted local partners, with free cancellation and clear prices.",
+  description: "Book cars from trusted local partners, with clear prices.",
 
   /** Full logo (icon + name), roughly 4:1. Used in headers. */
   logoUrl: "https://placehold.co/320x80/1d4ed8/ffffff/png?text=Car+Rentals&font=montserrat",

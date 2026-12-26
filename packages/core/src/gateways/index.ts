@@ -10,13 +10,20 @@ import type {
   HourlyBooking,
   HourlyQuote,
   HourlyQuoteRequest,
+  Login,
   Payment,
+  PlaceOption,
+  Register,
+  RequestPasswordReset,
+  ResetPassword,
   SelfDriveBooking,
   SelfDriveQuote,
   SelfDriveQuoteRequest,
   User,
   Vehicle,
   VehicleSearch,
+  Verification,
+  VerifyCode,
 } from "@car-rentals/contracts";
 
 // Rules for every gateway:
@@ -24,15 +31,34 @@ import type {
 // - `idempotencyKey`: send the same key when retrying the same action. The action then happens once.
 
 export interface SessionGateway {
-  getCurrentUser(): Promise<User>;
+  /** null when nobody is logged in. */
+  getCurrentUser(): Promise<User | null>;
+  login(input: Login): Promise<User>;
+  logout(): Promise<void>;
+  /** Sends a code. The account exists only after `verifyRegistration`. */
+  register(input: Register): Promise<Verification>;
+  /** Creates the account and logs in. */
+  verifyRegistration(input: VerifyCode): Promise<User>;
+  /** Answers the same way for unknown emails, so nobody can find out who has an account. */
+  requestPasswordReset(input: RequestPasswordReset): Promise<Verification>;
+  resetPassword(input: ResetPassword): Promise<void>;
+  resendCode(verificationId: string): Promise<Verification>;
 }
 
+/** Works without login. */
+export interface PlaceGateway {
+  listPlaces(): Promise<PlaceOption[]>;
+}
+
+/** Works without login. */
 export interface FleetGateway {
   listCentres(): Promise<Centre[]>;
   getCentre(centreId: string): Promise<Centre>;
   searchVehicles(search: VehicleSearch): Promise<Vehicle[]>;
   getVehicle(vehicleId: string): Promise<Vehicle>;
 }
+
+// Prices can be seen without login. Booking needs a customer.
 
 export interface CabGateway {
   getQuotes(request: CabQuoteRequest): Promise<CabQuote[]>;
@@ -65,6 +91,7 @@ export interface PaymentGateway {
 
 export type Gateways = {
   session: SessionGateway;
+  places: PlaceGateway;
   fleet: FleetGateway;
   cab: CabGateway;
   hourly: HourlyGateway;

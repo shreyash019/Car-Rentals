@@ -14,6 +14,9 @@ export class GatewayError extends Error {
 const USER_MESSAGES: Record<ErrorCode, string> = {
   VALIDATION_FAILED: "Some details aren't right. Check them and try again.",
   UNAUTHENTICATED: "Please log in to continue.",
+  INVALID_CREDENTIALS: "That email or password isn't right. Check them and try again.",
+  INVALID_CODE: "That code isn't right, or it has expired. Check it or ask for a new one.",
+  ACCOUNT_EXISTS: "There's already an account with this email. Log in instead.",
   FORBIDDEN: "You don't have access to this.",
   NOT_FOUND: "We couldn't find what you're looking for.",
   INVALID_STATE: "This has changed since you opened it. Refresh the page and try again.",

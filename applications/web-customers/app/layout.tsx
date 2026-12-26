@@ -2,7 +2,9 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { APP_THEME, BRAND, themeScript, StarField } from "@car-rentals/ui";
 import "./globals.css";
-import { Header, Footer } from "@/components";
+import { Suspense } from "react";
+import { Footer } from "@/components";
+import { SiteHeader, SiteHeaderFallback } from "@/features/site-header";
 import { Providers } from "./providers";
 
 const geistSans = Geist({
@@ -61,7 +63,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col">
         <StarField />
         <Providers>
-          <Header />
+          <Suspense fallback={<SiteHeaderFallback />}>
+            <SiteHeader />
+          </Suspense>
           {children}
           <Footer />
         </Providers>

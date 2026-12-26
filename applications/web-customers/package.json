@@ -9,15 +9,17 @@
     "lint": "eslint"
   },
   "dependencies": {
-    "next": "16.4.6",
-    "react": "19.3.0",
-    "react-dom": "19.3.0",
-    "@car-rentals/ui": "workspace:*",
     "@car-rentals/contracts": "workspace:*",
     "@car-rentals/core": "workspace:*",
     "@car-rentals/demo-panel": "workspace:*",
     "@car-rentals/mock-backend": "workspace:*",
-    "@tanstack/react-query": "catalog:"
+    "@car-rentals/ui": "workspace:*",
+    "@hookform/resolvers": "^7.0.29",
+    "@tanstack/react-query": "catalog:",
+    "next": "16.4.6",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-hook-form": "^7.94.0"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",

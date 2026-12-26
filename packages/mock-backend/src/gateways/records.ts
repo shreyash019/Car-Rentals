@@ -5,17 +5,17 @@ import {
   CentreSchema,
   IdSchema,
   PaymentSchema,
-  UserSchema,
+  PlaceOptionSchema,
   VehicleSchema,
   VehicleSearchSchema,
   type Booking,
   type BookingDetails,
   type User,
 } from "@car-rentals/contracts";
-import type { BookingGateway, FleetGateway, PaymentGateway, SessionGateway } from "@car-rentals/core";
+import type { BookingGateway, FleetGateway, PaymentGateway, PlaceGateway } from "@car-rentals/core";
 import { z } from "zod";
 import { isVehicleFree } from "../availability";
-import { once, type Backend } from "../backend";
+import { once, requireUser, type Backend, type RequestContext } from "../backend";
 import type { Database } from "../database";
 import { fail } from "../errors";
 import {
@@ -28,6 +28,7 @@ import {
   savePayment,
   settlePayment,
 } from "../lifecycle";
+import { PLACE_OPTIONS } from "../places";
 import { moveBooking, movePayment } from "../transitions";
 
 const nothing = { schema: z.undefined(), value: undefined };
@@ -49,7 +50,9 @@ function canSee(db: Database, user: User, booking: Booking): boolean {
 }
 
 /** A booking the user may not see looks the same as one that doesn't exist. */
-function findVisible(db: Database, user: User, bookingId: string): Booking {
+function findVisible(ctx: RequestContext, bookingId: string): Booking {
+  const user = requireUser(ctx);
+  const { db } = ctx;
   const booking = findBooking(db, bookingId);
   return canSee(db, user, booking) ? booking : fail("NOT_FOUND", `No booking ${bookingId}`);
 }
@@ -60,8 +63,8 @@ const toDetails = (db: Database, booking: Booking): BookingDetails => ({
   deposit: findDeposit(db, booking),
 });
 
-export function createSessionGateway(backend: Backend): SessionGateway {
-  return { getCurrentUser: () => backend.request(nothing, UserSchema, (_, { user }) => user) };
+export function createPlaceGateway(backend: Backend): PlaceGateway {
+  return { listPlaces: () => backend.request(nothing, z.array(PlaceOptionSchema), () => [...PLACE_OPTIONS]) };
 }
 
 export function createFleetGateway(backend: Backend): FleetGateway {
@@ -91,17 +94,20 @@ export function createFleetGateway(backend: Backend): FleetGateway {
 export function createBookingGateway(backend: Backend): BookingGateway {
   return {
     listBookings: (query) =>
-      backend.request({ schema: BookingListQuerySchema, value: query }, z.array(BookingSchema), ({ mode }, { db, user }) =>
-        db.bookings
-          .filter((b) => canSee(db, user, b) && (!mode || b.mode === mode))
-          .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)),
-      ),
+      backend.request({ schema: BookingListQuerySchema, value: query }, z.array(BookingSchema), ({ mode }, ctx) => {
+        const user = requireUser(ctx);
+        return ctx.db.bookings
+          .filter((b) => canSee(ctx.db, user, b) && (!mode || b.mode === mode))
+          .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+      }),
     getBooking: (bookingId) =>
-      backend.request(id(bookingId), BookingDetailsSchema, (input, { db, user }) => toDetails(db, findVisible(db, user, input))),
+      backend.request(id(bookingId), BookingDetailsSchema, (input, ctx) => toDetails(ctx.db, findVisible(ctx, input))),
     cancelBooking: (bookingId, key) =>
-      backend.request(id(bookingId), BookingDetailsSchema, (input, { db, user, at }) => {
-        const booking = findVisible(db, user, input);
-        if (user.role !== "CUSTOMER" && user.role !== "ADMIN") fail("FORBIDDEN", "Only the customer or an admin can cancel");
+      backend.request(id(bookingId), BookingDetailsSchema, (input, ctx) => {
+        const { db, at } = ctx;
+        const booking = findVisible(ctx, input);
+        const { role } = requireUser(ctx);
+        if (role !== "CUSTOMER" && role !== "ADMIN") fail("FORBIDDEN", "Only the customer or an admin can cancel");
         once(db, key, `cancel:${input}`, () => cancelBooking(db, booking, at).id);
         return toDetails(db, findBooking(db, input));
       }),
@@ -118,9 +124,10 @@ export function createPaymentGateway(backend: Backend): PaymentGateway {
       const result = await backend.request(
         id(bookingId),
         z.object({ payment: PaymentSchema.optional() }),
-        (input, { db, user, at }) => {
-          const booking = findVisible(db, user, input);
-          if (user.role !== "CUSTOMER") fail("FORBIDDEN", "Only the customer can pay");
+        (input, ctx) => {
+          const { db, at } = ctx;
+          const booking = findVisible(ctx, input);
+          if (requireUser(ctx).role !== "CUSTOMER") fail("FORBIDDEN", "Only the customer can pay");
 
           // The car is lost before any money is taken. Returned instead of thrown, so the change is saved.
           if (db.settings.carTakenDuringCheckout && booking.state === "PENDING_PAYMENT" && !db.completedActions[key]) {
@@ -143,9 +150,9 @@ export function createPaymentGateway(backend: Backend): PaymentGateway {
       return result.payment ?? backend.request(nothing, PaymentSchema, () => fail("VEHICLE_UNAVAILABLE", "This car was just taken"));
     },
     getPayment: (paymentId) =>
-      backend.request(id(paymentId), PaymentSchema, (input, { db, user }) => {
-        const payment = db.payments.find((p) => p.id === input) ?? fail("NOT_FOUND", `No payment ${input}`);
-        findVisible(db, user, payment.bookingId);
+      backend.request(id(paymentId), PaymentSchema, (input, ctx) => {
+        const payment = ctx.db.payments.find((p) => p.id === input) ?? fail("NOT_FOUND", `No payment ${input}`);
+        findVisible(ctx, payment.bookingId);
         return payment;
       }),
   };

@@ -6,7 +6,7 @@ One website to get a car in three ways:
 - **Hourly:** a car and driver for a few hours or days
 - **Self-drive:** pick a car at a centre and drive it yourself
 
-> The frontend is in progress and will run on sample data. There are no real bookings or payments.
+> The frontend is in progress and runs on sample data. There are no real bookings or payments.
 
 ## Apps
 
@@ -41,6 +41,9 @@ task dev
 ```
 
 Open http://localhost:3001. Changes to an app or to the shared package show up without a restart.
+
+**Sample login:** the login page has a "Fill in a sample login" button, and the code page shows the code
+to use. Never type a real password.
 
 **Demo controls** let you switch user, make payments fail, move a booking forward and reset the
 sample data. Hide them with `DEMO=false task dev`.

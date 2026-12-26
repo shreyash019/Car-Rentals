@@ -1,13 +1,15 @@
-import RegisterForm from "./registerForm";
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { AuthCardSkeleton, Register } from "@/features/auth";
 
-const Page = () => {
+export const metadata: Metadata = { title: "Sign up" };
+
+export default function Page() {
   return (
-    <main className="flex flex-col items-center justify-center p-4 sm:p-12">
-      <div className="container bg-background text-foreground min-h-120 fx-glow-border rounded-card overflow-hidden">
-          <RegisterForm/>
-      </div>
+    <main className="page-container section flex-1">
+      <Suspense fallback={<AuthCardSkeleton fields={6} />}>
+        <Register />
+      </Suspense>
     </main>
   );
-};
-
-export default Page;
+}

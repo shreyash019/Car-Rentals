@@ -19,3 +19,7 @@ export const PlaceSchema = z.object({
   lng: z.number().min(-180).max(180),
 });
 export type Place = z.infer<typeof PlaceSchema>;
+
+/** A place the customer can choose from a list. */
+export const PlaceOptionSchema = z.object({ ...PlaceSchema.shape, id: IdSchema, area: z.string() });
+export type PlaceOption = z.infer<typeof PlaceOptionSchema>;

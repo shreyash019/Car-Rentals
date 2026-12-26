@@ -3,6 +3,9 @@ import { z } from "zod";
 export const ErrorCodeSchema = z.enum([
   "VALIDATION_FAILED",
   "UNAUTHENTICATED",
+  "INVALID_CREDENTIALS",
+  "INVALID_CODE",
+  "ACCOUNT_EXISTS",
   "FORBIDDEN",
   "NOT_FOUND",
   "INVALID_STATE",

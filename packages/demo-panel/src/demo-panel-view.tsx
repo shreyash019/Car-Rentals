@@ -25,7 +25,9 @@ export function DemoPanelView({ panel }: { panel?: DemoPanelState }) {
 
 function DemoControlsForm({
   settings,
+  userId,
   userOptions,
+  onChooseUser,
   bookingOptions,
   bookingId,
   onChooseBooking,
@@ -38,10 +40,10 @@ function DemoControlsForm({
     <div className="flex flex-col gap-6">
       <Select
         label="Use the site as"
-        hint="This only switches sample users. It isn't a real login."
+        hint="A quick way to switch sample users."
         options={userOptions}
-        value={settings.userId}
-        onChange={(e) => onChangeSettings({ userId: e.target.value })}
+        value={userId}
+        onChange={(e) => onChooseUser(e.target.value)}
       />
       <Select
         label="Payment result"

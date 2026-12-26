@@ -15,7 +15,8 @@ export type MockOptions = {
   wait?: (ms: number) => Promise<void>;
 };
 
-export type RequestContext = { db: Database; user: User; now: Date; at: string };
+/** `user` is null when nobody is logged in. Use `requireUser` where a login is needed. */
+export type RequestContext = { db: Database; user: User | null; now: Date; at: string };
 
 export type Backend = {
   database: DatabaseStore;
@@ -55,7 +56,7 @@ export function createBackend({
         const before = JSON.stringify(db);
         const time = now();
         catchUp(db, time);
-        const user = db.users.find((u) => u.id === db.settings.userId) ?? fail("UNAUTHENTICATED", "Nobody is logged in");
+        const user = db.users.find((u) => u.id === db.settings.userId) ?? null;
         const result = output.parse(handle(parsed.data, { db, user, now: time, at: time.toISOString() }));
         if (JSON.stringify(db) !== before) database.write(db);
         return result;
@@ -71,6 +72,10 @@ export function createBackend({
       }
     },
   };
+}
+
+export function requireUser({ user }: RequestContext): User {
+  return user ?? fail("UNAUTHENTICATED", "Nobody is logged in");
 }
 
 /** Runs an action once per key. The same key again returns the first result. */

@@ -4,6 +4,11 @@
   "private": true,
   "type": "module",
   "sideEffects": false,
-  "exports": { ".": "./src/index.ts" },
-  "dependencies": { "@car-rentals/contracts": "workspace:*" }
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@car-rentals/contracts": "workspace:*",
+    "zod": "catalog:"
+  }
 }

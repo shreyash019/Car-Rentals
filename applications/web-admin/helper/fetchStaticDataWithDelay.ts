@@ -11,4 +11,3 @@ const delayCall = () =>
 export default function fetchStaticDataWithDelay(_dataType: string) {
   return delayCall();
 }
-

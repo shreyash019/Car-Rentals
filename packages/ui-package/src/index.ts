@@ -70,6 +70,7 @@ export { Pagination, type PaginationProps } from "./components/pagination";
 export { Stepper, type StepperProps, type Step } from "./components/stepper";
 export { Avatar, type AvatarProps } from "./components/avatar";
 export { Rating, type RatingProps } from "./components/rating";
+export { RatingInput, type RatingInputProps } from "./components/rating-input";
 export { Price, type PriceProps } from "./components/price";
 export { formatPrice, type PriceFormatOptions } from "./lib/format";
 export { Breadcrumbs, type BreadcrumbsProps, type BreadcrumbItem } from "./components/breadcrumbs";

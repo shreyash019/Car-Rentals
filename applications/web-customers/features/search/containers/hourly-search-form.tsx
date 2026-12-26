@@ -1,8 +1,8 @@
 "use client";
 
+import { LoadError } from "@/components";
 import { useHourlySearchForm } from "../hooks/use-hourly-search-form";
 import { HourlySearchFormView } from "../views/hourly-search-form-view";
-import { LoadError } from "../views/load-error";
 import { SearchFormSkeleton } from "../views/search-form-frame";
 
 export function HourlySearchForm() {

@@ -22,5 +22,5 @@ type PlaceId = (typeof PLACE_OPTIONS)[number]["id"];
 export function samplePlace(id: PlaceId): Place {
   const place = PLACE_OPTIONS.find((p) => p.id === id);
   if (!place) throw new Error(`Sample data is wrong: no place ${id}`);
-  return { label: place.label, lat: place.lat, lng: place.lng };
+  return { id: place.id, label: place.label, lat: place.lat, lng: place.lng };
 }

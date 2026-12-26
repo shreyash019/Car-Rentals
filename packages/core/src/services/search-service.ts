@@ -5,6 +5,7 @@ import { formatRange, localToUtc, utcToLocal } from "../mappers/date";
 import { paiseToRupees } from "../mappers/money";
 import { toPriceView, type PriceView } from "../mappers/price";
 import { VEHICLE_TYPE_LABELS } from "../mappers/state";
+import { toTripMap } from "../mappers/trip";
 
 const MINUTE_MS = 60_000;
 const STEP_MS = 30 * MINUTE_MS;
@@ -22,11 +23,11 @@ export type SearchOptionsView = {
   earliestStart: string;
 };
 
-export type OfferView = { id: VehicleType; title: string; detail?: string; price: PriceView };
+export type OfferView = { id: VehicleType; quoteId: string; title: string; detail?: string; price: PriceView };
 
 export type CabOffersView = {
   distance: string;
-  map: { markers: { id: string; label: string; kind: "pickup" | "drop"; lat: number; lng: number }[]; route: { lat: number; lng: number }[] };
+  map: ReturnType<typeof toTripMap>;
   offers: OfferView[];
 };
 
@@ -73,14 +74,15 @@ function toCarView(vehicle: Vehicle, centreNames: Map<string, string>): CarView 
   };
 }
 
-const toOffer = ({ vehicleType, price }: { vehicleType: VehicleType; price: Price }, detail?: string): OfferView => ({
+const toOffer = ({ id, vehicleType, price }: { id: string; vehicleType: VehicleType; price: Price }, detail?: string): OfferView => ({
   id: vehicleType,
+  quoteId: id,
   title: VEHICLE_TYPE_LABELS[vehicleType],
   detail,
   price: toPriceView(price),
 });
 
-const toPlace = ({ label, lat, lng }: PlaceOption): Place => ({ label, lat, lng });
+const toPlace = ({ id, label, lat, lng }: PlaceOption): Place => ({ id, label, lat, lng });
 
 export type SearchGateways = { places: PlaceGateway; fleet: FleetGateway; cab: CabGateway; hourly: HourlyGateway };
 
@@ -108,13 +110,7 @@ export function createSearchService({ places, fleet, cab, hourly }: SearchGatewa
       const quotes = await cab.getQuotes({ pickup: toPlace(pickup), drop: toPlace(drop) });
       return {
         distance: `${quotes[0]?.distanceKm ?? 0} km`,
-        map: {
-          markers: [
-            { id: "pickup", kind: "pickup", ...toPlace(pickup) },
-            { id: "drop", kind: "drop", ...toPlace(drop) },
-          ],
-          route: [pickup, drop].map(({ lat, lng }) => ({ lat, lng })),
-        },
+        map: toTripMap(pickup, drop),
         offers: quotes.map((q) => toOffer(q, `${q.etaMinutes} min away`)),
       };
     },

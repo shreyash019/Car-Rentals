@@ -21,14 +21,17 @@ export type SiteHeaderViewProps = {
   user: { name: string; firstName: string; roleLabel: string } | null;
   isLoading: boolean;
   loginHref: string;
+  /** A trip the customer still has to follow or pay for. */
+  tripLink?: { href: string; label: string };
   onLogout: () => void;
 };
 
-export function SiteHeaderView({ items, currentHref, user, isLoading, loginHref, onLogout }: SiteHeaderViewProps) {
+export function SiteHeaderView({ items, currentHref, user, isLoading, loginHref, tripLink, onLogout }: SiteHeaderViewProps) {
   return (
     <AppHeader
       sticky
       variant="glass"
+      className="print:hidden"
       brand={
         <Link href="/" className="shrink-0 rounded-control" aria-label="Home">
           <Logo />
@@ -69,6 +72,7 @@ export function SiteHeaderView({ items, currentHref, user, isLoading, loginHref,
               }
             >
               <MenuSection title={`${user.name} · ${user.roleLabel}`}>
+                {tripLink && <MenuItem href={tripLink.href}>{tripLink.label}</MenuItem>}
                 <MenuItem onAction={onLogout}>Log out</MenuItem>
               </MenuSection>
             </DropdownMenu>

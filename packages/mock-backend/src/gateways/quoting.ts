@@ -6,6 +6,7 @@ import {
   HourlyBookingSchema,
   HourlyQuoteRequestSchema,
   HourlyQuoteSchema,
+  IdSchema,
   SelfDriveBookingSchema,
   SelfDriveQuoteRequestSchema,
   SelfDriveQuoteSchema,
@@ -22,17 +23,14 @@ import { isVehicleFree } from "../availability";
 import { once, requireUser, type Backend, type RequestContext } from "../backend";
 import type { Database } from "../database";
 import { fail } from "../errors";
-import { findBooking, nextId } from "../lifecycle";
+import { findBooking, nextId, startDriverSearch } from "../lifecycle";
 import { priceCab, priceHourly, priceSelfDrive, roadDistanceKm } from "../pricing";
+import { ETA_MINUTES, tripMinutes } from "../tracking";
 import { moveBooking } from "../transitions";
 
 const MINUTE_MS = 60_000;
 const QUOTE_MINUTES = 10;
 const HOLD_MINUTES = 10;
-const DRIVER_SEARCH_MS = 6000;
-/** Used only to estimate how long a cab trip takes. */
-const CITY_SPEED_KMH = 24;
-const ETA_MINUTES: Record<VehicleType, number> = { HATCHBACK: 4, SEDAN: 6, SUV: 8, PREMIUM: 12 };
 
 const later = (from: Date, ms: number) => new Date(from.getTime() + ms).toISOString();
 
@@ -80,13 +78,16 @@ export function createCabGateway(backend: Backend): CabGateway {
         return quotes;
       }),
 
+    getQuote: (quoteId) =>
+      backend.request({ schema: IdSchema, value: quoteId }, CabQuoteSchema, (id, ctx) => findQuote(ctx, id, "CAB")),
+
     createBooking: (input, key) =>
       backend.request(createInput(input), CabBookingSchema, ({ quoteId }, ctx) => {
         const { db, now, at } = ctx;
         const id = once(db, key, `book-cab:${quoteId}`, () => {
           const customer = requireCustomer(ctx);
           const quote = findQuote(ctx, quoteId, "CAB");
-          const tripMs = ((quote.distanceKm / CITY_SPEED_KMH) * 60 + quote.etaMinutes) * MINUTE_MS;
+          const tripMs = (tripMinutes(quote.distanceKm) + quote.etaMinutes) * MINUTE_MS;
           const booking = moveBooking(
             {
               id: nextId(db, "booking"),
@@ -106,7 +107,7 @@ export function createCabGateway(backend: Backend): CabGateway {
             at,
           );
           db.bookings.push(booking);
-          db.driverSearches.push({ bookingId: booking.id, endsAt: later(now, DRIVER_SEARCH_MS) });
+          startDriverSearch(db, booking.id, now);
           return booking.id;
         });
         return CabBookingSchema.parse(findBooking(db, id));

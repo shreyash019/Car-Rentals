@@ -37,6 +37,7 @@ const gateway = (): BookingGateway => ({
   listBookings: vi.fn(async () => [details.booking]),
   getBooking: vi.fn(async () => details),
   cancelBooking: vi.fn(async () => details),
+  rateTrip: vi.fn(async () => details),
 });
 
 describe("booking service", () => {
@@ -48,12 +49,14 @@ describe("booking service", () => {
     expect(view.timeline.map((t) => t.isCurrent)).toEqual([false, true]);
   });
 
-  it("maps a list and passes the idempotency key on", async () => {
+  it("maps a list, and cancels with a key that is the same on every retry", async () => {
     const g = gateway();
     const service = createBookingService(g);
     expect(await service.list()).toEqual([expect.objectContaining({ id: "booking-1", modeLabel: "Self-drive", total: 6800 })]);
-    await service.cancel("booking-1", "key-1");
-    expect(g.cancelBooking).toHaveBeenCalledWith("booking-1", "key-1");
+    await service.cancel("booking-1");
+    await service.cancel("booking-1");
+    expect(g.cancelBooking).toHaveBeenNthCalledWith(1, "booking-1", "cancel-booking-1");
+    expect(g.cancelBooking).toHaveBeenNthCalledWith(2, "booking-1", "cancel-booking-1");
   });
 
   it("lets gateway errors through", async () => {

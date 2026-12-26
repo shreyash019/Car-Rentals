@@ -1,15 +1,21 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Skeleton } from "@car-rentals/ui";
+import { PanelSkeleton } from "@/components";
+import { RequireLogin } from "@/features/auth";
+import { BookingDetails } from "@/features/bookings";
+
+export const metadata: Metadata = { title: "Booking details" };
 
 export default function Page({ params }: PageProps<"/bookings/[bookingId]">) {
+  const skeleton = <PanelSkeleton panels={2} />;
   return (
     <main className="page-container section stack flex-1">
       <h1>Booking details</h1>
-      <Suspense fallback={<Skeleton className="h-6 w-48" />}>
+      <Suspense fallback={skeleton}>
         {params.then(({ bookingId }) => (
-          <p>
-            Booking ID: <span className="font-mono">{bookingId}</span>
-          </p>
+          <RequireLogin skeleton={skeleton}>
+            <BookingDetails bookingId={bookingId} />
+          </RequireLogin>
         ))}
       </Suspense>
     </main>

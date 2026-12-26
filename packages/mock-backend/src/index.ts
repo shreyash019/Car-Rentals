@@ -2,7 +2,7 @@ import type { Gateways } from "@car-rentals/core";
 import { createBackend, type Backend, type MockOptions } from "./backend";
 import { createDemoControls, type DemoControls } from "./demo";
 import { createCabGateway, createHourlyGateway, createSelfDriveGateway } from "./gateways/quoting";
-import { createBookingGateway, createFleetGateway, createPaymentGateway, createPlaceGateway } from "./gateways/records";
+import { createBookingGateway, createFleetGateway, createPaymentGateway, createPlaceGateway, createTrackingGateway } from "./gateways/records";
 import { createSessionGateway } from "./gateways/session";
 
 export type { MockOptions } from "./backend";
@@ -20,6 +20,7 @@ function createGateways(backend: Backend): Gateways {
     hourly: createHourlyGateway(backend),
     selfDrive: createSelfDriveGateway(backend),
     bookings: createBookingGateway(backend),
+    tracking: createTrackingGateway(backend),
     payments: createPaymentGateway(backend),
   };
 }

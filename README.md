@@ -57,6 +57,9 @@ task lint
 task typecheck
 task test
 task build
+task test:e2e
 ```
+
+`task test:e2e` builds the customer app and goes through full trips in a real browser. The first run downloads the browser.
 
 GitHub Actions runs the same checks on every pull request. Run `task` to list all commands.

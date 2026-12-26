@@ -56,6 +56,20 @@ export function describeGatewayContract(setUp: () => ContractSetup) {
     expect(await errorCode(gateways.bookings.cancelBooking(first.id, "pay-1"))).toBe("IDEMPOTENCY_MISMATCH");
   });
 
+  it("returns the same cab quote again, and books it once", async () => {
+    const { gateways } = setUp();
+    const [quote] = await gateways.cab.getQuotes({ pickup: PICKUP, drop: DROP });
+    if (!quote) throw new Error("No quote");
+    expect(await gateways.cab.getQuote(quote.id)).toEqual(quote);
+    expect(await errorCode(gateways.cab.getQuote("missing"))).toBe("NOT_FOUND");
+    const booking = await gateways.cab.createBooking({ quoteId: quote.id }, "cab-1");
+    expect((await gateways.cab.createBooking({ quoteId: quote.id }, "cab-1")).id).toBe(booking.id);
+    expect(booking.price).toEqual(quote.price);
+    expect(await gateways.tracking.getLocation(booking.id)).toBeNull();
+    expect(await errorCode(gateways.tracking.getLocation("missing"))).toBe("NOT_FOUND");
+    expect(await errorCode(gateways.bookings.rateTrip(booking.id, { stars: 5 }, "rate-1"))).toBe("INVALID_STATE");
+  });
+
   it("never gives one car to two bookings", async () => {
     const { gateways, range } = setUp();
     const [vehicle] = await gateways.fleet.searchVehicles({ range: range(500, 24) });

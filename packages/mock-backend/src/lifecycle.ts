@@ -6,6 +6,7 @@ import { depositRefund } from "./pricing";
 import { moveBooking, moveDeposit, movePayment, nextBookingStates } from "./transitions";
 
 const DAY_MS = 24 * 3_600_000;
+const DRIVER_SEARCH_MS = 6000;
 
 // Changes to a booking together with its payment, deposit, car and driver.
 // Every function edits the working copy of the database. It is saved only if the whole request succeeds.
@@ -36,9 +37,9 @@ export const findDeposit = (db: Database, booking: Booking) => db.deposits.find(
 const startCode = (db: Database) => String(1000 + ((db.sequence * 7919) % 9000));
 
 /** Picks a free driver (and for a cab, a free car). Returns undefined if there is none. */
-function pickDriver(db: Database, booking: Exclude<Booking, { mode: "SELF_DRIVE" }>) {
+function pickDriver(db: Database, booking: Exclude<Booking, { mode: "SELF_DRIVE" }>, exceptDriverId?: string) {
   const driver = db.drivers.find(
-    (d) => d.state === "APPROVED" && d.isOnline && isDriverFree(db.bookings, d.id, booking.range, booking.id),
+    (d) => d.id !== exceptDriverId && d.state === "APPROVED" && d.isOnline && isDriverFree(db.bookings, d.id, booking.range, booking.id),
   );
   if (!driver) return undefined;
   if (booking.mode === "HOURLY") return { driverId: driver.id, vehicleId: booking.vehicleId };
@@ -51,13 +52,27 @@ function pickDriver(db: Database, booking: Exclude<Booking, { mode: "SELF_DRIVE"
   return vehicle && { driverId: driver.id, vehicleId: vehicle.id };
 }
 
-function assignDriver(db: Database, booking: Exclude<Booking, { mode: "SELF_DRIVE" }>, at: string): Booking {
-  const pick = pickDriver(db, booking);
+function assignDriver(db: Database, booking: Exclude<Booking, { mode: "SELF_DRIVE" }>, at: string, exceptDriverId?: string): Booking {
+  const pick = pickDriver(db, booking, exceptDriverId);
   if (!pick) {
     if (booking.mode === "CAB") return saveBooking(db, moveBooking(booking, "NO_DRIVER_FOUND", at));
     return fail("INVALID_STATE", "No driver is free for this time");
   }
   return saveBooking(db, moveBooking({ ...booking, ...pick, startCode: startCode(db) }, "DRIVER_ASSIGNED", at));
+}
+
+export function startDriverSearch(db: Database, bookingId: string, now: Date, exceptDriverId?: string) {
+  db.driverSearches.push({ bookingId, endsAt: new Date(now.getTime() + DRIVER_SEARCH_MS).toISOString(), exceptDriverId });
+}
+
+/** The driver can't come. The trip goes back to searching, with the same price. */
+export function cancelByDriver(db: Database, bookingId: string, now: Date): Booking {
+  const booking = findBooking(db, bookingId);
+  if (booking.mode !== "CAB" || !booking.driverId) return fail("INVALID_STATE", "This booking has no driver to cancel");
+  const withoutDriver = { ...booking, driverId: undefined, vehicleId: undefined, startCode: undefined };
+  const searching = saveBooking(db, moveBooking(withoutDriver, "SEARCHING_DRIVER", now.toISOString()));
+  startDriverSearch(db, bookingId, now, booking.driverId);
+  return searching;
 }
 
 /** Records a successful payment. A booking that was waiting for it becomes confirmed. */
@@ -130,8 +145,9 @@ export function advanceBooking(db: Database, bookingId: string, at: string): Boo
     return findBooking(db, bookingId);
   }
   if (next === "DRIVER_ASSIGNED" && booking.mode !== "SELF_DRIVE") {
-    db.driverSearches = db.driverSearches.filter((s) => s.bookingId !== bookingId);
-    return assignDriver(db, booking, at);
+    const search = db.driverSearches.find((s) => s.bookingId === bookingId);
+    db.driverSearches = db.driverSearches.filter((s) => s !== search);
+    return assignDriver(db, booking, at, search?.exceptDriverId);
   }
   const moved = saveBooking(db, moveBooking(booking, next, at));
   if (next === "INSPECTED") startDepositRefund(db, moved, at);
@@ -165,10 +181,10 @@ export function catchUp(db: Database, now: Date) {
 
   const finished = db.driverSearches.filter((s) => passed(s.endsAt));
   db.driverSearches = db.driverSearches.filter((s) => !passed(s.endsAt));
-  for (const { bookingId } of finished) {
+  for (const { bookingId, exceptDriverId } of finished) {
     const booking = findBooking(db, bookingId);
     if (booking.mode !== "CAB" || booking.state !== "SEARCHING_DRIVER") continue;
     if (db.settings.noDriverFound) saveBooking(db, moveBooking(booking, "NO_DRIVER_FOUND", at));
-    else assignDriver(db, booking, at);
+    else assignDriver(db, booking, at, exceptDriverId);
   }
 }

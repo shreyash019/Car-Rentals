@@ -48,5 +48,6 @@ export function readForm<Form extends FormValues>(params: Params, empty: Form): 
 /** Link to the results. Empty values are left out. */
 export function toSearchHref(path: string, search: Record<string, string | number>): string {
   const entries = Object.entries(search).filter(([, value]) => value !== "");
-  return `${path}?${new URLSearchParams(entries.map(([name, value]) => [name, String(value)]))}`;
+  const query = new URLSearchParams(entries.map(([name, value]) => [name, String(value)])).toString();
+  return query ? `${path}?${query}` : path;
 }

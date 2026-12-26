@@ -5,5 +5,5 @@ export { HomeSearch } from "./containers/home-search";
 export { SearchCard, SearchFormSkeleton } from "./views/search-form-frame";
 export { SearchStatus } from "./views/search-status";
 export { OfferList, OfferListSkeleton } from "./views/offer-list";
-export { CAB_MODE, HOURLY_MODE, SELF_DRIVE_MODE } from "./hooks/search-modes";
+export { CAB_MODE, HOURLY_MODE, SELF_DRIVE_MODE, readForm, toSearchHref } from "./hooks/search-modes";
 export { useSearchResults } from "./hooks/use-search-results";

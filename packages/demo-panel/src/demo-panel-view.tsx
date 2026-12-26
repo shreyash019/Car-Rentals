@@ -4,7 +4,7 @@ import { PAYMENT_OPTIONS, type DemoPanelState } from "./use-demo-panel";
 /** Note at the top of every page, with a button that opens the demo controls. */
 export function DemoPanelView({ panel }: { panel?: DemoPanelState }) {
   return (
-    <aside aria-label="Demo" className="tone-warning-subtle relative">
+    <aside aria-label="Demo" className="tone-warning-subtle relative print:hidden">
       <div className="page-container flex min-h-10 flex-wrap items-center justify-between gap-x-4 gap-y-1 py-1 text-caption">
         <p>Demo: sample data, no real bookings or payments.</p>
         <Drawer
@@ -30,6 +30,8 @@ function DemoControlsForm({
   onChooseUser,
   bookingOptions,
   bookingId,
+  driverCanCancel,
+  onDriverCancels,
   onChooseBooking,
   onChangeSettings,
   onPaymentResult,
@@ -81,6 +83,9 @@ function DemoControlsForm({
         />
         <Button variant="secondary" onClick={onAdvance} disabled={!bookingId}>
           Move forward
+        </Button>
+        <Button variant="outline" onClick={onDriverCancels} disabled={!driverCanCancel}>
+          Driver cancels
         </Button>
       </div>
       <Button variant="danger" onClick={onReset}>

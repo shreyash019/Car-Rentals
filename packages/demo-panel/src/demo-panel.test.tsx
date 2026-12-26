@@ -35,4 +35,16 @@ describe("demo panel", () => {
     expect(screen.getByText("booking-1 moved to its next state")).toBeTruthy();
     expect(onDataChange).toHaveBeenCalledTimes(3);
   });
+
+  it("lets the driver cancel only when there is a driver", async () => {
+    const { demo } = setUp();
+    await userEvent.click(screen.getByRole("button", { name: "Demo controls" }));
+    const booking = screen.getByLabelText("Move a booking to its next state");
+    const cancel = screen.getByRole<HTMLButtonElement>("button", { name: "Driver cancels" });
+    await userEvent.selectOptions(booking, "booking-1");
+    expect(cancel.disabled).toBe(true);
+    await userEvent.selectOptions(booking, "booking-3");
+    await userEvent.click(cancel);
+    expect(demo.getSnapshot().openBookings.find((b) => b.id === "booking-3")?.state).toBe("SEARCHING_DRIVER");
+  });
 });

@@ -1,0 +1,58 @@
+import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { RequireLogin } from "@/features/auth";
+import { services } from "@/lib/services";
+import { renderAt } from "@/test/render";
+import { BookingDetails, Receipt } from ".";
+
+const SAMPLE = { email: "priya@example.com", password: "Demo@1234" };
+// Sample trips of this customer: 6 and 8 are finished and paid, 3 is still going on.
+beforeEach(async () => {
+  await services.session.login(SAMPLE);
+});
+
+describe("receipt", () => {
+  it("prints, and takes one rating", async () => {
+    const print = vi.spyOn(window, "print").mockImplementation(() => {});
+    renderAt("/bookings/booking-6/receipt", <Receipt bookingId="booking-6" />);
+    await userEvent.click(await screen.findByRole("button", { name: "Print" }));
+    expect(print).toHaveBeenCalledOnce();
+
+    await userEvent.click(screen.getByRole("button", { name: "Send rating" }));
+    expect(await screen.findByText("Choose 1 to 5 stars")).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole("radio", { name: "1 star" }));
+
+    await userEvent.click(screen.getByRole("radio", { name: "4 stars" }));
+    await userEvent.type(screen.getByLabelText(/^Comment/), "Safe and friendly");
+    await userEvent.click(screen.getByRole("button", { name: "Send rating" }));
+    expect(await screen.findByRole("heading", { name: "Your rating" })).toBeTruthy();
+    expect(screen.getByText("Safe and friendly")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Send rating" })).toBeNull();
+  });
+
+  it("isn't there before the payment", async () => {
+    renderAt("/bookings/booking-3/receipt", <Receipt bookingId="booking-3" />);
+    expect(await screen.findByText("There's no receipt yet")).toBeTruthy();
+  });
+});
+
+describe("booking details", () => {
+  it("links to what the customer can do next", async () => {
+    const open = renderAt("/bookings/booking-3", <BookingDetails bookingId="booking-3" />);
+    expect((await screen.findByRole("link", { name: "Follow your trip" })).getAttribute("href")).toBe("/bookings/booking-3/track");
+    open.unmount();
+    renderAt("/bookings/booking-8", <BookingDetails bookingId="booking-8" />);
+    expect((await screen.findByRole("link", { name: "See the receipt" })).getAttribute("href")).toBe("/bookings/booking-8/receipt");
+    expect(screen.queryByRole("link", { name: "Pay now" })).toBeNull();
+  });
+
+  it("asks people to log in, and never loads the booking before that", async () => {
+    await services.session.logout();
+    const load = vi.spyOn(services.bookings, "get");
+    renderAt("/bookings/booking-3", <RequireLogin skeleton={<p>Loading</p>}><BookingDetails bookingId="booking-3" /></RequireLogin>);
+    expect((await screen.findByRole("link", { name: "Log in" })).getAttribute("href")).toBe("/login?next=%2Fbookings%2Fbooking-3");
+    expect(load).not.toHaveBeenCalled();
+    load.mockRestore();
+  });
+});

@@ -43,7 +43,7 @@ applications/<app>/app/layout.tsx    ← imports globals.css, BRAND metadata, th
 
 1. Use **role** colors (`bg-primary`, `text-muted-foreground`), never palette colors (`bg-blue-600`, `#1d4ed8`).
 2. Every background role has a matching `-foreground` text color. Use them together, or use the `tone-*` class that sets both.
-3. Don't write `dark:` classes for colors. The role colors already switch in dark mode.
+3. Don't write `dark:` classes for colors. The role colors already switch in dark mode. Printed pages always use the light colors.
 4. Use the type classes (`text-h1` … `text-caption`) instead of `text-3xl md:text-5xl`. They scale with the screen on their own.
 5. Wrap pages in `page-container` (not Tailwind's `container`). Use `auto-grid` for card lists. Don't set fixed pixel widths on layout boxes.
 6. Don't use Tailwind's built-in palette (`bg-gray-50`, `text-zinc-600`, `bg-sky-200`). Its greys and blues differ from the theme's.
@@ -470,10 +470,10 @@ Import them from `@car-rentals/ui`. Each prop is described in the component's fi
 
 | Group | Components |
 |---|---|
-| Forms | `Input` `Textarea` `Select` `Combobox` `NumberInput` `Checkbox` `CheckboxGroup` `RadioGroup` `Switch` `FileUpload` `DateRangePicker` `DateTimePicker` `OtpInput` `FormField` |
+| Forms | `Input` `Textarea` `Select` `Combobox` `NumberInput` `Checkbox` `CheckboxGroup` `RadioGroup` `Switch` `FileUpload` `DateRangePicker` `DateTimePicker` `OtpInput` `RatingInput` `FormField` |
 | Data | `Price` `PriceBreakdown` `Avatar` `Rating` `Tabs` `Accordion` `Stepper` `Timeline` `StatCard` `ImageGallery` `MapView` `AvailabilityCalendar` |
 | Feedback | `Alert` `toast` `Toaster` `Spinner` `Skeleton` `TableSkeleton` `EmptyState` `Tooltip` |
-| Overlays | `Dialog` `ConfirmDialog` `Drawer` `Popover` `DropdownMenu`. Open them with a `TriggerButton`. |
+| Overlays | `Dialog` `ConfirmDialog` `Drawer` `Popover` `DropdownMenu`. Open them with a `TriggerButton`. If a focused button inside is disabled, the dialog takes the focus, so Esc keeps working. |
 | Page frame | `AppHeader` `AppFooter` `ConsoleLayout` `SideNav` `Breadcrumbs` `Pagination` `UIProvider` |
 | Other | icons such as `CalendarIcon`, `StarField`, `formatPrice`, and date helpers such as `today` and `parseDate` |
 
@@ -494,6 +494,14 @@ Login code or trip start code. Paste and phone autofill work.
 
 ```tsx
 <OtpInput label="Start code" length={4} value={code} onChange={setCode} onComplete={startTrip} error={error} />
+```
+
+### RatingInput
+
+Lets someone give stars. The value is `null` until they choose. To show a score, use `Rating`.
+
+```tsx
+<RatingInput label="How was your driver?" value={stars} onChange={setStars} error={error} required />
 ```
 
 ### PriceBreakdown
@@ -542,6 +550,7 @@ Always-open calendar. Taken days are crossed out. Both ends of a range are inclu
 ### MapView
 
 A simple drawing for the demo, not a real map. Marker `kind`: `place`, `pickup`, `drop` or `car`.
+A `car` slides to its new place when its position changes.
 
 ```tsx
 <MapView label="Trip to the airport" markers={[{ id: "a", label: "Station", kind: "pickup", lat: 12.98, lng: 77.57 }]} route={points} />

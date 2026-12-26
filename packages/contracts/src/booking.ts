@@ -1,6 +1,7 @@
 import { z } from "zod";
-import { IdSchema, PaiseSchema, PlaceSchema, TimeRangeSchema, UtcDateTimeSchema } from "./common";
-import { VehicleTypeSchema } from "./fleet";
+import { IdSchema, PaiseSchema, PlaceSchema, PointSchema, TimeRangeSchema, UtcDateTimeSchema } from "./common";
+import { VehicleSchema, VehicleTypeSchema } from "./fleet";
+import { DriverSchema } from "./people";
 import { PriceSchema } from "./pricing";
 import {
   CabBookingStateSchema,
@@ -106,9 +107,35 @@ export type CreateBooking = z.infer<typeof CreateBookingSchema>;
 export const BookingListQuerySchema = z.object({ mode: RentalModeSchema.optional() });
 export type BookingListQuery = z.infer<typeof BookingListQuerySchema>;
 
+/** What a customer may know about the driver and the car. */
+export const DriverSummarySchema = DriverSchema.pick({ name: true, phone: true, rating: true });
+export type DriverSummary = z.infer<typeof DriverSummarySchema>;
+export const VehicleSummarySchema = VehicleSchema.pick({ name: true, plate: true });
+export type VehicleSummary = z.infer<typeof VehicleSummarySchema>;
+
+/** Given once, after a trip with a driver. */
+export const RateTripSchema = z.object({ stars: z.int().min(1).max(5), comment: z.string().max(500).optional() });
+export type RateTrip = z.infer<typeof RateTripSchema>;
+export const TripRatingSchema = z.object({ ...RateTripSchema.shape, bookingId: IdSchema, createdAt: UtcDateTimeSchema });
+export type TripRating = z.infer<typeof TripRatingSchema>;
+
+/** Where the car of an active trip is. */
+export const TripLocationSchema = z.object({
+  position: PointSchema,
+  /** The way the car is taking, start to end. */
+  route: z.array(PointSchema).min(2),
+  /** Minutes until the car reaches the end of its route. 0 when it is waiting. */
+  etaMinutes: z.int().nonnegative(),
+  updatedAt: UtcDateTimeSchema,
+});
+export type TripLocation = z.infer<typeof TripLocationSchema>;
+
 /** One booking with everything a details page needs. */
 export const BookingDetailsSchema = z.object({
   booking: BookingSchema,
+  driver: DriverSummarySchema.optional(),
+  vehicle: VehicleSummarySchema.optional(),
+  rating: TripRatingSchema.optional(),
   payment: PaymentSchema.optional(),
   deposit: DepositSchema.optional(),
 });

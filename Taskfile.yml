@@ -129,6 +129,13 @@ tasks:
     desc: Run all tests
     cmds: [pnpm exec vitest run]
 
+  test:e2e:
+    desc: Build the customer app, then run full trips in a real browser (the first run downloads the browser)
+    deps: [build-webcustomers]
+    cmds:
+      - pnpm exec playwright install --only-shell chromium
+      - pnpm exec playwright test -c applications/web-customers/playwright.config.ts
+
   check:
     desc: Lint, type-check and test everything
     deps: [lint, typecheck, test]

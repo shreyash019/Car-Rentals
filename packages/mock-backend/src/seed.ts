@@ -203,8 +203,8 @@ export function seedDatabase(now: Date): Database {
   const deposits: Deposit[] = [];
 
   /** Spreads the states over the last hours before now (or before the trip ended). */
-  const timelineOf = <S>(path: Path<S>, lastHours: number) =>
-    path.map((state, i) => ({ state, at: at(lastHours - (path.length - 1 - i) * 0.1) }));
+  const timelineOf = <S>(path: Path<S>, lastHours: number, stepHours = 0.1) =>
+    path.map((state, i) => ({ state, at: at(lastHours - (path.length - 1 - i) * stepHours) }));
 
   const lastState = <S>(path: Path<S>): S => path[path.length - 1] ?? path[0];
 
@@ -231,12 +231,15 @@ export function seedDatabase(now: Date): Database {
     const base = common(customer, start, hours);
     const distanceKm = roadDistanceKm(samplePlace("station"), samplePlace("tech-park"));
     const price = priceCab(DEFAULT_RATES, vehicle.type, distanceKm);
+    // A cab is requested when its trip starts, so an old trip runs from there. One that is still open ends at "now".
+    const timeline = start < 0 ? timelineOf(path, start + (path.length - 1) * 0.2, 0.2) : timelineOf(path, 0);
     bookings.push({
       ...base,
+      createdAt: timeline[0]?.at ?? base.createdAt,
       mode: "CAB",
       state,
       price,
-      timeline: timelineOf(path, Math.min(0, start + hours)),
+      timeline,
       pickup: samplePlace("station"),
       drop: samplePlace("tech-park"),
       distanceKm,
@@ -338,7 +341,7 @@ export function seedDatabase(now: Date): Database {
   });
 
   return {
-    version: 2,
+    version: 3,
     revision: 0,
     sequence: 1000,
     settings: {
@@ -364,6 +367,7 @@ export function seedDatabase(now: Date): Database {
     bookings,
     payments,
     deposits,
+    ratings: [],
     driverSearches: [],
     unclearPaymentIds: [],
     completedActions: {},

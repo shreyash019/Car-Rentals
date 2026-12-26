@@ -1,6 +1,6 @@
 import type { Gateways } from "@car-rentals/core";
 import { GatewayError } from "@car-rentals/core";
-import { CabQuoteSchema, CentreSchema, HourlyQuoteSchema, SelfDriveQuoteSchema, UserSchema, VehicleSchema, type TimeRange } from "@car-rentals/contracts";
+import { CabQuoteSchema, CentreSchema, HourlyQuoteSchema, PlaceOptionSchema, SelfDriveQuoteSchema, UserSchema, VehicleSchema, type TimeRange } from "@car-rentals/contracts";
 import { expect, it } from "vitest";
 
 export type ContractSetup = { gateways: Gateways; range: (startInHours: number, hours: number) => TimeRange };
@@ -22,6 +22,7 @@ export function describeGatewayContract(setUp: () => ContractSetup) {
   it("returns data that matches the contracts", async () => {
     const { gateways, range } = setUp();
     UserSchema.parse(await gateways.session.getCurrentUser());
+    PlaceOptionSchema.array().min(2).parse(await gateways.places.listPlaces());
     const [centre] = CentreSchema.array().min(1).parse(await gateways.fleet.listCentres());
     const [vehicle] = VehicleSchema.array().min(1).parse(await gateways.fleet.searchVehicles({ range: range(500, 24) }));
     if (!centre || !vehicle) throw new Error("No sample data");

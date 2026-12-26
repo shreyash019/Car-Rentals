@@ -1,0 +1,15 @@
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { AuthCardSkeleton, Login } from "@/features/auth";
+
+export const metadata: Metadata = { title: "Log in" };
+
+export default function Page() {
+  return (
+    <main className="page-container section flex-1">
+      <Suspense fallback={<AuthCardSkeleton fields={2} />}>
+        <Login />
+      </Suspense>
+    </main>
+  );
+}

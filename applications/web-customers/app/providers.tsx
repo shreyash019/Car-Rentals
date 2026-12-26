@@ -3,12 +3,19 @@
 import { useCallback, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { toUserError } from "@car-rentals/core";
 import { DemoPanel } from "@car-rentals/demo-panel";
 import { UIProvider } from "@car-rentals/ui";
 
+/** Tries again only when that can help, e.g. after a lost connection. */
+const shouldRetry = (failures: number, error: Error) => failures < 2 && toUserError(error).canRetry;
+
 export function Providers({ children }: { children: ReactNode }) {
   const router = useRouter();
-  const [queryClient] = useState(() => new QueryClient());
+  const [queryClient] = useState(() => new QueryClient({
+        // "always": without internet, show an error with a retry instead of loading forever.
+        defaultOptions: { queries: { retry: shouldRetry, networkMode: "always" }, mutations: { networkMode: "always" } },
+      }));
   const refreshData = useCallback(() => void queryClient.invalidateQueries(), [queryClient]);
 
   // No useHref: this app is served at "/", so its links need no basePath.

@@ -1,16 +1,17 @@
 import { describe, expect, it, vi } from "vitest";
 import { STORAGE_KEY, createMemoryStore, createSafeStore } from "./database";
 import { describeGatewayContract, errorCode } from "./gateway-contract";
-import { PLACES } from "./seed";
+import { SAMPLE_LOGIN } from "./gateways/session";
+import { samplePlace } from "./places";
 import { setUp } from "./test-helpers";
 
 const MINUTE = 60_000;
-const TRIP = { pickup: PLACES.station, drop: PLACES.market };
+const TRIP = { pickup: samplePlace("station"), drop: samplePlace("market") };
 
 describe("gateway contract", () => describeGatewayContract(setUp));
 
 async function bookHourly(t: ReturnType<typeof setUp>, start = 500) {
-  const [quote] = await t.gateways.hourly.getQuotes({ pickup: PLACES.airport, range: t.range(start, 4), expectedKm: 40 });
+  const [quote] = await t.gateways.hourly.getQuotes({ pickup: samplePlace("airport"), range: t.range(start, 4), expectedKm: 40 });
   if (!quote) throw new Error("No quote");
   return t.gateways.hourly.createBooking({ quoteId: quote.id }, `book-${start}`);
 }
@@ -204,5 +205,68 @@ describe("demo controls", () => {
     t.demo.reset();
     await t.gateways.session.getCurrentUser();
     expect(t.delays).toEqual([3000, 400]);
+  });
+});
+
+describe("login", () => {
+  const { password, code } = SAMPLE_LOGIN;
+  const newUser = { name: "Test Person", email: "new@example.com", phone: "+915550001234", password: "Secret123" };
+  const loggedOut = () => {
+    const t = setUp();
+    t.demo.changeSettings({ userId: null });
+    return { ...t, session: t.gateways.session };
+  };
+
+  it("starts logged out: prices are open, bookings are not", async () => {
+    const t = loggedOut();
+    t.demo.reset();
+    expect(await t.session.getCurrentUser()).toBeNull();
+    expect(await t.gateways.places.listPlaces()).not.toHaveLength(0);
+    expect(await t.gateways.cab.getQuotes(TRIP)).toHaveLength(4);
+    expect(await errorCode(t.gateways.bookings.listBookings({}))).toBe("UNAUTHENTICATED");
+    expect(await errorCode(t.gateways.bookings.getBooking("booking-1"))).toBe("UNAUTHENTICATED");
+    expect(await errorCode(bookCab(t))).toBe("UNAUTHENTICATED");
+  });
+
+  it("logs in and out, and gives one answer for a wrong email or password", async () => {
+    const { session } = loggedOut();
+    expect(await errorCode(session.login({ email: "priya@example.com", password: "wrong" }))).toBe("INVALID_CREDENTIALS");
+    expect(await errorCode(session.login({ email: "nobody@example.com", password }))).toBe("INVALID_CREDENTIALS");
+    await session.login({ email: "PRIYA@example.com", password });
+    expect((await session.getCurrentUser())?.id).toBe("user-1");
+    await session.logout();
+    expect(await session.getCurrentUser()).toBeNull();
+  });
+
+  it("creates the account only after the right code, and never saves the password", async () => {
+    const t = loggedOut();
+    const { verificationId } = await t.session.register(newUser);
+    expect(await errorCode(t.session.verifyRegistration({ verificationId, code: "000000" }))).toBe("INVALID_CODE");
+    expect(await t.session.getCurrentUser()).toBeNull();
+    expect(await t.session.verifyRegistration({ verificationId, code })).toMatchObject({ role: "CUSTOMER", licenceState: "DRAFT" });
+    expect((await t.session.getCurrentUser())?.name).toBe("Test Person");
+    expect(await errorCode(t.session.verifyRegistration({ verificationId, code }))).toBe("INVALID_CODE");
+    expect(await errorCode(t.session.register({ ...newUser, email: "NEW@example.com" }))).toBe("ACCOUNT_EXISTS");
+    expect(t.rawData()).not.toContain(newUser.password);
+  });
+
+  it("refuses an old code until a new one is asked for", async () => {
+    const t = loggedOut();
+    const { verificationId } = await t.session.register(newUser);
+    t.passTime(11 * MINUTE);
+    expect(await errorCode(t.session.verifyRegistration({ verificationId, code }))).toBe("INVALID_CODE");
+    await t.session.resendCode(verificationId);
+    expect(await t.session.verifyRegistration({ verificationId, code })).toMatchObject({ email: newUser.email });
+  });
+
+  it("resets a password without telling who has an account", async () => {
+    const { session } = loggedOut();
+    const known = await session.requestPasswordReset({ email: "priya@example.com" });
+    const unknown = await session.requestPasswordReset({ email: "nobody@example.com" });
+    expect(Object.keys(unknown)).toEqual(Object.keys(known));
+    expect(await errorCode(session.verifyRegistration({ ...known, code }))).toBe("INVALID_CODE");
+    expect(await errorCode(session.resetPassword({ ...known, code: "000000", password: "Secret123" }))).toBe("INVALID_CODE");
+    expect(await errorCode(session.resetPassword({ ...known, code, password: "weak" }))).toBe("VALIDATION_FAILED");
+    await expect(session.resetPassword({ ...known, code, password: "Secret123" })).resolves.toBeUndefined();
   });
 });

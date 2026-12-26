@@ -17,17 +17,27 @@ import { z } from "zod";
 import { seedDatabase } from "./seed";
 
 /** Raise this when the stored shape changes. Older data is then replaced with fresh sample data. */
-export const DATABASE_VERSION = 1;
+export const DATABASE_VERSION = 2;
 export const STORAGE_KEY = "car-rentals:mock-db";
 
 export const DemoSettingsSchema = z.object({
-  userId: IdSchema,
+  /** null = nobody is logged in. */
+  userId: IdSchema.nullable(),
   slowNetwork: z.boolean(),
   paymentResult: z.enum(["SUCCESS", "FAILURE", "UNCLEAR"]),
   noDriverFound: z.boolean(),
   carTakenDuringCheckout: z.boolean(),
 });
 export type DemoSettings = z.infer<typeof DemoSettingsSchema>;
+
+/** Waiting for a code. `newUser` is set for a new account. A password is never saved. */
+const PendingVerificationSchema = z.object({
+  id: IdSchema,
+  email: z.email(),
+  expiresAt: UtcDateTimeSchema,
+  newUser: z.object({ name: z.string(), phone: z.string() }).optional(),
+});
+export type PendingVerification = z.infer<typeof PendingVerificationSchema>;
 
 export const DatabaseSchema = z.object({
   version: z.literal(DATABASE_VERSION),
@@ -38,6 +48,7 @@ export const DatabaseSchema = z.object({
   settings: DemoSettingsSchema,
   rates: RatesSchema,
   users: z.array(UserSchema),
+  verifications: z.array(PendingVerificationSchema),
   partners: z.array(PartnerSchema),
   drivers: z.array(DriverSchema),
   centres: z.array(CentreSchema),

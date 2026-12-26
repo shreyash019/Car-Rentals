@@ -19,7 +19,7 @@ import {
 import type { CabGateway, HourlyGateway, SelfDriveGateway } from "@car-rentals/core";
 import { z } from "zod";
 import { isVehicleFree } from "../availability";
-import { once, type Backend, type RequestContext } from "../backend";
+import { once, requireUser, type Backend, type RequestContext } from "../backend";
 import type { Database } from "../database";
 import { fail } from "../errors";
 import { findBooking, nextId } from "../lifecycle";
@@ -38,7 +38,8 @@ const later = (from: Date, ms: number) => new Date(from.getTime() + ms).toISOStr
 
 const quoteBase = ({ db, now }: RequestContext) => ({ id: nextId(db, "quote"), expiresAt: later(now, QUOTE_MINUTES * MINUTE_MS) });
 
-function assertCustomer({ user }: RequestContext) {
+function requireCustomer(ctx: RequestContext) {
+  const user = requireUser(ctx);
   if (user.role !== "CUSTOMER") fail("FORBIDDEN", "Only customers can book");
   return user;
 }
@@ -83,7 +84,7 @@ export function createCabGateway(backend: Backend): CabGateway {
       backend.request(createInput(input), CabBookingSchema, ({ quoteId }, ctx) => {
         const { db, now, at } = ctx;
         const id = once(db, key, `book-cab:${quoteId}`, () => {
-          const customer = assertCustomer(ctx);
+          const customer = requireCustomer(ctx);
           const quote = findQuote(ctx, quoteId, "CAB");
           const tripMs = ((quote.distanceKm / CITY_SPEED_KMH) * 60 + quote.etaMinutes) * MINUTE_MS;
           const booking = moveBooking(
@@ -137,7 +138,7 @@ export function createHourlyGateway(backend: Backend): HourlyGateway {
       backend.request(createInput(input), HourlyBookingSchema, ({ quoteId }, ctx) => {
         const { db, now, at } = ctx;
         const id = once(db, key, `book-hourly:${quoteId}`, () => {
-          const customer = assertCustomer(ctx);
+          const customer = requireCustomer(ctx);
           const quote = findQuote(ctx, quoteId, "HOURLY");
           const vehicle =
             freeVehicle(db, quote.vehicleType, quote.request.range) ?? fail("VEHICLE_UNAVAILABLE", "No car of this type is free");
@@ -190,7 +191,7 @@ export function createSelfDriveGateway(backend: Backend): SelfDriveGateway {
       backend.request(createInput(input), SelfDriveBookingSchema, ({ quoteId }, ctx) => {
         const { db, now, at } = ctx;
         const id = once(db, key, `book-self-drive:${quoteId}`, () => {
-          const customer = assertCustomer(ctx);
+          const customer = requireCustomer(ctx);
           if (customer.licenceState !== "APPROVED") fail("LICENCE_NOT_APPROVED", "The driving licence is not approved");
           const quote = findQuote(ctx, quoteId, "SELF_DRIVE");
           const vehicle = bookableVehicle(db, quote.request.vehicleId, quote.request.range);

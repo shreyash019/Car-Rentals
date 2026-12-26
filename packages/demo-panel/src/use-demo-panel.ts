@@ -1,22 +1,15 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import type { Role } from "@car-rentals/contracts";
-import { BOOKING_STATE_VIEWS } from "@car-rentals/core";
+import { BOOKING_STATE_VIEWS, ROLE_LABELS } from "@car-rentals/core";
 import type { DemoControls, DemoSettings, DemoSnapshot } from "@car-rentals/mock-backend";
 import { toast } from "@car-rentals/ui";
-
-const ROLE_LABELS: Record<Role, string> = {
-  CUSTOMER: "Customer",
-  PARTNER: "Partner",
-  DRIVER: "Driver",
-  ADMIN: "Admin",
-  CENTRE_STAFF: "Centre staff",
-};
 
 export const PAYMENT_OPTIONS: { value: DemoSettings["paymentResult"]; label: string }[] = [
   { value: "SUCCESS", label: "Succeeds" },
   { value: "FAILURE", label: "Fails" },
   { value: "UNCLEAR", label: "Stays unclear" },
 ];
+
+const LOGGED_OUT = "";
 
 const stateLabel = (state: keyof typeof BOOKING_STATE_VIEWS) => BOOKING_STATE_VIEWS[state].label;
 
@@ -45,7 +38,12 @@ export function useDemoPanel(controls: DemoControls, onDataChange: () => void) {
 
   return {
     settings,
-    userOptions: users.map((u) => ({ value: u.id, label: `${ROLE_LABELS[u.role]}: ${u.name}` })),
+    userId: settings.userId ?? LOGGED_OUT,
+    userOptions: [
+      { value: LOGGED_OUT, label: "Not logged in" },
+      ...users.map((u) => ({ value: u.id, label: `${ROLE_LABELS[u.role]}: ${u.name}` })),
+    ],
+    onChooseUser: (userId: string) => controls.changeSettings({ userId: userId === LOGGED_OUT ? null : userId }),
     bookingOptions: openBookings.map(toBookingOption),
     bookingId,
     onChooseBooking: setChosenBookingId,

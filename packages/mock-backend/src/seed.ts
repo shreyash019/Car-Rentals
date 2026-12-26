@@ -9,13 +9,13 @@ import type {
   HourlyBooking,
   Partner,
   Payment,
-  Place,
   SelfDriveBooking,
   User,
   Vehicle,
   VehicleType,
 } from "@car-rentals/contracts";
 import type { Database } from "./database";
+import { samplePlace } from "./places";
 import { DEFAULT_RATES, depositRefund, priceCab, priceHourly, priceSelfDrive, roadDistanceKm } from "./pricing";
 
 // Everyone and everything here is invented. Phone numbers and number plates can't be real:
@@ -24,15 +24,6 @@ import { DEFAULT_RATES, depositRefund, priceCab, priceHourly, priceSelfDrive, ro
 const HOUR_MS = 3_600_000;
 const pad = (n: number, size = 2) => String(n).padStart(size, "0");
 const phone = (n: number) => `+91 00000 ${pad(n, 5)}`;
-
-export const PLACES = {
-  station: { label: "Central Railway Station", lat: 12.978, lng: 77.5695 },
-  airport: { label: "City Airport", lat: 13.1989, lng: 77.7068 },
-  techPark: { label: "Lakeside Tech Park", lat: 12.9279, lng: 77.6843 },
-  market: { label: "Old Market Square", lat: 12.9629, lng: 77.5775 },
-  hospital: { label: "Green Cross Hospital", lat: 12.9352, lng: 77.6101 },
-  university: { label: "North University", lat: 13.0206, lng: 77.5676 },
-} satisfies Record<string, Place>;
 
 const CENTRES: Centre[] = (
   [
@@ -131,8 +122,6 @@ const VEHICLES: Vehicle[] = CARS.map(([name, type, seats, fuel, transmission, da
   imageUrls: [],
   state: CAR_STATES[i] ?? "APPROVED",
 }));
-
-export const DEFAULT_USER_ID = "user-1";
 
 const USERS: User[] = [
   { id: "user-1", role: "CUSTOMER", name: "Priya Sharma", email: "priya@example.com", phone: phone(1), licenceState: "APPROVED" },
@@ -240,7 +229,7 @@ export function seedDatabase(now: Date): Database {
     const state = lastState(path);
     const hasDriver = path.includes("DRIVER_ASSIGNED");
     const base = common(customer, start, hours);
-    const distanceKm = roadDistanceKm(PLACES.station, PLACES.techPark);
+    const distanceKm = roadDistanceKm(samplePlace("station"), samplePlace("tech-park"));
     const price = priceCab(DEFAULT_RATES, vehicle.type, distanceKm);
     bookings.push({
       ...base,
@@ -248,8 +237,8 @@ export function seedDatabase(now: Date): Database {
       state,
       price,
       timeline: timelineOf(path, Math.min(0, start + hours)),
-      pickup: PLACES.station,
-      drop: PLACES.techPark,
+      pickup: samplePlace("station"),
+      drop: samplePlace("tech-park"),
       distanceKm,
       vehicleType: vehicle.type,
       ...(hasDriver && { vehicleId: vehicle.id, driverId: byIndex(DRIVERS, driver).id, startCode: "4821" }),
@@ -270,7 +259,7 @@ export function seedDatabase(now: Date): Database {
       state,
       price,
       timeline: timelineOf(path, Math.min(0, start + hours)),
-      pickup: PLACES.airport,
+      pickup: samplePlace("airport"),
       expectedKm,
       vehicleType: vehicle.type,
       vehicleId: vehicle.id,
@@ -349,11 +338,11 @@ export function seedDatabase(now: Date): Database {
   });
 
   return {
-    version: 1,
+    version: 2,
     revision: 0,
     sequence: 1000,
     settings: {
-      userId: DEFAULT_USER_ID,
+      userId: null,
       slowNetwork: false,
       paymentResult: "SUCCESS",
       noDriverFound: false,
@@ -361,6 +350,7 @@ export function seedDatabase(now: Date): Database {
     },
     rates: DEFAULT_RATES,
     users: USERS,
+    verifications: [],
     partners: PARTNERS,
     drivers: DRIVERS,
     centres: CENTRES,

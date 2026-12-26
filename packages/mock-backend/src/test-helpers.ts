@@ -14,6 +14,8 @@ export function setUp() {
     now: () => new Date(time),
     wait: async (ms) => void delays.push(ms),
   });
+  // Most tests need a customer with an approved licence.
+  backend.demo.changeSettings({ userId: "user-1" });
   return {
     ...backend,
     store,

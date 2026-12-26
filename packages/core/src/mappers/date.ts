@@ -24,3 +24,17 @@ export function formatRange({ start, end }: TimeRange): string {
   const sameDay = formatDate(start) === formatDate(end);
   return `${formatDateTime(start)} – ${sameDay ? formatTime(end) : formatDateTime(end)}`;
 }
+
+// India has one time zone and no summer time, so the offset is always the same.
+const OFFSET = "+05:30";
+const OFFSET_MS = 5.5 * 3_600_000;
+
+/** "2027-01-12T10:00" in the city → UTC. */
+export function localToUtc(local: string): string {
+  return new Date(`${local}:00${OFFSET}`).toISOString();
+}
+
+/** UTC → "2027-01-12T10:00" in the city. */
+export function utcToLocal(utc: string): string {
+  return new Date(Date.parse(utc) + OFFSET_MS).toISOString().slice(0, 16);
+}

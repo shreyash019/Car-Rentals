@@ -6,13 +6,15 @@ import {
   IdSchema,
   PaymentSchema,
   PlaceOptionSchema,
+  RateTripSchema,
+  TripLocationSchema,
   VehicleSchema,
   VehicleSearchSchema,
   type Booking,
   type BookingDetails,
   type User,
 } from "@car-rentals/contracts";
-import type { BookingGateway, FleetGateway, PaymentGateway, PlaceGateway } from "@car-rentals/core";
+import type { BookingGateway, FleetGateway, PaymentGateway, PlaceGateway, TrackingGateway } from "@car-rentals/core";
 import { z } from "zod";
 import { isVehicleFree } from "../availability";
 import { once, requireUser, type Backend, type RequestContext } from "../backend";
@@ -29,6 +31,7 @@ import {
   settlePayment,
 } from "../lifecycle";
 import { PLACE_OPTIONS } from "../places";
+import { locateCar } from "../tracking";
 import { moveBooking, movePayment } from "../transitions";
 
 const nothing = { schema: z.undefined(), value: undefined };
@@ -59,6 +62,9 @@ function findVisible(ctx: RequestContext, bookingId: string): Booking {
 
 const toDetails = (db: Database, booking: Booking): BookingDetails => ({
   booking,
+  driver: booking.mode === "SELF_DRIVE" ? undefined : db.drivers.find((d) => d.id === booking.driverId),
+  vehicle: db.vehicles.find((v) => v.id === booking.vehicleId),
+  rating: db.ratings.find((r) => r.bookingId === booking.id),
   payment: findPayment(db, booking),
   deposit: findDeposit(db, booking),
 });
@@ -111,6 +117,26 @@ export function createBookingGateway(backend: Backend): BookingGateway {
         once(db, key, `cancel:${input}`, () => cancelBooking(db, booking, at).id);
         return toDetails(db, findBooking(db, input));
       }),
+    rateTrip: (bookingId, input, key) =>
+      backend.request({ schema: RateTripSchema, value: input }, BookingDetailsSchema, (rating, ctx) => {
+        const { db, at } = ctx;
+        const booking = findVisible(ctx, bookingId);
+        if (requireUser(ctx).role !== "CUSTOMER") fail("FORBIDDEN", "Only the customer can rate a trip");
+        once(db, key, `rate:${bookingId}`, () => {
+          const canRate = booking.state === "COMPLETED" && booking.mode !== "SELF_DRIVE" && !db.ratings.some((r) => r.bookingId === bookingId);
+          if (!canRate) fail("INVALID_STATE", "This trip can't be rated");
+          db.ratings.push({ ...rating, bookingId, createdAt: at });
+          return bookingId;
+        });
+        return toDetails(db, booking);
+      }),
+  };
+}
+
+export function createTrackingGateway(backend: Backend): TrackingGateway {
+  return {
+    getLocation: (bookingId) =>
+      backend.request(id(bookingId), TripLocationSchema.nullable(), (input, ctx) => locateCar(findVisible(ctx, input), ctx.now)),
   };
 }
 

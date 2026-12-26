@@ -10,6 +10,7 @@ import {
   MapView,
   OtpInput,
   PriceBreakdown,
+  RatingInput,
   SideNav,
   StatCard,
   Timeline,
@@ -139,5 +140,24 @@ describe("display components", () => {
   it("MapView lists its places and copes with a single one", () => {
     render(<MapView label="Centre" markers={[{ id: "a", label: "Airport", lat: 13, lng: 77 }]} />);
     expect(within(screen.getByRole("figure", { name: "Centre" })).getByText("Airport")).toBeTruthy();
+  });
+});
+
+describe("RatingInput", () => {
+  function Example() {
+    const [stars, setStars] = useState<number | null>(null);
+    return <RatingInput label="How was your driver?" value={stars} onChange={setStars} error={stars === null && "Choose 1 to 5 stars"} required />;
+  }
+
+  it("lets people choose stars with the mouse or the keyboard", async () => {
+    render(<Example />);
+    const group = screen.getByRole("radiogroup", { name: /How was your driver/ });
+    expect(group.getAttribute("aria-invalid")).toBe("true");
+    expect(within(group).getAllByRole("radio")).toHaveLength(5);
+    await userEvent.click(screen.getByRole("radio", { name: "3 stars" }));
+    expect(screen.getByText("3 of 5")).toBeTruthy();
+    expect(screen.queryByText("Choose 1 to 5 stars")).toBeNull();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(screen.getByRole<HTMLInputElement>("radio", { name: "4 stars" }).checked).toBe(true);
   });
 });

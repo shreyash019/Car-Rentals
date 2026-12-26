@@ -1,16 +1,15 @@
 import type { ReactNode } from "react";
 import { EmptyState, SearchIcon } from "@car-rentals/ui";
-import type { LoadError as LoadErrorState } from "@/lib/loadable";
-import { LoadError } from "./load-error";
 
-type SearchStatusProps = ({ status: "PROMPT" | "CHECK" | "LOADING" } | LoadErrorState) & {
+type SearchStatusProps = {
+  status: "PROMPT" | "CHECK" | "LOADING";
   /** What to do before the first search. */
   prompt: string;
   /** Skeleton with the same shape as the results. */
   skeleton: ReactNode;
 };
 
-/** Everything a results page can show apart from results. */
+/** What a results page shows before there are results. */
 export function SearchStatus(props: SearchStatusProps) {
   switch (props.status) {
     case "PROMPT":
@@ -31,7 +30,5 @@ export function SearchStatus(props: SearchStatusProps) {
           {props.skeleton}
         </div>
       );
-    case "ERROR":
-      return <LoadError title="We couldn't load the results" {...props} />;
   }
 }

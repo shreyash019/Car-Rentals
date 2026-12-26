@@ -46,6 +46,12 @@ export function useDemoPanel(controls: DemoControls, onDataChange: () => void) {
     onChooseUser: (userId: string) => controls.changeSettings({ userId: userId === LOGGED_OUT ? null : userId }),
     bookingOptions: openBookings.map(toBookingOption),
     bookingId,
+    driverCanCancel: openBookings.some((b) => b.id === bookingId && b.driverCanCancel),
+    onDriverCancels() {
+      controls.cancelByDriver(bookingId);
+      setChosenBookingId(bookingId);
+      toast.success(`The driver of ${bookingId} cancelled`);
+    },
     onChooseBooking: setChosenBookingId,
     onChangeSettings: controls.changeSettings,
     onPaymentResult(value: string) {

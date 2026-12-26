@@ -5,6 +5,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { loginFormSchema, toUserError, type LoginForm } from "@car-rentals/core";
 import { services } from "@/lib/services";
+import { useOnLeave } from "@/lib/use-on-leave";
 import { safeNext, withNext } from "./safe-next";
 import { useSession, useSetSession } from "./use-session";
 
@@ -15,7 +16,7 @@ export function useLogin(sample?: LoginForm) {
   const session = useSession();
   const setSession = useSetSession();
   const [isPasswordVisible, setPasswordVisible] = useState(false);
-  const { register, handleSubmit, reset, formState } = useForm<LoginForm>({
+  const { register, handleSubmit, reset, setValue, formState } = useForm<LoginForm>({
     resolver: zodResolver(loginFormSchema),
     defaultValues: { email: "", password: "" },
   });
@@ -25,6 +26,12 @@ export function useLogin(sample?: LoginForm) {
       setSession(user);
       router.replace(next);
     },
+  });
+
+  useOnLeave(() => {
+    login.reset();
+    reset();
+    setPasswordVisible(false);
   });
 
   return {
@@ -38,7 +45,12 @@ export function useLogin(sample?: LoginForm) {
     isPasswordVisible,
     onTogglePassword: () => setPasswordVisible((visible) => !visible),
     onSubmit: handleSubmit((form) => login.mutate(form)),
-    onUseSample: sample && (() => reset(sample)),
+    onUseSample:
+      sample &&
+      (() => {
+        setValue("email", sample.email, { shouldValidate: true });
+        setValue("password", sample.password, { shouldValidate: true });
+      }),
     registerHref: withNext("/register", next),
     forgotPasswordHref: withNext("/forgot-password", next),
   };

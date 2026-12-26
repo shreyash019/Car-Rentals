@@ -1,6 +1,9 @@
 import type { Booking, BookingDetails, BookingListQuery } from "@car-rentals/contracts";
+import type { RatingForm } from "../forms/rating";
 import type { BookingGateway } from "../gateways";
+import { isOpenCabState, toCheckoutStatus, type CheckoutStatus } from "../mappers/checkout";
 import { formatDateTime, formatRange } from "../mappers/date";
+import { toFacts, type Fact } from "../mappers/facts";
 import { paiseToRupees } from "../mappers/money";
 import { toPriceView, type PriceView } from "../mappers/price";
 import {
@@ -10,6 +13,7 @@ import {
   PAYMENT_STATE_VIEWS,
   type StateView,
 } from "../mappers/state";
+import { toTimeline, type TimelineEntryView } from "../mappers/trip";
 
 export type BookingSummaryView = {
   id: string;
@@ -20,11 +24,21 @@ export type BookingSummaryView = {
   total: number;
 };
 
-export type BookingDetailsView = BookingSummaryView & {
+export type BookingDetailsView = BookingSummaryView & BookingActionsView & {
+  facts: Fact[];
   price: PriceView;
-  timeline: { id: string; title: string; time: string; isCurrent: boolean }[];
-  payment?: { state: StateView; amount: number; refunded: number };
+  timeline: TimelineEntryView[];
+  payment?: { id: string; state: StateView; amount: number; refunded: number; time: string };
   deposit?: { state: StateView; amount: number; deduction: number; extraCharges: number; refunded: number };
+};
+
+/** What the customer can do with a booking. */
+export type BookingActionsView = {
+  checkout: CheckoutStatus;
+  canFollow: boolean;
+  canRate: boolean;
+  driverName?: string;
+  rating?: { stars: number; comment?: string };
 };
 
 export function toBookingSummaryView(booking: Booking): BookingSummaryView {
@@ -37,17 +51,21 @@ export function toBookingSummaryView(booking: Booking): BookingSummaryView {
   };
 }
 
-export function toBookingDetailsView({ booking, payment, deposit }: BookingDetails): BookingDetailsView {
+export function toBookingDetailsView(details: BookingDetails): BookingDetailsView {
+  const { booking, payment, deposit, driver, rating } = details;
   return {
     ...toBookingSummaryView(booking),
+    facts: toFacts(details),
+    checkout: toCheckoutStatus(details),
+    canFollow: booking.mode === "CAB" && isOpenCabState(booking.state),
+    canRate: booking.state === "COMPLETED" && driver !== undefined && rating === undefined,
+    driverName: driver?.name,
+    rating: rating && { stars: rating.stars, comment: rating.comment },
     price: toPriceView(booking.price),
-    timeline: booking.timeline.map((entry, i) => ({
-      id: `${i}-${entry.state}`,
-      title: BOOKING_STATE_VIEWS[entry.state].label,
-      time: formatDateTime(entry.at),
-      isCurrent: i === booking.timeline.length - 1,
-    })),
+    timeline: toTimeline(booking.timeline),
     payment: payment && {
+      id: payment.id,
+      time: formatDateTime(payment.createdAt),
       state: PAYMENT_STATE_VIEWS[payment.state],
       amount: paiseToRupees(payment.amountPaise),
       refunded: paiseToRupees(payment.refundedPaise),
@@ -70,8 +88,12 @@ export function createBookingService(gateway: BookingGateway) {
     async get(bookingId: string): Promise<BookingDetailsView> {
       return toBookingDetailsView(await gateway.getBooking(bookingId));
     },
-    async cancel(bookingId: string, idempotencyKey: string): Promise<BookingDetailsView> {
-      return toBookingDetailsView(await gateway.cancelBooking(bookingId, idempotencyKey));
+    // A booking is cancelled or rated once, so the keys come from the booking.
+    async cancel(bookingId: string): Promise<BookingDetailsView> {
+      return toBookingDetailsView(await gateway.cancelBooking(bookingId, `cancel-${bookingId}`));
+    },
+    async rate(bookingId: string, { stars, comment }: RatingForm): Promise<BookingDetailsView> {
+      return toBookingDetailsView(await gateway.rateTrip(bookingId, { stars, comment: comment || undefined }, `rate-${bookingId}`));
     },
   };
 }

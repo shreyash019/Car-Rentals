@@ -9,6 +9,7 @@ import {
   PaymentSchema,
   QuoteSchema,
   RatesSchema,
+  TripRatingSchema,
   UserSchema,
   UtcDateTimeSchema,
   VehicleSchema,
@@ -17,7 +18,7 @@ import { z } from "zod";
 import { seedDatabase } from "./seed";
 
 /** Raise this when the stored shape changes. Older data is then replaced with fresh sample data. */
-export const DATABASE_VERSION = 2;
+export const DATABASE_VERSION = 3;
 export const STORAGE_KEY = "car-rentals:mock-db";
 
 export const DemoSettingsSchema = z.object({
@@ -58,8 +59,9 @@ export const DatabaseSchema = z.object({
   bookings: z.array(BookingSchema),
   payments: z.array(PaymentSchema),
   deposits: z.array(DepositSchema),
-  /** Cab searches that will finish at a set time. */
-  driverSearches: z.array(z.object({ bookingId: IdSchema, endsAt: UtcDateTimeSchema })),
+  ratings: z.array(TripRatingSchema),
+  /** Cab searches that will finish at a set time. The driver who just cancelled isn't asked again. */
+  driverSearches: z.array(z.object({ bookingId: IdSchema, endsAt: UtcDateTimeSchema, exceptDriverId: IdSchema.optional() })),
   /** Payments the demo panel left unclear. */
   unclearPaymentIds: z.array(IdSchema),
   /** Actions already done, by idempotency key. */

@@ -16,18 +16,22 @@ type Find<Search, Result> = {
   find: (search: Search) => Promise<Result | null>;
   /** What to show before anyone has searched. Leave it out to ask for a search first. */
   findAll?: () => Promise<Result | null>;
+  /** The results hold prices that can be used once. Load new ones on every visit, never show earlier ones. */
+  isUsedOnce?: boolean;
 };
 
 /** The link is the search: results always belong to what is in the address bar. */
 export function useSearchResults<Form extends Record<string, string>, Search, Result>(
   { path, empty, parse }: SearchMode<Form, Search>,
-  { find, findAll }: Find<Search, Result>,
+  { find, findAll, isUsedOnce }: Find<Search, Result>,
 ): SearchResults<Result> {
   const params = useSearchParams();
   const hasSearch = Object.keys(empty).some((name) => params.has(name));
   const search = hasSearch ? parse(readForm(params, empty)) : undefined;
   const load = search ? () => find(search) : hasSearch ? undefined : findAll;
-  const result = toLoadable(useQuery({ queryKey: ["search", path, search ?? null], queryFn: load ?? skipToken }));
+  const result = toLoadable(
+    useQuery({ queryKey: ["search", path, search ?? null], queryFn: load ?? skipToken, ...(isUsedOnce && { gcTime: 0 }) }),
+  );
 
   if (!load) return { status: hasSearch ? "CHECK" : "PROMPT" };
   if (result.status !== "READY") return result;

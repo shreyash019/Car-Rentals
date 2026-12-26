@@ -2,7 +2,7 @@ import type { BookingState, Role } from "@car-rentals/contracts";
 import { isActive } from "./availability";
 import type { Backend } from "./backend";
 import type { DemoSettings } from "./database";
-import { advanceBooking } from "./lifecycle";
+import { advanceBooking, cancelByDriver } from "./lifecycle";
 import { nextBookingStates } from "./transitions";
 
 export type DemoSnapshot = {
@@ -11,7 +11,7 @@ export type DemoSnapshot = {
   settings: DemoSettings;
   users: { id: string; name: string; role: Role }[];
   /** Bookings that can still move forward, newest first. */
-  openBookings: { id: string; state: BookingState; nextState: BookingState }[];
+  openBookings: { id: string; state: BookingState; nextState: BookingState; driverCanCancel: boolean }[];
 };
 
 /** What the demo panel can do. This is not part of the real backend. */
@@ -20,6 +20,8 @@ export type DemoControls = {
   subscribe(listener: () => void): () => void;
   changeSettings(change: Partial<DemoSettings>): void;
   advanceBooking(bookingId: string): void;
+  /** The driver of a cab trip cancels. The search starts again. */
+  cancelByDriver(bookingId: string): void;
   reset(): void;
 };
 
@@ -34,8 +36,10 @@ export function createDemoControls({ database, now }: Backend): DemoControls {
       users: db.users.map(({ id, name, role }) => ({ id, name, role })),
       openBookings: db.bookings
         .flatMap((b) => {
-          const nextState = nextBookingStates(b)[0];
-          return nextState && (isActive(b) || b.mode === "SELF_DRIVE") ? [{ id: b.id, state: b.state, nextState }] : [];
+          const nextStates = nextBookingStates(b);
+          const [nextState] = nextStates;
+          const driverCanCancel = nextStates.includes("SEARCHING_DRIVER") && b.state !== "REQUESTED";
+          return nextState && (isActive(b) || b.mode === "SELF_DRIVE") ? [{ id: b.id, state: b.state, nextState, driverCanCancel }] : [];
         })
         .reverse(),
     };
@@ -56,6 +60,11 @@ export function createDemoControls({ database, now }: Backend): DemoControls {
     advanceBooking(bookingId) {
       const db = database.read();
       advanceBooking(db, bookingId, now().toISOString());
+      database.write(db);
+    },
+    cancelByDriver(bookingId) {
+      const db = database.read();
+      cancelByDriver(db, bookingId, now());
       database.write(db);
     },
     reset: () => database.reset(),

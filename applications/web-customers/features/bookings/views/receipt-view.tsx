@@ -1,0 +1,50 @@
+import type { ReactNode } from "react";
+import Link from "next/link";
+import type { BookingDetailsView } from "@car-rentals/core";
+import { BRAND, Badge, Button, Card, EmptyState, PriceBreakdown, buttonVariants } from "@car-rentals/ui";
+
+type ReceiptViewProps = {
+  booking: BookingDetailsView & { payment: NonNullable<BookingDetailsView["payment"]> };
+  facts: ReactNode;
+  isDemo: boolean;
+  onPrint: () => void;
+};
+
+export function ReceiptView({ booking, facts, isDemo, onPrint }: ReceiptViewProps) {
+  const { modeLabel, price, payment } = booking;
+  return (
+    <Card as="article" className="max-w-2xl break-inside-avoid">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <p className="font-display text-h4 font-semibold">{BRAND.name}</p>
+          <p className="text-small text-muted-foreground">
+            Receipt <span className="font-mono">{payment.id}</span>
+          </p>
+          <p className="text-small text-muted-foreground">{payment.time}</p>
+        </div>
+        <Badge tone={payment.state.tone}>{payment.state.label}</Badge>
+      </div>
+      <h2 className="text-h3">{modeLabel}</h2>
+      {facts}
+      <PriceBreakdown lines={price.lines} total={price.total} className="border-t border-border pt-4" />
+      {isDemo && <p className="text-caption text-muted-foreground">Sample receipt from a demo. No real money was paid.</p>}
+      <Button variant="outline" onClick={onPrint} className="self-start print:hidden">
+        Print
+      </Button>
+    </Card>
+  );
+}
+
+export function NoReceiptView({ bookingId }: { bookingId: string }) {
+  return (
+    <EmptyState
+      title="There's no receipt yet"
+      description="You get it after the booking is paid."
+      action={
+        <Link href={`/bookings/${bookingId}`} className={buttonVariants()}>
+          See the booking
+        </Link>
+      }
+    />
+  );
+}

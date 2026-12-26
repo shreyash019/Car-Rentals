@@ -186,58 +186,60 @@
   --rating-foreground: var(--ink-900);
 }
 
-/* Dark: only active when <html data-theme="dark"> */
-[data-theme="dark"] {
-  color-scheme: dark;
+/* Dark: only active when <html data-theme="dark">, and never on paper: light text would be invisible there. */
+@media screen {
+  [data-theme="dark"] {
+    color-scheme: dark;
 
-  --background: var(--gray-950);
-  --foreground: var(--gray-100);
+    --background: var(--gray-950);
+    --foreground: var(--gray-100);
 
-  --surface: var(--gray-900);
-  --surface-foreground: var(--gray-100);
+    --surface: var(--gray-900);
+    --surface-foreground: var(--gray-100);
 
-  --muted: var(--gray-800);
-  --muted-foreground: var(--gray-400);
+    --muted: var(--gray-800);
+    --muted-foreground: var(--gray-400);
 
-  --border: var(--gray-800);
-  --input: var(--gray-500);
-  --ring: var(--brand-400);
-  --link: var(--brand-300);
-  --starfield: var(--brand-300); /* glowing on black */
-  --starfield-opacity: 0.75;
-  --overlay: var(--scrim-strong);
+    --border: var(--gray-800);
+    --input: var(--gray-500);
+    --ring: var(--brand-400);
+    --link: var(--brand-300);
+    --starfield: var(--brand-300); /* glowing on black */
+    --starfield-opacity: 0.75;
+    --overlay: var(--scrim-strong);
 
-  --primary: var(--brand-500);
-  --primary-hover: var(--brand-600);
-  --primary-subtle: var(--brand-950);
-  --primary-subtle-foreground: var(--brand-300);
+    --primary: var(--brand-500);
+    --primary-hover: var(--brand-600);
+    --primary-subtle: var(--brand-950);
+    --primary-subtle-foreground: var(--brand-300);
 
-  --secondary: var(--gray-800);
-  --secondary-hover: var(--gray-700);
-  --secondary-foreground: var(--gray-100);
+    --secondary: var(--gray-800);
+    --secondary-hover: var(--gray-700);
+    --secondary-foreground: var(--gray-100);
 
-  --accent-hover: var(--gold-300);
+    --accent-hover: var(--gold-300);
 
-  --success-subtle: var(--green-950);
-  --success-subtle-foreground: var(--green-300);
+    --success-subtle: var(--green-950);
+    --success-subtle-foreground: var(--green-300);
 
-  --warning-subtle: var(--gold-950);
-  --warning-subtle-foreground: var(--gold-300);
+    --warning-subtle: var(--gold-950);
+    --warning-subtle-foreground: var(--gold-300);
 
-  --danger-subtle: var(--red-950);
-  --danger-subtle-foreground: var(--red-300);
+    --danger-subtle: var(--red-950);
+    --danger-subtle-foreground: var(--red-300);
 
-  --highlight-subtle: var(--pink-950);
-  --highlight-subtle-foreground: var(--pink-200);
+    --highlight-subtle: var(--pink-950);
+    --highlight-subtle-foreground: var(--pink-200);
 
-  --info-subtle: var(--brand-950);
-  --info-subtle-foreground: var(--brand-300);
+    --info-subtle: var(--brand-950);
+    --info-subtle-foreground: var(--brand-300);
 
-  --callout-subtle: var(--orange-950);
-  --callout-subtle-foreground: var(--orange-500);
+    --callout-subtle: var(--orange-950);
+    --callout-subtle-foreground: var(--orange-500);
 
-  --sky: var(--sky-900);
-  --sky-foreground: var(--navy-200);
+    --sky: var(--sky-900);
+    --sky-foreground: var(--navy-200);
+  }
 }
 
 /* --------------------------------------------------------------------------

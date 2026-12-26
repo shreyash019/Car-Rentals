@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { GatewayError, toUserError } from "../error";
 import { formatDateTime, formatRange } from "./date";
+import { formatRupees } from "./money";
 import { toPriceView } from "./price";
 
 describe("toPriceView", () => {
@@ -17,7 +18,7 @@ describe("toPriceView", () => {
     expect(view.lines).toEqual([
       { id: "BASE_FARE", label: "Base fare", detail: undefined, amount: 60 },
       { id: "DISTANCE", label: "Distance", detail: "12 km × ₹14", amount: 168 },
-      { id: "TIME", label: "Car and driver", detail: "1 hour × ₹250.5", amount: 250.5 },
+      { id: "TIME", label: "Car and driver", detail: "1 hour × ₹250.50", amount: 250.5 },
     ]);
   });
 });
@@ -50,4 +51,8 @@ describe("toUserError", () => {
     expect(toUserError(error).message).not.toContain("constraint");
     expect(toUserError(new TypeError("x is undefined")).message).not.toContain("undefined");
   });
+});
+
+it("writes amounts the way the Price component shows them", () => {
+  expect([95, 426.3, 307.85, 123456].map(formatRupees)).toEqual(["₹95", "₹426.30", "₹307.85", "₹1,23,456"]);
 });

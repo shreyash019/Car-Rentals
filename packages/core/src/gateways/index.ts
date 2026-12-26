@@ -13,12 +13,14 @@ import type {
   Login,
   Payment,
   PlaceOption,
+  RateTrip,
   Register,
   RequestPasswordReset,
   ResetPassword,
   SelfDriveBooking,
   SelfDriveQuote,
   SelfDriveQuoteRequest,
+  TripLocation,
   User,
   Vehicle,
   VehicleSearch,
@@ -62,6 +64,8 @@ export interface FleetGateway {
 
 export interface CabGateway {
   getQuotes(request: CabQuoteRequest): Promise<CabQuote[]>;
+  /** The same quote again, with the same price. Fails with QUOTE_EXPIRED when it is too old. */
+  getQuote(quoteId: string): Promise<CabQuote>;
   createBooking(input: CreateBooking, idempotencyKey: string): Promise<CabBooking>;
 }
 
@@ -81,6 +85,13 @@ export interface BookingGateway {
   listBookings(query: BookingListQuery): Promise<Booking[]>;
   getBooking(bookingId: string): Promise<BookingDetails>;
   cancelBooking(bookingId: string, idempotencyKey: string): Promise<BookingDetails>;
+  /** Once per finished trip with a driver. */
+  rateTrip(bookingId: string, input: RateTrip, idempotencyKey: string): Promise<BookingDetails>;
+}
+
+export interface TrackingGateway {
+  /** null when no car is on its way. */
+  getLocation(bookingId: string): Promise<TripLocation | null>;
 }
 
 export interface PaymentGateway {
@@ -97,5 +108,6 @@ export type Gateways = {
   hourly: HourlyGateway;
   selfDrive: SelfDriveGateway;
   bookings: BookingGateway;
+  tracking: TrackingGateway;
   payments: PaymentGateway;
 };

@@ -75,6 +75,8 @@ export function MapView({ label, markers, route = [], className, classNames = {}
               className={cn(
                 "absolute grid size-7 -translate-1/2 place-items-center rounded-full border-2 border-surface text-caption font-semibold shadow-card",
                 PIN[marker.kind ?? "place"],
+                // Slides to its next position instead of jumping.
+                marker.kind === "car" && "z-1 transition-[left,top] duration-2000 ease-linear motion-reduce:transition-none",
               )}
             >
               {i + 1}

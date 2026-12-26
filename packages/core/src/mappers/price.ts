@@ -1,5 +1,5 @@
 import type { Price, PriceLine, PriceLineCode } from "@car-rentals/contracts";
-import { paiseToRupees } from "./money";
+import { formatRupees, paiseToRupees } from "./money";
 
 /** Amounts are in rupees, ready for the UI package. */
 export type PriceView = {
@@ -18,12 +18,10 @@ const LABELS: Record<PriceLineCode, string> = {
 
 const UNITS = { KM: ["km", "km"], HOUR: ["hour", "hours"], DAY: ["day", "days"] } as const;
 
-const RUPEES = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2, minimumFractionDigits: 0 });
-
 function toDetail({ quantity, unit, unitPricePaise }: PriceLine): string | undefined {
   if (quantity === undefined || unit === undefined || unitPricePaise === undefined) return undefined;
   const name = UNITS[unit][quantity === 1 ? 0 : 1];
-  return `${quantity} ${name} × ${RUPEES.format(paiseToRupees(unitPricePaise))}`;
+  return `${quantity} ${name} × ${formatRupees(paiseToRupees(unitPricePaise))}`;
 }
 
 export function toPriceView({ lines, totalPaise }: Price): PriceView {

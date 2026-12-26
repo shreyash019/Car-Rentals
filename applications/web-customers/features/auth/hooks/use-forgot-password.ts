@@ -12,6 +12,7 @@ import {
 } from "@car-rentals/core";
 import { toast } from "@car-rentals/ui";
 import { services } from "@/lib/services";
+import { useOnLeave } from "@/lib/use-on-leave";
 import { safeNext, withNext } from "./safe-next";
 import { useResendCode } from "./use-resend-code";
 
@@ -37,6 +38,13 @@ export function useForgotPassword() {
       toast.success("Your password was changed", { description: "Please log in." });
       router.replace(loginHref);
     },
+  });
+  useOnLeave(() => {
+    request.reset();
+    reset.reset();
+    emailForm.reset();
+    resetForm.reset();
+    setPasswordVisible(false);
   });
   const { errors, isSubmitted } = resetForm.formState;
 

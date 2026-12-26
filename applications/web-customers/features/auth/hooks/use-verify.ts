@@ -5,6 +5,7 @@ import { useForm, useWatch } from "react-hook-form";
 import { toUserError, verifyFormSchema, type VerifyForm } from "@car-rentals/core";
 import { toast } from "@car-rentals/ui";
 import { services } from "@/lib/services";
+import { useOnLeave } from "@/lib/use-on-leave";
 import { safeNext, withNext } from "./safe-next";
 import { useResendCode } from "./use-resend-code";
 import { useSetSession } from "./use-session";
@@ -17,7 +18,7 @@ export function useVerify() {
   const next = safeNext(params.get("next"));
   const setSession = useSetSession();
   const { isResending, resendCode } = useResendCode();
-  const { control, setValue, handleSubmit, formState } = useForm<VerifyForm>({
+  const { control, setValue, handleSubmit, reset, formState } = useForm<VerifyForm>({
     resolver: zodResolver(verifyFormSchema),
     defaultValues: { code: "" },
   });
@@ -29,6 +30,11 @@ export function useVerify() {
       toast.success(`Welcome, ${user.firstName}`, { description: "Your account is ready." });
       router.replace(next);
     },
+  });
+
+  useOnLeave(() => {
+    verify.reset();
+    reset();
   });
 
   return {

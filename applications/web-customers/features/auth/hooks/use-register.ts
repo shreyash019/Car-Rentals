@@ -5,6 +5,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { registerFormSchema, toUserError, type RegisterForm } from "@car-rentals/core";
 import { services } from "@/lib/services";
+import { useOnLeave } from "@/lib/use-on-leave";
 import { safeNext, withNext } from "./safe-next";
 import { useSession } from "./use-session";
 
@@ -25,13 +26,18 @@ export function useRegister() {
   const next = safeNext(useSearchParams().get("next"));
   const session = useSession();
   const [isPasswordVisible, setPasswordVisible] = useState(false);
-  const { register, handleSubmit, formState } = useForm<RegisterForm>({
+  const { register, handleSubmit, reset, formState } = useForm<RegisterForm>({
     resolver: zodResolver(registerFormSchema),
     defaultValues: EMPTY,
   });
   const signUp = useMutation({
     mutationFn: (form: RegisterForm) => services.session.register(form),
     onSuccess: ({ verificationId }) => router.push(withNext(`/verify?id=${encodeURIComponent(verificationId)}`, next)),
+  });
+  useOnLeave(() => {
+    signUp.reset();
+    reset();
+    setPasswordVisible(false);
   });
   const { errors } = formState;
 

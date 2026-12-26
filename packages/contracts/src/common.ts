@@ -13,10 +13,14 @@ export const TimeRangeSchema = z
   .refine((r) => Date.parse(r.start) < Date.parse(r.end), { message: "End must be after start", path: ["end"] });
 export type TimeRange = z.infer<typeof TimeRangeSchema>;
 
+export const PointSchema = z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) });
+export type Point = z.infer<typeof PointSchema>;
+
 export const PlaceSchema = z.object({
+  ...PointSchema.shape,
+  /** Set when the place came from the place list. */
+  id: IdSchema.optional(),
   label: z.string().min(1),
-  lat: z.number().min(-90).max(90),
-  lng: z.number().min(-180).max(180),
 });
 export type Place = z.infer<typeof PlaceSchema>;
 

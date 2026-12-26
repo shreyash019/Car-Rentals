@@ -8,7 +8,7 @@ export function Providers({ children }: { children: ReactNode }) {
   const router = useRouter();
   // useHref adds this zone's basePath so "open in new tab" on menu links works.
   return (
-    <UIProvider navigate={router.push} useHref={(href) => `/admin${href}`}>
+    <UIProvider navigate={router.push} useHref={(href) => `/providers${href}`}>
       {children}
     </UIProvider>
   );

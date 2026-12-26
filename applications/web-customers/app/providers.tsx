@@ -6,10 +6,6 @@ import { UIProvider } from "@car-rentals/ui";
 
 export function Providers({ children }: { children: ReactNode }) {
   const router = useRouter();
-  // useHref adds this zone's basePath so "open in new tab" on menu links works.
-  return (
-    <UIProvider navigate={router.push} useHref={(href) => `/admin${href}`}>
-      {children}
-    </UIProvider>
-  );
+  // No useHref: this app is served at "/", so its links need no basePath.
+  return <UIProvider navigate={router.push}>{children}</UIProvider>;
 }

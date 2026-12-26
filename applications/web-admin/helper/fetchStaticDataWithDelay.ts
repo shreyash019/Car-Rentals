@@ -8,6 +8,6 @@ const delayCall = () =>
     setTimeout(() => resolve(data), 2000);
   });
 
-export default function fetchStaticDataWithDelay(_dataType: string) {
+export default function fetchStaticDataWithDelay() {
   return delayCall();
 }

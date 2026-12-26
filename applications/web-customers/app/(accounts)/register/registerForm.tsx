@@ -1,49 +1,79 @@
 "use client";
 
-import { useState } from "react";
-import { Input, Checkbox, Select, Button, PhoneIcon } from "@car-rentals/ui";
+import type { FormEvent } from "react";
+import {
+  Button,
+  Checkbox,
+  Input,
+  PhoneIcon,
+  Select,
+  toast,
+} from "@car-rentals/ui";
+
+const COUNTRY_CODES = [
+  { value: "+91", label: "+91" },
+  { value: "+1", label: "+1" },
+];
 
 const RegisterForm = () => {
-  const show = true;
-  const error = undefined;
+  // Sign-up is connected in step F3. Until then, stop the browser from sending the form.
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    toast({
+      tone: "info",
+      title: "Sign-up isn't available yet",
+      description: "This is a demo. Your details were not sent or saved.",
+    });
+  }
+
   return (
-    <div className="flex-1 p-8">
+    <div className="flex-1 p-4 sm:p-8">
       <div className="flex justify-center items-center">
-      <h1 className="fx-text-3d">Sign Up</h1>
+        <h1 className="fx-text-3d">Sign Up</h1>
       </div>
-      <form className="space-y-2 lg:space-y-3 2xl:space-y-4">
+      {/* method="post" keeps the password out of the URL if JavaScript hasn't loaded. */}
+      <form
+        method="post"
+        onSubmit={handleSubmit}
+        className="space-y-2 lg:space-y-3 2xl:space-y-4"
+      >
         <Input
           label="Email"
+          name="email"
           type="email"
-          placeholder="carrentals@gmail.com"
-          error={
-            error
-              ? "Enter a full email address, like carrentals@gmail.com."
-              : ""
-          }
+          autoComplete="email"
+          placeholder="you@example.com"
           variant="outline"
           required
         />
         <Input
           label="Username"
-          type="autoComplete"
-          placeholder="@rentalscar"
+          name="username"
+          type="text"
+          autoComplete="username"
+          autoCapitalize="none"
+          spellCheck={false}
+          placeholder="rentalscar"
           required
         />
-        <div className="grid grid-cols-[1fr_3fr] gap-2">
+        <div className="grid grid-cols-[6.5rem_1fr] gap-2">
           <Select
             label="Country"
+            name="countryCode"
+            autoComplete="tel-country-code"
             placeholder="Code"
             required
-            options={[
-              { value: "India", label: "+91" },
-              { value: "USA", label: "+1" },
-            ]}
+            options={COUNTRY_CODES}
           />
           <Input
             label="Phone Number"
-            type="number"
+            name="phone"
+            type="tel"
+            inputMode="numeric"
+            autoComplete="tel-national"
             startIcon={<PhoneIcon />}
+            pattern="[0-9]{10,12}"
+            title="10 to 12 digits, numbers only"
             maxLength={12}
             minLength={10}
             placeholder="1234567890"
@@ -52,24 +82,31 @@ const RegisterForm = () => {
         </div>
         <Input
           label="Password"
-          type={show ? "text" : "password"}
-          placeholder="@Car1234"
-          hint="use uppercase, smallcase, numbers, symbols"
+          name="password"
+          type="password"
+          autoComplete="new-password"
+          hint="Use uppercase and lowercase letters, numbers and symbols."
           required
         />
-        <Input label="Confirm Password" type={show ? "text" : "password"} />
+        <Input
+          label="Confirm Password"
+          name="confirmPassword"
+          type="password"
+          autoComplete="new-password"
+          required
+        />
         <Checkbox
           name="privacyPolicy"
-          label="I accept the Privacy Policy and Term & Condition"
-          description="I accept, I read the Privacy Policy and Term & Condition"
+          label="I accept the Privacy Policy and Terms & Conditions"
+          description="I have read the Privacy Policy and Terms & Conditions"
           required
         />
-        <Button fullWidth variant="highlight">
+        <Button type="submit" fullWidth variant="highlight">
           Sign Up
         </Button>
-        <div className="container flex items-center justify-center">
+        <div className="flex flex-wrap items-center justify-center">
           <Button variant="link">Privacy Policy</Button>
-          <Button variant="link">Term & Condtion</Button>
+          <Button variant="link">Terms & Conditions</Button>
         </div>
       </form>
     </div>

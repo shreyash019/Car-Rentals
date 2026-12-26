@@ -46,18 +46,6 @@ tasks:
     prefix: customers
     cmds: [pnpm dev]
 
-  dev-uikit:
-    desc: Run the UI Kit reference app on :3020 (local only)
-    dir: applications/ui-kit
-    prefix: ui-kit
-    cmds: [pnpm dev]
-
-  lint-uikit:
-    desc: Lint the UI Kit app
-    dir: applications/ui-kit
-    prefix: ui-kit
-    cmds: [pnpm lint]
-
   build:
     desc: Build all three apps
     deps: [build-webadmin, build-webproviders, build-webcustomers]
@@ -125,8 +113,10 @@ tasks:
     cmds: [pnpm lint]
 
   typecheck:
-    desc: Type-check all apps and packages
-    cmds: [pnpm -r exec tsc --noEmit]
+    desc: Generate route types, then type-check all apps and packages
+    cmds:
+      - pnpm -r --filter "./applications/*" exec next typegen
+      - pnpm -r exec tsc --noEmit
 
   check:
     desc: Lint and type-check everything

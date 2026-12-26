@@ -5,8 +5,8 @@ Package: `@car-rentals/ui` · used by `web-admin`, `web-customers` and `web-prov
 This package is the single home of the theme (colors, type, spacing, shapes) and the shared
 components. Every app imports it, so a change here shows up in all three apps.
 
-**See everything live:** run `task dev-uikit` and open **http://localhost:3020**
-(source: `applications/ui-kit/`, local only). It renders every class and component below,
+**See everything live:** if you have the local-only `applications/ui-kit/` app (it is not in the
+repo), run `pnpm --filter ui-kit dev` and open **http://localhost:3020**. It renders every class and component below,
 has a light/dark toggle, and copies a class name when you click its label.
 
 ### Brand at a glance

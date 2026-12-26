@@ -1,0 +1,20 @@
+{
+  "name": "@car-rentals/demo-panel",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": { ".": "./src/index.ts" },
+  "dependencies": {
+    "@car-rentals/contracts": "workspace:*",
+    "@car-rentals/core": "workspace:*",
+    "@car-rentals/mock-backend": "workspace:*",
+    "@car-rentals/ui": "workspace:*"
+  },
+  "peerDependencies": { "react": "catalog:" },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "react": "catalog:"
+  }
+}

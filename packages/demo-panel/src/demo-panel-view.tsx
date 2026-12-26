@@ -1,0 +1,89 @@
+import { Button, Drawer, Select, Switch, TriggerButton } from "@car-rentals/ui";
+import { PAYMENT_OPTIONS, type DemoPanelState } from "./use-demo-panel";
+
+/** Note at the top of every page, with a button that opens the demo controls. */
+export function DemoPanelView({ panel }: { panel?: DemoPanelState }) {
+  return (
+    <aside aria-label="Demo" className="tone-warning-subtle relative">
+      <div className="page-container flex min-h-10 flex-wrap items-center justify-between gap-x-4 gap-y-1 py-1 text-caption">
+        <p>Demo: sample data, no real bookings or payments.</p>
+        <Drawer
+          title="Demo controls"
+          description="Changes apply at once, in every open tab."
+          trigger={
+            <TriggerButton variant="outline" size="sm" isDisabled={!panel}>
+              Demo controls
+            </TriggerButton>
+          }
+        >
+          {panel && <DemoControlsForm {...panel} />}
+        </Drawer>
+      </div>
+    </aside>
+  );
+}
+
+function DemoControlsForm({
+  settings,
+  userOptions,
+  bookingOptions,
+  bookingId,
+  onChooseBooking,
+  onChangeSettings,
+  onPaymentResult,
+  onAdvance,
+  onReset,
+}: DemoPanelState) {
+  return (
+    <div className="flex flex-col gap-6">
+      <Select
+        label="Use the site as"
+        hint="This only switches sample users. It isn't a real login."
+        options={userOptions}
+        value={settings.userId}
+        onChange={(e) => onChangeSettings({ userId: e.target.value })}
+      />
+      <Select
+        label="Payment result"
+        options={PAYMENT_OPTIONS}
+        value={settings.paymentResult}
+        onChange={(e) => onPaymentResult(e.target.value)}
+      />
+      <div className="flex flex-col items-start gap-4">
+        <Switch
+          label="Slow network"
+          description="Every request takes 3 seconds."
+          checked={settings.slowNetwork}
+          onChange={(e) => onChangeSettings({ slowNetwork: e.target.checked })}
+        />
+        <Switch
+          label="No driver found"
+          description="New cab searches end without a driver."
+          checked={settings.noDriverFound}
+          onChange={(e) => onChangeSettings({ noDriverFound: e.target.checked })}
+        />
+        <Switch
+          label="Car taken during checkout"
+          description="The car is gone when the customer pays."
+          checked={settings.carTakenDuringCheckout}
+          onChange={(e) => onChangeSettings({ carTakenDuringCheckout: e.target.checked })}
+        />
+      </div>
+      <div className="flex flex-col gap-3">
+        <Select
+          label="Move a booking to its next state"
+          options={bookingOptions}
+          value={bookingId}
+          onChange={(e) => onChooseBooking(e.target.value)}
+          disabled={bookingOptions.length === 0}
+        />
+        <Button variant="secondary" onClick={onAdvance} disabled={!bookingId}>
+          Move forward
+        </Button>
+      </div>
+      <Button variant="danger" onClick={onReset}>
+        Reset sample data
+      </Button>
+    </div>
+  );
+}

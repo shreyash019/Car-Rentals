@@ -1,0 +1,71 @@
+import type { Gateways } from "@car-rentals/core";
+import { GatewayError } from "@car-rentals/core";
+import { CabQuoteSchema, CentreSchema, HourlyQuoteSchema, SelfDriveQuoteSchema, UserSchema, VehicleSchema, type TimeRange } from "@car-rentals/contracts";
+import { expect, it } from "vitest";
+
+export type ContractSetup = { gateways: Gateways; range: (startInHours: number, hours: number) => TimeRange };
+
+const PICKUP = { label: "Pickup", lat: 12.97, lng: 77.57 };
+const DROP = { label: "Drop", lat: 12.93, lng: 77.68 };
+
+export async function errorCode(action: Promise<unknown>) {
+  const error = await action.then(() => undefined, (e: unknown) => e);
+  expect(error).toBeInstanceOf(GatewayError);
+  return error instanceof GatewayError ? error.details.code : undefined;
+}
+
+/**
+ * Rules every set of gateways must follow. The HTTP gateways must pass these later too.
+ * `setUp` must log in a customer with an approved licence.
+ */
+export function describeGatewayContract(setUp: () => ContractSetup) {
+  it("returns data that matches the contracts", async () => {
+    const { gateways, range } = setUp();
+    UserSchema.parse(await gateways.session.getCurrentUser());
+    const [centre] = CentreSchema.array().min(1).parse(await gateways.fleet.listCentres());
+    const [vehicle] = VehicleSchema.array().min(1).parse(await gateways.fleet.searchVehicles({ range: range(500, 24) }));
+    if (!centre || !vehicle) throw new Error("No sample data");
+    expect(await gateways.fleet.getCentre(centre.id)).toEqual(centre);
+    CabQuoteSchema.array().min(1).parse(await gateways.cab.getQuotes({ pickup: PICKUP, drop: DROP }));
+    HourlyQuoteSchema.array().min(1).parse(await gateways.hourly.getQuotes({ pickup: PICKUP, range: range(500, 4), expectedKm: 40 }));
+    SelfDriveQuoteSchema.parse(await gateways.selfDrive.getQuote({ vehicleId: vehicle.id, range: range(500, 24) }));
+  });
+
+  it("fails with the shared error shape", async () => {
+    const { gateways, range } = setUp();
+    expect(await errorCode(gateways.bookings.getBooking("missing"))).toBe("NOT_FOUND");
+    expect(await errorCode(gateways.fleet.getVehicle("missing"))).toBe("NOT_FOUND");
+    expect(await errorCode(gateways.hourly.getQuotes({ pickup: PICKUP, range: range(24, 0.75), expectedKm: 5 }))).toBe("VALIDATION_FAILED");
+  });
+
+  it("books and pays once, even when the request is sent again", async () => {
+    const { gateways, range } = setUp();
+    const [quote] = await gateways.hourly.getQuotes({ pickup: PICKUP, range: range(500, 4), expectedKm: 40 });
+    if (!quote) throw new Error("No quote");
+    const first = await gateways.hourly.createBooking({ quoteId: quote.id }, "book-1");
+    const again = await gateways.hourly.createBooking({ quoteId: quote.id }, "book-1");
+    expect(again.id).toBe(first.id);
+    expect(first.state).toBe("PENDING_PAYMENT");
+    expect(first.price).toEqual(quote.price);
+
+    const payment = await gateways.payments.pay(first.id, "pay-1");
+    expect((await gateways.payments.pay(first.id, "pay-1")).id).toBe(payment.id);
+    expect(payment.amountPaise).toBe(first.price.totalPaise);
+    expect(await errorCode(gateways.payments.pay(first.id, "pay-2"))).toBe("INVALID_STATE");
+    expect(await errorCode(gateways.bookings.cancelBooking(first.id, "pay-1"))).toBe("IDEMPOTENCY_MISMATCH");
+  });
+
+  it("never gives one car to two bookings", async () => {
+    const { gateways, range } = setUp();
+    const [vehicle] = await gateways.fleet.searchVehicles({ range: range(500, 24) });
+    if (!vehicle) throw new Error("No vehicle");
+    const request = { vehicleId: vehicle.id, range: range(500, 24) };
+    const [a, b] = [await gateways.selfDrive.getQuote(request), await gateways.selfDrive.getQuote(request)];
+    const results = await Promise.allSettled([
+      gateways.selfDrive.createBooking({ quoteId: a.id }, "a"),
+      gateways.selfDrive.createBooking({ quoteId: b.id }, "b"),
+    ]);
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    expect((await gateways.fleet.searchVehicles({ range: range(510, 4) })).map((v) => v.id)).not.toContain(vehicle.id);
+  });
+}

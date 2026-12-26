@@ -1,0 +1,51 @@
+import { z } from "zod";
+import { IdSchema, UtcDateTimeSchema } from "./common";
+import { CheckStateSchema } from "./states";
+
+export const RoleSchema = z.enum(["CUSTOMER", "PARTNER", "DRIVER", "ADMIN", "CENTRE_STAFF"]);
+export type Role = z.infer<typeof RoleSchema>;
+
+const UserBase = { id: IdSchema, name: z.string(), email: z.email(), phone: z.string() };
+
+export const UserSchema = z.discriminatedUnion("role", [
+  z.object({ ...UserBase, role: z.literal("CUSTOMER"), licenceState: CheckStateSchema }),
+  z.object({ ...UserBase, role: z.literal("PARTNER"), partnerId: IdSchema }),
+  z.object({ ...UserBase, role: z.literal("DRIVER"), driverId: IdSchema }),
+  z.object({ ...UserBase, role: z.literal("ADMIN") }),
+  z.object({ ...UserBase, role: z.literal("CENTRE_STAFF"), centreId: IdSchema }),
+]);
+export type User = z.infer<typeof UserSchema>;
+
+export const PartnerSchema = z.object({
+  id: IdSchema,
+  name: z.string(),
+  contactName: z.string(),
+  email: z.email(),
+  phone: z.string(),
+  state: CheckStateSchema,
+});
+export type Partner = z.infer<typeof PartnerSchema>;
+
+export const DriverSchema = z.object({
+  id: IdSchema,
+  partnerId: IdSchema,
+  name: z.string(),
+  phone: z.string(),
+  rating: z.number().min(0).max(5),
+  isOnline: z.boolean(),
+  state: CheckStateSchema,
+});
+export type Driver = z.infer<typeof DriverSchema>;
+
+/** Only the file name is kept. The demo never stores the file itself. */
+export const DocumentRecordSchema = z.object({
+  id: IdSchema,
+  ownerType: z.enum(["CUSTOMER", "PARTNER", "DRIVER", "VEHICLE"]),
+  ownerId: IdSchema,
+  kind: z.enum(["DRIVING_LICENCE", "BUSINESS_REGISTRATION", "VEHICLE_REGISTRATION", "INSURANCE"]),
+  fileName: z.string().min(1),
+  state: CheckStateSchema,
+  rejectionReason: z.string().optional(),
+  updatedAt: UtcDateTimeSchema,
+});
+export type DocumentRecord = z.infer<typeof DocumentRecordSchema>;

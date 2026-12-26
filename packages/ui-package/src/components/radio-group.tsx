@@ -58,6 +58,8 @@ export function RadioGroup({
 
   return (
     <fieldset
+      role="radiogroup"
+      aria-invalid={field.invalid || undefined}
       id={field.controlId}
       disabled={disabled}
       aria-describedby={field.ariaDescribedBy}
@@ -87,7 +89,6 @@ export function RadioGroup({
                 value={opt.value}
                 required={required}
                 disabled={opt.disabled}
-                aria-invalid={field.invalid || undefined}
                 aria-describedby={descId}
                 {...(controlled ? { checked: value === opt.value } : { defaultChecked: defaultValue === opt.value })}
                 onChange={onValueChange ? (e) => onValueChange(e.target.value, e) : undefined}

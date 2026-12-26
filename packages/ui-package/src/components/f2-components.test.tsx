@@ -1,0 +1,143 @@
+import { CalendarDate, CalendarDateTime } from "@internationalized/date";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { useState } from "react";
+import { describe, expect, it, vi } from "vitest";
+import {
+  AvailabilityCalendar,
+  DateTimePicker,
+  ImageGallery,
+  MapView,
+  OtpInput,
+  PriceBreakdown,
+  SideNav,
+  StatCard,
+  Timeline,
+  UIProvider,
+} from "../index";
+
+describe("DateTimePicker", () => {
+  const min = new CalendarDateTime(2027, 1, 10, 9, 15);
+  function Example({ onChange }: { onChange: (v: CalendarDateTime | null) => void }) {
+    const [value, setValue] = useState<CalendarDateTime | null>(new CalendarDateTime(2027, 1, 11, 8, 0));
+    return <DateTimePicker label="Pick-up" value={value} minValue={min} onChange={(v) => { setValue(v); onChange(v); }} />;
+  }
+
+  it("changes the time and keeps the date", async () => {
+    const onChange = vi.fn();
+    render(<Example onChange={onChange} />);
+    await userEvent.selectOptions(screen.getByLabelText("Time"), "2:30 pm");
+    expect(onChange.mock.lastCall?.[0].toString()).toBe("2027-01-11T14:30:00");
+  });
+
+  it("clears a time that is too early for the new date", async () => {
+    const onChange = vi.fn();
+    render(<Example onChange={onChange} />);
+    await userEvent.click(screen.getByRole("spinbutton", { name: /day/i }));
+    await userEvent.keyboard("{ArrowDown}");
+    expect(onChange).toHaveBeenLastCalledWith(null);
+    const time = screen.getByLabelText("Time");
+    expect(time).toHaveProperty("value", "");
+    expect(within(time).getByRole("option", { name: "9:00 am" })).toHaveProperty("disabled", true);
+    await userEvent.selectOptions(time, "9:30 am");
+    expect(onChange.mock.lastCall?.[0].toString()).toBe("2027-01-10T09:30:00");
+  });
+});
+
+describe("OtpInput", () => {
+  function Example({ onComplete }: { onComplete: (v: string) => void }) {
+    const [value, setValue] = useState("");
+    return <OtpInput label="Start code" length={4} value={value} onChange={setValue} onComplete={onComplete} />;
+  }
+  it("takes digits only and reports the full code once", async () => {
+    const onComplete = vi.fn();
+    render(<Example onComplete={onComplete} />);
+    const input = screen.getByLabelText("Start code");
+    await userEvent.type(input, "4a8 219");
+    expect(input).toHaveProperty("value", "4821");
+    expect(onComplete).toHaveBeenCalledExactlyOnceWith("4821");
+  });
+  it("accepts a pasted code", async () => {
+    const onComplete = vi.fn();
+    render(<Example onComplete={onComplete} />);
+    await userEvent.click(screen.getByLabelText("Start code"));
+    await userEvent.paste("48 21");
+    expect(onComplete).toHaveBeenCalledWith("4821");
+  });
+});
+
+describe("AvailabilityCalendar", () => {
+  it("doesn't let the user choose taken days", async () => {
+    const onChange = vi.fn();
+    render(
+      <AvailabilityCalendar
+        label="Availability"
+        value={null}
+        onChange={onChange}
+        minValue={new CalendarDate(2027, 1, 1)}
+        blockedRanges={[{ start: new CalendarDate(2027, 1, 12), end: new CalendarDate(2027, 1, 14) }]}
+      />,
+    );
+    // The calendar opens on today's month, so move to January 2027.
+    const day = (n: number) => screen.queryByRole("button", { name: new RegExp(`January ${n}, 2027`) });
+    while (!day(13)) await userEvent.click(screen.getAllByRole("button", { name: "Next" })[0]!);
+    expect(day(13)?.getAttribute("aria-disabled")).toBe("true");
+    await userEvent.click(day(5)!);
+    await userEvent.click(day(7)!);
+    expect(onChange.mock.lastCall?.[0].end.toString()).toBe("2027-01-07");
+  });
+});
+
+describe("SideNav", () => {
+  const sections = [{ items: [{ href: "/", label: "Overview" }, { href: "/partners", label: "Partners" }, { href: "/partners/verify", label: "Checks" }] }];
+  it("marks only the closest page, adds the basePath and navigates inside the app", async () => {
+    const navigate = vi.fn();
+    const onNavigate = vi.fn();
+    render(
+      <UIProvider navigate={navigate} useHref={(href) => `/admin${href}`}>
+        <SideNav sections={sections} currentHref="/partners/verify/12" onNavigate={onNavigate} />
+      </UIProvider>,
+    );
+    const current = screen.getAllByRole("link").filter((l) => l.getAttribute("aria-current") === "page");
+    expect(current.map((l) => l.textContent)).toEqual(["Checks"]);
+    const partners = screen.getByRole("link", { name: "Partners" });
+    expect(partners.getAttribute("href")).toBe("/admin/partners");
+    await userEvent.click(partners);
+    expect(navigate).toHaveBeenCalledWith("/partners", undefined);
+    expect(onNavigate).toHaveBeenCalledOnce();
+  });
+});
+
+describe("ImageGallery", () => {
+  it("moves through photos and wraps around", async () => {
+    render(<ImageGallery label="Photos" images={[{ src: "/a.jpg", alt: "Front" }, { src: "/b.jpg", alt: "Back" }]} />);
+    await userEvent.click(screen.getByRole("button", { name: "Previous photo" }));
+    expect(screen.getByAltText("Back")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Show photo 1" }));
+    expect(screen.getByAltText("Front")).toBeTruthy();
+  });
+  it("says when there are no photos", () => {
+    render(<ImageGallery label="Photos" images={[]} />);
+    expect(screen.getByText("No photos yet")).toBeTruthy();
+  });
+});
+
+describe("display components", () => {
+  it("PriceBreakdown shows the given total and never adds up itself", () => {
+    render(<PriceBreakdown lines={[{ id: "a", label: "Rental", detail: "2 days", amount: 1800 }]} total={6800} />);
+    expect(screen.getByText("₹1,800")).toBeTruthy();
+    expect(screen.getByText("₹6,800")).toBeTruthy();
+  });
+  it("Timeline says the status in words", () => {
+    render(<Timeline items={[{ id: "1", title: "Paid" }, { id: "2", title: "Trip", status: "current" }]} />);
+    expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Paid (Done)", "Trip (Now)"]);
+  });
+  it("StatCard reads the direction aloud", () => {
+    render(<StatCard label="Trips" value="18" trend={{ direction: "up", label: "4 more than last week" }} />);
+    expect(screen.getByLabelText("Up")).toBeTruthy();
+  });
+  it("MapView lists its places and copes with a single one", () => {
+    render(<MapView label="Centre" markers={[{ id: "a", label: "Airport", lat: 13, lng: 77 }]} />);
+    expect(within(screen.getByRole("figure", { name: "Centre" })).getByText("Airport")).toBeTruthy();
+  });
+});

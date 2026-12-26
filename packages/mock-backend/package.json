@@ -1,0 +1,13 @@
+{
+  "name": "@car-rentals/mock-backend",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": { ".": "./src/index.ts" },
+  "dependencies": {
+    "@car-rentals/contracts": "workspace:*",
+    "@car-rentals/core": "workspace:*",
+    "zod": "catalog:"
+  }
+}

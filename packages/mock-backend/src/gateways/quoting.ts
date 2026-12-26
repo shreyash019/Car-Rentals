@@ -1,0 +1,228 @@
+import {
+  CabBookingSchema,
+  CabQuoteRequestSchema,
+  CabQuoteSchema,
+  CreateBookingSchema,
+  HourlyBookingSchema,
+  HourlyQuoteRequestSchema,
+  HourlyQuoteSchema,
+  SelfDriveBookingSchema,
+  SelfDriveQuoteRequestSchema,
+  SelfDriveQuoteSchema,
+  VehicleTypeSchema,
+  type CabQuote,
+  type HourlyQuote,
+  type Quote,
+  type TimeRange,
+  type VehicleType,
+} from "@car-rentals/contracts";
+import type { CabGateway, HourlyGateway, SelfDriveGateway } from "@car-rentals/core";
+import { z } from "zod";
+import { isVehicleFree } from "../availability";
+import { once, type Backend, type RequestContext } from "../backend";
+import type { Database } from "../database";
+import { fail } from "../errors";
+import { findBooking, nextId } from "../lifecycle";
+import { priceCab, priceHourly, priceSelfDrive, roadDistanceKm } from "../pricing";
+import { moveBooking } from "../transitions";
+
+const MINUTE_MS = 60_000;
+const QUOTE_MINUTES = 10;
+const HOLD_MINUTES = 10;
+const DRIVER_SEARCH_MS = 6000;
+/** Used only to estimate how long a cab trip takes. */
+const CITY_SPEED_KMH = 24;
+const ETA_MINUTES: Record<VehicleType, number> = { HATCHBACK: 4, SEDAN: 6, SUV: 8, PREMIUM: 12 };
+
+const later = (from: Date, ms: number) => new Date(from.getTime() + ms).toISOString();
+
+const quoteBase = ({ db, now }: RequestContext) => ({ id: nextId(db, "quote"), expiresAt: later(now, QUOTE_MINUTES * MINUTE_MS) });
+
+function assertCustomer({ user }: RequestContext) {
+  if (user.role !== "CUSTOMER") fail("FORBIDDEN", "Only customers can book");
+  return user;
+}
+
+function assertFuture(range: TimeRange, now: Date) {
+  if (Date.parse(range.start) < now.getTime()) fail("VALIDATION_FAILED", "The start time is in the past");
+}
+
+function findQuote<M extends Quote["mode"]>({ db, now }: RequestContext, quoteId: string, mode: M): Extract<Quote, { mode: M }> {
+  const quote = db.quotes.find((q): q is Extract<Quote, { mode: M }> => q.id === quoteId && q.mode === mode);
+  if (!quote) return fail("NOT_FOUND", `No quote ${quoteId}`);
+  if (Date.parse(quote.expiresAt) <= now.getTime()) fail("QUOTE_EXPIRED", "This quote has expired");
+  return quote;
+}
+
+const freeVehicle = (db: Database, type: VehicleType, range: TimeRange) =>
+  db.vehicles.find((v) => v.state === "APPROVED" && v.type === type && isVehicleFree(db.bookings, v.id, range));
+
+const createInput = (value: unknown) => ({ schema: CreateBookingSchema, value });
+
+export function createCabGateway(backend: Backend): CabGateway {
+  return {
+    getQuotes: (request) =>
+      backend.request({ schema: CabQuoteRequestSchema, value: request }, z.array(CabQuoteSchema), (input, ctx) => {
+        const distanceKm = roadDistanceKm(input.pickup, input.drop);
+        const quotes = VehicleTypeSchema.options.map(
+          (vehicleType): CabQuote => ({
+            ...quoteBase(ctx),
+            mode: "CAB",
+            request: input,
+            vehicleType,
+            distanceKm,
+            etaMinutes: ETA_MINUTES[vehicleType],
+            price: priceCab(ctx.db.rates, vehicleType, distanceKm),
+          }),
+        );
+        ctx.db.quotes.push(...quotes);
+        return quotes;
+      }),
+
+    createBooking: (input, key) =>
+      backend.request(createInput(input), CabBookingSchema, ({ quoteId }, ctx) => {
+        const { db, now, at } = ctx;
+        const id = once(db, key, `book-cab:${quoteId}`, () => {
+          const customer = assertCustomer(ctx);
+          const quote = findQuote(ctx, quoteId, "CAB");
+          const tripMs = ((quote.distanceKm / CITY_SPEED_KMH) * 60 + quote.etaMinutes) * MINUTE_MS;
+          const booking = moveBooking(
+            {
+              id: nextId(db, "booking"),
+              customerId: customer.id,
+              mode: "CAB",
+              state: "REQUESTED",
+              timeline: [{ state: "REQUESTED", at }],
+              price: quote.price,
+              range: { start: at, end: later(now, tripMs) },
+              pickup: quote.request.pickup,
+              drop: quote.request.drop,
+              distanceKm: quote.distanceKm,
+              vehicleType: quote.vehicleType,
+              createdAt: at,
+            },
+            "SEARCHING_DRIVER",
+            at,
+          );
+          db.bookings.push(booking);
+          db.driverSearches.push({ bookingId: booking.id, endsAt: later(now, DRIVER_SEARCH_MS) });
+          return booking.id;
+        });
+        return CabBookingSchema.parse(findBooking(db, id));
+      }),
+  };
+}
+
+export function createHourlyGateway(backend: Backend): HourlyGateway {
+  return {
+    getQuotes: (request) =>
+      backend.request({ schema: HourlyQuoteRequestSchema, value: request }, z.array(HourlyQuoteSchema), (input, ctx) => {
+        assertFuture(input.range, ctx.now);
+        const quotes = VehicleTypeSchema.options
+          .filter((type) => freeVehicle(ctx.db, type, input.range))
+          .map(
+            (vehicleType): HourlyQuote => ({
+              ...quoteBase(ctx),
+              mode: "HOURLY",
+              request: input,
+              vehicleType,
+              price: priceHourly(ctx.db.rates, vehicleType, input.expectedKm, input.range),
+            }),
+          );
+        ctx.db.quotes.push(...quotes);
+        return quotes;
+      }),
+
+    createBooking: (input, key) =>
+      backend.request(createInput(input), HourlyBookingSchema, ({ quoteId }, ctx) => {
+        const { db, now, at } = ctx;
+        const id = once(db, key, `book-hourly:${quoteId}`, () => {
+          const customer = assertCustomer(ctx);
+          const quote = findQuote(ctx, quoteId, "HOURLY");
+          const vehicle =
+            freeVehicle(db, quote.vehicleType, quote.request.range) ?? fail("VEHICLE_UNAVAILABLE", "No car of this type is free");
+          const bookingId = nextId(db, "booking");
+          db.bookings.push({
+            id: bookingId,
+            customerId: customer.id,
+            mode: "HOURLY",
+            state: "PENDING_PAYMENT",
+            timeline: [{ state: "PENDING_PAYMENT", at }],
+            price: quote.price,
+            range: quote.request.range,
+            pickup: quote.request.pickup,
+            expectedKm: quote.request.expectedKm,
+            vehicleType: quote.vehicleType,
+            vehicleId: vehicle.id,
+            holdExpiresAt: later(now, HOLD_MINUTES * MINUTE_MS),
+            createdAt: at,
+          });
+          return bookingId;
+        });
+        return HourlyBookingSchema.parse(findBooking(db, id));
+      }),
+  };
+}
+
+export function createSelfDriveGateway(backend: Backend): SelfDriveGateway {
+  const bookableVehicle = (db: Database, vehicleId: string, range: TimeRange) => {
+    const vehicle = db.vehicles.find((v) => v.id === vehicleId && v.state === "APPROVED") ?? fail("NOT_FOUND", `No vehicle ${vehicleId}`);
+    if (!isVehicleFree(db.bookings, vehicle.id, range)) fail("VEHICLE_UNAVAILABLE", "This car is taken for these dates");
+    return vehicle;
+  };
+
+  return {
+    getQuote: (request) =>
+      backend.request({ schema: SelfDriveQuoteRequestSchema, value: request }, SelfDriveQuoteSchema, (input, ctx) => {
+        assertFuture(input.range, ctx.now);
+        const vehicle = bookableVehicle(ctx.db, input.vehicleId, input.range);
+        const quote = {
+          ...quoteBase(ctx),
+          mode: "SELF_DRIVE" as const,
+          request: input,
+          ...priceSelfDrive(ctx.db.rates, vehicle.dailyRatePaise, input.range),
+        };
+        ctx.db.quotes.push(quote);
+        return quote;
+      }),
+
+    createBooking: (input, key) =>
+      backend.request(createInput(input), SelfDriveBookingSchema, ({ quoteId }, ctx) => {
+        const { db, now, at } = ctx;
+        const id = once(db, key, `book-self-drive:${quoteId}`, () => {
+          const customer = assertCustomer(ctx);
+          if (customer.licenceState !== "APPROVED") fail("LICENCE_NOT_APPROVED", "The driving licence is not approved");
+          const quote = findQuote(ctx, quoteId, "SELF_DRIVE");
+          const vehicle = bookableVehicle(db, quote.request.vehicleId, quote.request.range);
+          const bookingId = nextId(db, "booking");
+          const depositId = nextId(db, "deposit");
+          db.deposits.push({
+            id: depositId,
+            bookingId,
+            state: "NOT_PAID",
+            amountPaise: quote.depositPaise,
+            deductionPaise: quote.depositDeductionPaise,
+            extraChargesPaise: 0,
+            refundedPaise: 0,
+            updatedAt: at,
+          });
+          db.bookings.push({
+            id: bookingId,
+            customerId: customer.id,
+            mode: "SELF_DRIVE",
+            state: "PENDING_PAYMENT",
+            timeline: [{ state: "PENDING_PAYMENT", at }],
+            price: quote.price,
+            range: quote.request.range,
+            centreId: vehicle.centreId,
+            vehicleId: vehicle.id,
+            depositId,
+            holdExpiresAt: later(now, HOLD_MINUTES * MINUTE_MS),
+            createdAt: at,
+          });
+          return bookingId;
+        });
+        return SelfDriveBookingSchema.parse(findBooking(db, id));
+      }),
+  };
+}

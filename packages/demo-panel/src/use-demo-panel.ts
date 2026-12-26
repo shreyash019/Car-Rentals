@@ -1,0 +1,72 @@
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import type { Role } from "@car-rentals/contracts";
+import { BOOKING_STATE_VIEWS } from "@car-rentals/core";
+import type { DemoControls, DemoSettings, DemoSnapshot } from "@car-rentals/mock-backend";
+import { toast } from "@car-rentals/ui";
+
+const ROLE_LABELS: Record<Role, string> = {
+  CUSTOMER: "Customer",
+  PARTNER: "Partner",
+  DRIVER: "Driver",
+  ADMIN: "Admin",
+  CENTRE_STAFF: "Centre staff",
+};
+
+export const PAYMENT_OPTIONS: { value: DemoSettings["paymentResult"]; label: string }[] = [
+  { value: "SUCCESS", label: "Succeeds" },
+  { value: "FAILURE", label: "Fails" },
+  { value: "UNCLEAR", label: "Stays unclear" },
+];
+
+const stateLabel = (state: keyof typeof BOOKING_STATE_VIEWS) => BOOKING_STATE_VIEWS[state].label;
+
+function toBookingOption({ id, state, nextState }: DemoSnapshot["openBookings"][number]) {
+  return { value: id, label: `${id}: ${stateLabel(state)} → ${stateLabel(nextState)}` };
+}
+
+/** State and actions for the demo panel. `onDataChange` runs when screens should reload their data. */
+export function useDemoPanel(controls: DemoControls, onDataChange: () => void) {
+  // The server has no browser storage, so there is no snapshot there.
+  const snapshot = useSyncExternalStore<DemoSnapshot | undefined>(controls.subscribe, controls.getSnapshot, () => undefined);
+  const [chosenBookingId, setChosenBookingId] = useState("");
+
+  const revision = snapshot?.revision;
+  const lastRevision = useRef(revision);
+  useEffect(() => {
+    if (lastRevision.current !== undefined && lastRevision.current !== revision) onDataChange();
+    lastRevision.current = revision;
+  }, [revision, onDataChange]);
+
+  if (!snapshot) return undefined;
+
+  const { settings, users, openBookings } = snapshot;
+  // The chosen booking may be finished by now.
+  const bookingId = openBookings.some((b) => b.id === chosenBookingId) ? chosenBookingId : (openBookings[0]?.id ?? "");
+
+  return {
+    settings,
+    userOptions: users.map((u) => ({ value: u.id, label: `${ROLE_LABELS[u.role]}: ${u.name}` })),
+    bookingOptions: openBookings.map(toBookingOption),
+    bookingId,
+    onChooseBooking: setChosenBookingId,
+    onChangeSettings: controls.changeSettings,
+    onPaymentResult(value: string) {
+      const option = PAYMENT_OPTIONS.find((o) => o.value === value);
+      if (option) controls.changeSettings({ paymentResult: option.value });
+    },
+    onAdvance() {
+      try {
+        controls.advanceBooking(bookingId);
+        setChosenBookingId(bookingId);
+        toast.success(`${bookingId} moved to its next state`);
+      } catch {
+        toast.error("This booking can't move forward right now", { description: "No car or driver may be free." });
+      }
+    },
+    onReset() {
+      controls.reset();
+      toast.success("Sample data was reset");
+    },
+  };
+}
+export type DemoPanelState = NonNullable<ReturnType<typeof useDemoPanel>>;

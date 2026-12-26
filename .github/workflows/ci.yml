@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        check: [lint, typecheck, build]
+        check: [lint, typecheck, test, build]
     env:
       NEXT_TELEMETRY_DISABLED: "1"
       # Placeholders: the customer app needs these to build.

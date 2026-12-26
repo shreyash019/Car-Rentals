@@ -12,7 +12,12 @@
     "next": "16.4.6",
     "react": "19.3.0",
     "react-dom": "19.3.0",
-    "@car-rentals/ui": "workspace:*"
+    "@car-rentals/ui": "workspace:*",
+    "@car-rentals/contracts": "workspace:*",
+    "@car-rentals/core": "workspace:*",
+    "@car-rentals/demo-panel": "workspace:*",
+    "@car-rentals/mock-backend": "workspace:*",
+    "@tanstack/react-query": "catalog:"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",

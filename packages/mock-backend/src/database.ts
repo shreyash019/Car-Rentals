@@ -1,0 +1,149 @@
+import {
+  BookingSchema,
+  CentreSchema,
+  DepositSchema,
+  DocumentRecordSchema,
+  DriverSchema,
+  IdSchema,
+  PartnerSchema,
+  PaymentSchema,
+  QuoteSchema,
+  RatesSchema,
+  UserSchema,
+  UtcDateTimeSchema,
+  VehicleSchema,
+} from "@car-rentals/contracts";
+import { z } from "zod";
+import { seedDatabase } from "./seed";
+
+/** Raise this when the stored shape changes. Older data is then replaced with fresh sample data. */
+export const DATABASE_VERSION = 1;
+export const STORAGE_KEY = "car-rentals:mock-db";
+
+export const DemoSettingsSchema = z.object({
+  userId: IdSchema,
+  slowNetwork: z.boolean(),
+  paymentResult: z.enum(["SUCCESS", "FAILURE", "UNCLEAR"]),
+  noDriverFound: z.boolean(),
+  carTakenDuringCheckout: z.boolean(),
+});
+export type DemoSettings = z.infer<typeof DemoSettingsSchema>;
+
+export const DatabaseSchema = z.object({
+  version: z.literal(DATABASE_VERSION),
+  /** Goes up when anything except quotes changes, so screens know when to reload. */
+  revision: z.int().nonnegative(),
+  /** Used for new IDs, so results are the same every time. */
+  sequence: z.int().nonnegative(),
+  settings: DemoSettingsSchema,
+  rates: RatesSchema,
+  users: z.array(UserSchema),
+  partners: z.array(PartnerSchema),
+  drivers: z.array(DriverSchema),
+  centres: z.array(CentreSchema),
+  vehicles: z.array(VehicleSchema),
+  documents: z.array(DocumentRecordSchema),
+  quotes: z.array(QuoteSchema),
+  bookings: z.array(BookingSchema),
+  payments: z.array(PaymentSchema),
+  deposits: z.array(DepositSchema),
+  /** Cab searches that will finish at a set time. */
+  driverSearches: z.array(z.object({ bookingId: IdSchema, endsAt: UtcDateTimeSchema })),
+  /** Payments the demo panel left unclear. */
+  unclearPaymentIds: z.array(IdSchema),
+  /** Actions already done, by idempotency key. */
+  completedActions: z.record(z.string(), z.object({ action: z.string(), resultId: IdSchema })),
+});
+export type Database = z.infer<typeof DatabaseSchema>;
+
+export type KeyValueStore = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+
+export function createMemoryStore(): KeyValueStore {
+  const values = new Map<string, string>();
+  return {
+    getItem: (key) => values.get(key) ?? null,
+    setItem: (key, value) => void values.set(key, value),
+    removeItem: (key) => void values.delete(key),
+  };
+}
+
+/** Browser storage, or memory when it is missing, blocked or full. */
+export function createSafeStore(getStore: () => KeyValueStore | undefined): KeyValueStore {
+  const memory = createMemoryStore();
+  let useMemory = false;
+
+  function run<T>(action: (store: KeyValueStore) => T): T {
+    if (!useMemory) {
+      try {
+        const store = getStore();
+        if (store) return action(store);
+      } catch {
+        // Blocked or full: keep the demo working for this visit.
+      }
+      useMemory = true;
+    }
+    return action(memory);
+  }
+
+  return {
+    getItem: (key) => run((s) => s.getItem(key)),
+    setItem: (key, value) => run((s) => s.setItem(key, value)),
+    removeItem: (key) => run((s) => s.removeItem(key)),
+  };
+}
+
+function parse(raw: string | null): Database | undefined {
+  if (raw === null) return undefined;
+  try {
+    return DatabaseSchema.safeParse(JSON.parse(raw)).data;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Everything a screen can show. New quotes don't count, or every price check would reload every screen. */
+const visibleData = (db: Database) => JSON.stringify({ ...db, quotes: null, sequence: null, revision: null });
+
+export type DatabaseStore = {
+  /** Current data. Missing, old or broken data is replaced with fresh sample data. */
+  read(): Database;
+  write(db: Database): void;
+  reset(): void;
+  /** Called after every change, including changes made in other tabs. */
+  subscribe(listener: () => void): () => void;
+};
+
+export function createDatabaseStore(store: KeyValueStore, now: () => Date): DatabaseStore {
+  const listeners = new Set<() => void>();
+  const notify = () => listeners.forEach((listener) => listener());
+
+  function write(db: Database) {
+    const saved = parse(store.getItem(STORAGE_KEY));
+    const revision = saved ? saved.revision + (visibleData(saved) === visibleData(db) ? 0 : 1) : 0;
+    store.setItem(STORAGE_KEY, JSON.stringify({ ...db, revision }));
+    notify();
+  }
+
+  return {
+    read() {
+      const saved = parse(store.getItem(STORAGE_KEY));
+      if (saved) return saved;
+      const fresh = seedDatabase(now());
+      store.setItem(STORAGE_KEY, JSON.stringify(fresh));
+      return fresh;
+    },
+    write,
+    reset: () => write(seedDatabase(now())),
+    subscribe(listener) {
+      const onStorage = (event: StorageEvent) => {
+        if (event.key === STORAGE_KEY || event.key === null) listener();
+      };
+      listeners.add(listener);
+      globalThis.addEventListener?.("storage", onStorage);
+      return () => {
+        listeners.delete(listener);
+        globalThis.removeEventListener?.("storage", onStorage);
+      };
+    },
+  };
+}

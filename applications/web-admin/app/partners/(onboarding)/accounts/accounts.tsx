@@ -2,7 +2,7 @@ import { fetchStaticDataWithDelay } from "@/helper";
 import { AccountsTable, type Account } from "./accounts-table";
 
 export default async function Accounts() {
-  await fetchStaticDataWithDelay("account");
+  await fetchStaticDataWithDelay();
 
   const accounts: Account[] = [
     {

@@ -2,9 +2,6 @@ import type { NextConfig } from "next";
 
 const isProd = process.env.NODE_ENV === "production";
 
-const ADMIN_APP_URL = process.env.ADMIN_APP_URL;
-const PROVIDER_APP_URL = process.env.PROVIDER_APP_URL;
-
 function zoneOrigin(envName: string): string | undefined {
   const raw = process.env[envName];
   if (!raw) {

@@ -3,7 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { APP_THEME, BRAND, themeScript } from "@car-rentals/ui";
 import "./globals.css";
 import { Providers } from "./providers";
-
+// check
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],

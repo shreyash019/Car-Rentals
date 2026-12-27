@@ -9,7 +9,7 @@ export function useCurrentTrip() {
   const { user } = useSession();
   const { data: trip } = useQuery({
     queryKey: ["current-trip", user?.id],
-    queryFn: () => services.cab.getCurrentTrip(),
+    queryFn: () => services.trips.getCurrent(),
     enabled: user?.role === "CUSTOMER",
   });
   if (!trip) return undefined;

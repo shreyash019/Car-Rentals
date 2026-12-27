@@ -1,11 +1,11 @@
 import { Activity, useState } from "react";
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 import { services } from "@/lib/services";
 import { address } from "@/test/navigation";
 import { renderAt } from "@/test/render";
-import { CabConfirm, CabOffers, TripTracker } from ".";
+import { CabConfirm, CabOffers } from ".";
 
 const SAMPLE = { email: "priya@example.com", password: "Demo@1234" };
 const SEARCH = "pickup=station&drop=market";
@@ -61,7 +61,7 @@ describe("confirm a cab", () => {
     await userEvent.dblClick(await screen.findByRole("button", { name: "Confirm Sedan" }));
     await waitFor(() => expect(address()).toMatch(/^\/bookings\/booking-\d+\/track$/));
     // A double click still makes one booking.
-    const current = await services.cab.getCurrentTrip();
+    const current = await services.trips.getCurrent();
     expect(address()).toContain(current?.bookingId);
     await services.bookings.cancel(current?.bookingId ?? "");
   });
@@ -71,43 +71,5 @@ describe("confirm a cab", () => {
     expect(await screen.findByText("This price has expired")).toBeTruthy();
     const link = screen.getByRole("link", { name: "Get a new price" });
     expect(link.getAttribute("href")).toBe(href.includes(SEARCH) ? `/cab?${SEARCH}` : "/cab");
-  });
-});
-
-describe("follow a trip", () => {
-  beforeEach(async () => {
-    await services.session.login(SAMPLE);
-  });
-
-  it("shows the driver, the car, the start code and when it arrives", async () => {
-    renderAt("/bookings/booking-3/track", <TripTracker bookingId="booking-3" />);
-    expect(await screen.findByRole("heading", { name: "Your driver is on the way" })).toBeTruthy();
-    expect(screen.getByText("4821")).toBeTruthy();
-    expect(within(screen.getByRole("region", { name: "Driver and car" })).getByText(/^[A-Z]{2} ?00/)).toBeTruthy();
-    expect(await screen.findByText(/Arrives in about/)).toBeTruthy();
-    expect(screen.getByText("Your car")).toBeTruthy();
-  });
-
-  it("asks before it cancels", async () => {
-    renderAt("/bookings/booking-3/track", <TripTracker bookingId="booking-3" />);
-    await userEvent.click(await screen.findByRole("button", { name: "Cancel trip" }));
-    const dialog = await screen.findByRole("alertdialog");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Keep trip" }));
-    expect(screen.getByRole("heading", { name: "Your driver is on the way" })).toBeTruthy();
-
-    await userEvent.click(button("Cancel trip"));
-    await userEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Cancel trip" }));
-    expect(await screen.findByRole("heading", { name: "This trip was cancelled" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Search again" }).getAttribute("href")).toBe("/cab?pickup=station&drop=tech-park");
-  });
-
-  it("explains a booking that isn't a cab, and one that doesn't exist", async () => {
-    const hourly = (await services.bookings.list({ mode: "HOURLY" }))[0]?.id ?? "";
-    const other = renderAt(`/bookings/${hourly}/track`, <TripTracker bookingId={hourly} />);
-    expect(await screen.findByText("There's nothing to follow here")).toBeTruthy();
-    other.unmount();
-    renderAt("/bookings/nope/track", <TripTracker bookingId="nope" />);
-    expect(await screen.findByText("We couldn't load this trip")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   });
 });

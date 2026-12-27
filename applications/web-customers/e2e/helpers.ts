@@ -16,3 +16,6 @@ export async function logInWithSample(page: Page) {
   await page.getByRole("button", { name: "Fill in a sample login" }).click();
   await page.locator("form").getByRole("button", { name: "Log in" }).click();
 }
+
+/** For `inDemoControls`: the newest booking goes to its next state. */
+export const moveForward = (panel: Locator) => panel.getByRole("button", { name: "Move forward" }).click();

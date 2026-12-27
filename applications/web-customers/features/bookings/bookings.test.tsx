@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { RequireLogin } from "@/features/auth";
@@ -45,6 +45,19 @@ describe("booking details", () => {
     renderAt("/bookings/booking-8", <BookingDetails bookingId="booking-8" />);
     expect((await screen.findByRole("link", { name: "See the receipt" })).getAttribute("href")).toBe("/bookings/booking-8/receipt");
     expect(screen.queryByRole("link", { name: "Pay now" })).toBeNull();
+  });
+
+  it("cancels an hourly booking and shows the refund", async () => {
+    const result = await services.search.findHourlyOffers({ pickup: "airport", start: "2099-05-10T10:00", minutes: 240, km: 40 });
+    const { bookingId } = await services.hourly.book(result?.offers[0]?.quoteId ?? "");
+    await services.payments.pay(bookingId);
+    renderAt(`/bookings/${bookingId}`, <BookingDetails bookingId={bookingId} />);
+    expect(await screen.findByText(/You get a driver before the start on 10 May 2099/)).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Follow your trip" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Cancel booking" }));
+    await userEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Cancel booking" }));
+    expect(await screen.findByText("Refunded")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Cancel booking" })).toBeNull();
   });
 
   it("asks people to log in, and never loads the booking before that", async () => {

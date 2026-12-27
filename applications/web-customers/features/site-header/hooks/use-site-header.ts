@@ -3,7 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 import { toUserError } from "@car-rentals/core";
 import { toast } from "@car-rentals/ui";
 import { useLoginLinks, useSession, useSetSession } from "@/features/auth";
-import { useCurrentTrip } from "@/features/cab-booking";
+import { useCurrentTrip } from "@/features/trip";
 import { services } from "@/lib/services";
 import { NAV_ITEMS } from "./nav-items";
 

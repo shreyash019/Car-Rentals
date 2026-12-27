@@ -124,7 +124,7 @@ export const TripLocationSchema = z.object({
   position: PointSchema,
   /** The way the car is taking, start to end. */
   route: z.array(PointSchema).min(2),
-  /** Minutes until the car reaches the end of its route. 0 when it is waiting. */
+  /** Minutes until the car reaches the end of its route. 0 when it is waiting, or drives without a fixed end. */
   etaMinutes: z.int().nonnegative(),
   updatedAt: UtcDateTimeSchema,
 });

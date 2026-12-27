@@ -1,7 +1,7 @@
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { toUserError, type CheckoutView } from "@car-rentals/core";
-import { HOURLY_MODE, SELF_DRIVE_MODE, toSearchHref } from "@/features/search";
+import { toUserError } from "@car-rentals/core";
+import { toSearchAgainHref } from "@/features/search";
 import { toLoadable } from "@/lib/loadable";
 import { services } from "@/lib/services";
 import { useOnLeave } from "@/lib/use-on-leave";
@@ -9,9 +9,6 @@ import { checkoutKey } from "./checkout-key";
 
 /** A car is kept for a few minutes only, so notice when that time is over. */
 const ASK_WHILE_KEPT_MS = 15_000;
-
-const toSearchAgainHref = ({ mode, searchAgain }: CheckoutView) =>
-  mode === "SELF_DRIVE" ? SELF_DRIVE_MODE.path : toSearchHref(HOURLY_MODE.path, searchAgain ?? {});
 
 export function useCheckout(bookingId: string) {
   const router = useRouter();
@@ -44,7 +41,7 @@ export function useCheckout(bookingId: string) {
   return {
     status: "READY",
     checkout: data,
-    searchAgainHref: toSearchAgainHref(data),
+    searchAgainHref: toSearchAgainHref(data.searchAgain),
     canPay: isBusy || data.status === "READY" || data.status === "FAILED",
     hasFailed: !isBusy && data.status === "FAILED",
     error: pay.error && toUserError(pay.error).message,

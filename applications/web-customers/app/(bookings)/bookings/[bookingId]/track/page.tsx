@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PanelSkeleton } from "@/components";
 import { RequireLogin } from "@/features/auth";
-import { TripTracker } from "@/features/cab-booking";
+import { TripTracker } from "@/features/trip";
 
 export const metadata: Metadata = { title: "Your trip" };
 

@@ -1,11 +1,11 @@
-import type { Booking, BookingDetails, Payment, RentalMode } from "@car-rentals/contracts";
-import type { HourlySearchForm } from "../forms/search";
+import type { BookingDetails, Payment, RentalMode } from "@car-rentals/contracts";
 import type { BookingGateway, PaymentGateway } from "../gateways";
 import { toCheckoutStatus, type CheckoutStatus } from "../mappers/checkout";
-import { formatTime, utcToLocal } from "../mappers/date";
+import { formatTime } from "../mappers/date";
 import { toFacts, type Fact } from "../mappers/facts";
 import { formatRupees, paiseToRupees } from "../mappers/money";
 import { toPriceView, type PriceView } from "../mappers/price";
+import { toSearchAgain, type SearchAgain } from "../mappers/search-again";
 import { MODE_LABELS } from "../mappers/state";
 
 export type CheckoutView = {
@@ -19,22 +19,9 @@ export type CheckoutView = {
   total: string;
   /** e.g. "10:42 am". The car is kept until then. Missing when nothing is kept. */
   payBy?: string;
-  /** The same search again, for when the car couldn't be kept. */
-  searchAgain?: HourlySearchForm;
+  /** For when the car couldn't be kept. */
+  searchAgain: SearchAgain;
 };
-
-const MINUTE_MS = 60_000;
-
-function toSearchAgain(booking: Booking): HourlySearchForm | undefined {
-  if (booking.mode !== "HOURLY") return undefined;
-  const { pickup, range, expectedKm } = booking;
-  return {
-    pickup: pickup.id ?? "",
-    start: utcToLocal(range.start),
-    minutes: String((Date.parse(range.end) - Date.parse(range.start)) / MINUTE_MS),
-    km: String(expectedKm),
-  };
-}
 
 function toCheckoutView(details: BookingDetails): CheckoutView {
   const { booking } = details;

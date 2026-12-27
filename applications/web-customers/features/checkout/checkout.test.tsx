@@ -15,13 +15,14 @@ const view = (status: CheckoutStatus, more?: Partial<CheckoutView>): CheckoutVie
   facts: [{ label: "From", value: "Station" }],
   price: { lines: [{ id: "BASE_FARE", label: "Base fare", amount: 95 }], total: 95 },
   total: "₹95",
+  searchAgain: { mode: "CAB", form: { pickup: "station", drop: "market" } },
   ...more,
 });
 const status = (value: CheckoutStatus, more?: Partial<CheckoutView>) =>
   vi.spyOn(services.payments, "getCheckout").mockResolvedValue(view(value, more));
 const HOURLY: Partial<CheckoutView> = {
   mode: "HOURLY",
-  searchAgain: { pickup: "airport", start: "2099-03-10T10:00", minutes: "240", km: "40" },
+  searchAgain: { mode: "HOURLY", form: { pickup: "airport", start: "2099-03-10T10:00", minutes: "240", km: "40" } },
 };
 const SEARCH_AGAIN = "/hourly?pickup=airport&start=2099-03-10T10%3A00&minutes=240&km=40";
 

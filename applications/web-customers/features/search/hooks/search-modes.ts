@@ -6,6 +6,7 @@ import {
   type CabSearchForm,
   type HourlySearch,
   type HourlySearchForm,
+  type SearchAgain,
   type SelfDriveSearch,
   type SelfDriveSearchForm,
 } from "@car-rentals/core";
@@ -51,3 +52,8 @@ export function toSearchHref(path: string, search: Record<string, string | numbe
   const query = new URLSearchParams(entries.map(([name, value]) => [name, String(value)])).toString();
   return query ? `${path}?${query}` : path;
 }
+
+const PATHS: Record<SearchAgain["mode"], string> = { CAB: CAB_MODE.path, HOURLY: HOURLY_MODE.path, SELF_DRIVE: SELF_DRIVE_MODE.path };
+
+/** Link to the results of the search that led to a booking. */
+export const toSearchAgainHref = ({ mode, form }: SearchAgain) => toSearchHref(PATHS[mode], form);

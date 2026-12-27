@@ -1,7 +1,8 @@
 import type { Booking, BookingDetails, BookingListQuery } from "@car-rentals/contracts";
 import type { RatingForm } from "../forms/rating";
 import type { BookingGateway } from "../gateways";
-import { isOpenCabState, toCheckoutStatus, type CheckoutStatus } from "../mappers/checkout";
+import { toCancelNote } from "../mappers/cancel";
+import { toCheckoutStatus, type CheckoutStatus } from "../mappers/checkout";
 import { formatDateTime, formatRange } from "../mappers/date";
 import { toFacts, type Fact } from "../mappers/facts";
 import { paiseToRupees } from "../mappers/money";
@@ -13,7 +14,7 @@ import {
   PAYMENT_STATE_VIEWS,
   type StateView,
 } from "../mappers/state";
-import { toTimeline, type TimelineEntryView } from "../mappers/trip";
+import { canFollow, toTimeline, toTripText, type TimelineEntryView } from "../mappers/trip";
 
 export type BookingSummaryView = {
   id: string;
@@ -25,6 +26,8 @@ export type BookingSummaryView = {
 };
 
 export type BookingDetailsView = BookingSummaryView & BookingActionsView & {
+  /** What happens next. Only for trips with a driver. */
+  message?: string;
   facts: Fact[];
   price: PriceView;
   timeline: TimelineEntryView[];
@@ -36,6 +39,8 @@ export type BookingDetailsView = BookingSummaryView & BookingActionsView & {
 export type BookingActionsView = {
   checkout: CheckoutStatus;
   canFollow: boolean;
+  /** What happens to the money. Missing when the booking can't be cancelled. */
+  cancelNote?: string;
   canRate: boolean;
   driverName?: string;
   rating?: { stars: number; comment?: string };
@@ -55,9 +60,11 @@ export function toBookingDetailsView(details: BookingDetails): BookingDetailsVie
   const { booking, payment, deposit, driver, rating } = details;
   return {
     ...toBookingSummaryView(booking),
+    message: toTripText(details)?.message,
     facts: toFacts(details),
     checkout: toCheckoutStatus(details),
-    canFollow: booking.mode === "CAB" && isOpenCabState(booking.state),
+    canFollow: canFollow(booking),
+    cancelNote: toCancelNote(details),
     canRate: booking.state === "COMPLETED" && driver !== undefined && rating === undefined,
     driverName: driver?.name,
     rating: rating && { stars: rating.stars, comment: rating.comment },

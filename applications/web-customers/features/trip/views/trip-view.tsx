@@ -1,18 +1,16 @@
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import Link from "next/link";
 import type { TripView as Trip } from "@car-rentals/core";
 import {
   Avatar,
   Badge,
   Card,
-  ConfirmDialog,
   EmptyState,
   MapView,
   PhoneIcon,
   Rating,
   Spinner,
   Timeline,
-  TriggerButton,
   buttonVariants,
 } from "@car-rentals/ui";
 
@@ -22,10 +20,11 @@ type TripViewProps = {
   /** e.g. "Arrives in about 5 min". */
   eta?: string;
   nextLink?: { href: string; label: string };
-  onCancel: () => Promise<void>;
+  /** Button to cancel, when that is possible. */
+  cancel?: ReactNode;
 };
 
-export function TripView({ trip, map, eta, nextLink, onCancel }: TripViewProps) {
+export function TripView({ trip, map, eta, nextLink, cancel }: TripViewProps) {
   return (
     <div className="grid items-start gap-gutter lg:grid-cols-2">
       <div className="flex min-w-0 flex-col gap-gutter">
@@ -51,21 +50,7 @@ export function TripView({ trip, map, eta, nextLink, onCancel }: TripViewProps) 
               {nextLink.label}
             </Link>
           )}
-          {trip.canCancel && (
-            <ConfirmDialog
-              title="Cancel this trip?"
-              description="We stop the trip at once. You haven't paid anything yet."
-              confirmLabel="Cancel trip"
-              cancelLabel="Keep trip"
-              tone="danger"
-              onConfirm={onCancel}
-              trigger={
-                <TriggerButton variant="outline" fullWidth>
-                  Cancel trip
-                </TriggerButton>
-              }
-            />
-          )}
+          {cancel}
         </Card>
 
         {trip.driver && (
@@ -92,7 +77,7 @@ export function TripView({ trip, map, eta, nextLink, onCancel }: TripViewProps) 
       </div>
 
       <div className="flex min-w-0 flex-col gap-gutter">
-        <MapView {...map} label={`Trip from ${trip.from} to ${trip.to}`} />
+        <MapView {...map} label={trip.mapLabel} />
         <Card as="section" aria-labelledby="trip-history">
           <h3 id="trip-history" className="text-h4">
             What has happened
@@ -106,11 +91,11 @@ export function TripView({ trip, map, eta, nextLink, onCancel }: TripViewProps) 
   );
 }
 
-export function NotACabView({ detailsHref }: { detailsHref: string }) {
+export function NothingToFollowView({ detailsHref }: { detailsHref: string }) {
   return (
     <EmptyState
       title="There's nothing to follow here"
-      description="Only cab trips can be followed on a map."
+      description="You drive this car yourself, so there is no driver to follow."
       action={
         <Link href={detailsHref} className={buttonVariants()}>
           See the booking

@@ -3,8 +3,15 @@ import Link from "next/link";
 import type { BookingDetailsView as Booking } from "@car-rentals/core";
 import { Badge, Card, Price, PriceBreakdown, Timeline, buttonVariants } from "@car-rentals/ui";
 
-export function BookingDetailsView({ booking, facts }: { booking: Booking; facts: ReactNode }) {
-  const { id, modeLabel, state, when, price, payment, deposit, timeline, checkout, canFollow } = booking;
+type BookingDetailsViewProps = {
+  booking: Booking;
+  facts: ReactNode;
+  /** Button to cancel, when that is possible. */
+  cancel?: ReactNode;
+};
+
+export function BookingDetailsView({ booking, facts, cancel }: BookingDetailsViewProps) {
+  const { id, modeLabel, state, message, when, price, payment, deposit, timeline, checkout, canFollow } = booking;
   const canPay = checkout === "READY" || checkout === "FAILED";
   return (
     <div className="grid items-start gap-gutter lg:grid-cols-2">
@@ -16,6 +23,7 @@ export function BookingDetailsView({ booking, facts }: { booking: Booking; facts
         <p className="text-small text-muted-foreground">
           {when} · <span className="font-mono">{id}</span>
         </p>
+        {message && <p>{message}</p>}
         {facts}
         <PriceBreakdown lines={price.lines} total={price.total} className="border-t border-border pt-4" />
         {payment && (
@@ -48,6 +56,7 @@ export function BookingDetailsView({ booking, facts }: { booking: Booking; facts
             </Link>
           )}
         </div>
+        {cancel}
       </Card>
       <Card as="section" aria-labelledby="history">
         <h2 id="history" className="text-h3">

@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { heading, inDemoControls, logInWithSample } from "./helpers";
+import { heading, inDemoControls, logInWithSample, moveForward } from "./helpers";
 
 const press = (name: string) => (panel: Locator) => panel.getByRole("button", { name }).click();
 
@@ -15,7 +15,7 @@ async function bookSedan(page: Page) {
 async function finishTrip(page: Page) {
   await expect(heading(page, "Your driver is on the way")).toBeVisible();
   for (const next of ["Your driver is here", "You're on your way", "You've arrived"]) {
-    await inDemoControls(page, press("Move forward"));
+    await inDemoControls(page, moveForward);
     await expect(heading(page, next)).toBeVisible();
   }
 }

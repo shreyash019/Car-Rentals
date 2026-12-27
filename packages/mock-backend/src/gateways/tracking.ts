@@ -1,6 +1,7 @@
 import { DriverPositionSchema, IdSchema, TripLocationSchema } from "@car-rentals/contracts";
 import { GatewayError, type TrackingGateway } from "@car-rentals/core";
 import type { Backend } from "../backend";
+import { loadRoads } from "../routes";
 import { locateCar, reportPosition } from "../tracking";
 import { findVisible } from "./visible";
 
@@ -11,12 +12,16 @@ const id = (value: string) => ({ schema: IdSchema, value });
 
 /** A simulated driver. Nothing here is real GPS. */
 export function createTrackingGateway(backend: Backend): TrackingGateway {
-  const getPosition = (bookingId: string) =>
-    backend.request(id(bookingId), DriverPositionSchema.nullable(), (input, ctx) => reportPosition(ctx.db, findVisible(ctx, input), ctx.now));
+  async function getPosition(bookingId: string) {
+    await loadRoads();
+    return backend.request(id(bookingId), DriverPositionSchema.nullable(), (input, ctx) => reportPosition(ctx.db, findVisible(ctx, input), ctx.now));
+  }
 
   return {
-    getLocation: (bookingId) =>
-      backend.request(id(bookingId), TripLocationSchema.nullable(), (input, ctx) => locateCar(ctx.db, findVisible(ctx, input), ctx.now)),
+    async getLocation(bookingId) {
+      await loadRoads();
+      return backend.request(id(bookingId), TripLocationSchema.nullable(), (input, ctx) => locateCar(ctx.db, findVisible(ctx, input), ctx.now));
+    },
     subscribe(bookingId, onUpdate, onError) {
       let isActive = true;
       let lastSequence = -1;

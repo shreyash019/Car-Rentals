@@ -32,7 +32,7 @@ import {
   savePayment,
   settlePayment,
 } from "../lifecycle";
-import { PLACE_OPTIONS } from "../places";
+import { loadPlaces } from "../places";
 import { isOpenFor, toBusyTimes } from "../self-drive";
 import { moveBooking, movePayment } from "../transitions";
 import { canSee, findVisible } from "./visible";
@@ -56,7 +56,12 @@ export const toDetails = (db: Database, booking: Booking): BookingDetails => ({
 });
 
 export function createPlaceGateway(backend: Backend): PlaceGateway {
-  return { listPlaces: () => backend.request(nothing, z.array(PlaceOptionSchema), () => [...PLACE_OPTIONS]) };
+  return {
+    async listPlaces() {
+      const places = await loadPlaces();
+      return backend.request(nothing, z.array(PlaceOptionSchema), () => places);
+    },
+  };
 }
 
 export function createFleetGateway(backend: Backend): FleetGateway {

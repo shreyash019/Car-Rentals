@@ -5,7 +5,6 @@ import { fail } from "./errors";
 import { findRequest, nextId, pickDriver, sendRequest } from "./lifecycle";
 import { samplePlace } from "./places";
 import { priceCab } from "./pricing";
-import { roadDistanceKm } from "./routes";
 import { ETA_MINUTES, tripMinutes } from "./tracking";
 import { moveBooking } from "./transitions";
 
@@ -34,10 +33,11 @@ export function toCabBooking(id: string, customerId: string, trip: CabTrip, now:
   return searching.mode === "CAB" ? searching : fail("INTERNAL_ERROR", "Not a cab trip");
 }
 
-const SAMPLE_TRIPS = [
-  { pickup: samplePlace("station"), drop: samplePlace("market") },
-  { pickup: samplePlace("stadium"), drop: samplePlace("noida-market") },
-  { pickup: samplePlace("garden"), drop: samplePlace("university") },
+/** With the distance by road, because the roads may not be loaded yet. */
+export const SAMPLE_TRIPS = [
+  { pickup: samplePlace("station"), drop: samplePlace("market"), distanceKm: 6.5 },
+  { pickup: samplePlace("stadium"), drop: samplePlace("noida-market"), distanceKm: 12.8 },
+  { pickup: samplePlace("garden"), drop: samplePlace("university"), distanceKm: 13.3 },
 ] as const;
 
 /** A trip that this driver could take now, for the demo. Undefined when the driver is offline or busy. */
@@ -46,10 +46,9 @@ function findSampleTrip(db: Database, driverId: string, now: Date) {
   const customers = db.users.filter((u) => u.role === "CUSTOMER");
   const customer = customers[db.bookings.length % customers.length];
   if (!customer || findRequest(db, driverId)) return undefined;
-  const distanceKm = roadDistanceKm(route.pickup, route.drop);
   for (const vehicleType of VehicleTypeSchema.options) {
-    const price = priceCab(db.rates, vehicleType, distanceKm);
-    const booking = toCabBooking("sample", customer.id, { ...route, price, distanceKm, vehicleType }, now);
+    const price = priceCab(db.rates, vehicleType, route.distanceKm);
+    const booking = toCabBooking("sample", customer.id, { ...route, price, vehicleType }, now);
     const pick = pickDriver(db, booking, driverId);
     if (pick) return { booking, pick };
   }

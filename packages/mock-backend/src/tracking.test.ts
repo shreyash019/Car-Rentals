@@ -1,8 +1,10 @@
 import { DriverPositionSchema, type DriverPosition } from "@car-rentals/contracts";
 import { createServices } from "@car-rentals/core";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createMockBackend } from "./index";
 import { samplePlace } from "./places";
+import { loadRoads } from "./routes";
+import { SAMPLE_TRIP_KM } from "./seed";
 import { START, setUp } from "./test-helpers";
 
 // A sample cab trip of user-1: the driver is on the way to the station.
@@ -10,6 +12,7 @@ const TRIP = "booking-3";
 const station = samplePlace("station");
 const drop = samplePlace("tech-park");
 
+beforeAll(loadRoads);
 beforeEach(() => void vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] }));
 afterEach(() => void vi.useRealTimers());
 
@@ -79,7 +82,7 @@ describe("a trip that the demo plays", () => {
     expect(await t.state()).toBe("DRIVER_ARRIVED");
     await t.drive(8);
     expect(await t.state()).toBe("IN_PROGRESS");
-    expect(t.last()?.remainingMetres).toBeGreaterThan(24_000);
+    expect(t.last()?.remainingMetres).toBeGreaterThan((SAMPLE_TRIP_KM - 2) * 1000);
     await t.drive(118);
     expect(t.last()).toMatchObject({ latitude: drop.lat, longitude: drop.lng, remainingMetres: 0 });
     await t.drive(8);
@@ -99,7 +102,7 @@ describe("a trip that the demo plays", () => {
     const page = createMockBackend({ store: t.store, now: () => new Date(START.getTime() + 102_000), wait: async () => {} });
     const position = await new Promise<DriverPosition>((resolve, reject) => void page.gateways.tracking.subscribe(TRIP, resolve, reject));
     expect(position.sequence).toBeGreaterThan(t.last()?.sequence ?? 0);
-    expect(position.remainingMetres / 1000).toBeCloseTo(26.258 / 2, 0);
+    expect(position.remainingMetres / 1000).toBeCloseTo(SAMPLE_TRIP_KM / 2, 0);
     const { booking } = await page.gateways.bookings.getBooking(TRIP);
     expect(booking.timeline.slice(-2).map(({ state, at }) => [state, Date.parse(at) - START.getTime()])).toEqual([
       ["DRIVER_ARRIVED", 34_000],

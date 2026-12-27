@@ -573,6 +573,7 @@ Places on a map, with their names as text below it. Marker `kind`: `place`, `pic
 - **Without `styleUrl`:** a simple drawing with the markers, the `route` and the `car`.
 - **With `styleUrl`:** a real street map (MapLibre), loaded only in the browser. It shows the markers, the `route` and the `car`.
   If it can't load within 15 seconds, or the browser has no WebGL2, the drawing appears with a message.
+  The style may use normal map squares or one `.pmtiles` file (`pmtiles://https://…`).
 
 `MapView` doesn't work out routes. Pass the points of the road. If you only have the two ends, set `isRouteApproximate`:
 the line is dashed and a note says that it doesn't follow the roads.

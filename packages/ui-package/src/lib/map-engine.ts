@@ -1,11 +1,15 @@
 // The only file that uses MapLibre. Load it with `import()` in the browser, so pages without a real map never download it.
-import { GeoJSONSource, LngLatBounds, Map as MapLibreMap, Marker, NavigationControl, setWorkerUrl } from "maplibre-gl";
+import { addProtocol, GeoJSONSource, LngLatBounds, Map as MapLibreMap, Marker, NavigationControl, setWorkerUrl } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
+import { Protocol } from "pmtiles";
 import type { MapPoint } from "../components/map-view";
 import { createRoadPath, distanceMetres, findOnRoad, lookAhead, shortestTurn, type RoadPath } from "./road-path";
 
 // MapLibre looks for this file next to its own script, but the bundler moves that script.
 setWorkerUrl(new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).href);
+
+// Lets a style use one big map file ("pmtiles://https://…/map.pmtiles"). Only the parts on the screen are read from it.
+addProtocol("pmtiles", new Protocol().tile);
 
 /** Space between the pins and the edge, in pixels. The credit is at the bottom. */
 const PADDING = { top: 48, right: 48, bottom: 64, left: 48 };

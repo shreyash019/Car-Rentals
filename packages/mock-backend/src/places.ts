@@ -1,19 +1,21 @@
 import type { Place, PlaceOption } from "@car-rentals/contracts";
 
-/** Invented places in one sample city. */
+/** Well-known public places in Delhi NCR, so they match the street map. */
 export const PLACE_OPTIONS = [
-  { id: "station", label: "Central Railway Station", area: "City centre", lat: 12.978, lng: 77.5695 },
-  { id: "airport", label: "City Airport", area: "Far north", lat: 13.1989, lng: 77.7068 },
-  { id: "market", label: "Old Market Square", area: "City centre", lat: 12.9629, lng: 77.5775 },
-  { id: "tech-park", label: "Lakeside Tech Park", area: "South east", lat: 12.9279, lng: 77.6843 },
-  { id: "hospital", label: "Green Cross Hospital", area: "South", lat: 12.9352, lng: 77.6101 },
-  { id: "university", label: "North University", area: "North", lat: 13.0206, lng: 77.5676 },
-  { id: "bus-terminal", label: "West Bus Terminal", area: "West", lat: 12.9552, lng: 77.5192 },
-  { id: "stadium", label: "City Stadium", area: "City centre", lat: 12.9786, lng: 77.5996 },
-  { id: "garden", label: "Rose Garden Gate", area: "South", lat: 12.9497, lng: 77.5846 },
-  { id: "mall", label: "Orchard Mall", area: "East", lat: 12.9958, lng: 77.6964 },
-  { id: "convention-centre", label: "Convention Centre", area: "North west", lat: 13.0628, lng: 77.4752 },
-  { id: "hill-view", label: "Hill View Homes", area: "Far south", lat: 12.8452, lng: 77.6602 },
+  { id: "station", label: "New Delhi Railway Station", area: "Central Delhi", lat: 28.64351, lng: 77.22375 },
+  { id: "airport", label: "Delhi Airport, Terminal 3", area: "South West Delhi", lat: 28.555, lng: 77.0845 },
+  { id: "market", label: "Khan Market", area: "Central Delhi", lat: 28.5993, lng: 77.22661 },
+  { id: "tech-park", label: "Cyber City", area: "Gurugram", lat: 28.49599, lng: 77.08765 },
+  { id: "gurugram-metro", label: "Millennium City Centre Metro", area: "Gurugram", lat: 28.4593, lng: 77.0727 },
+  { id: "noida-market", label: "Sector 18 Market", area: "Noida", lat: 28.57143, lng: 77.32538 },
+  { id: "noida-metro", label: "Sector 62 Metro", area: "Noida", lat: 28.617, lng: 77.3736 },
+  { id: "expo", label: "India Expo Mart", area: "Greater Noida", lat: 28.4616, lng: 77.4999 },
+  { id: "ghaziabad-metro", label: "Vaishali Metro", area: "Ghaziabad", lat: 28.6497, lng: 77.3396 },
+  { id: "hospital", label: "AIIMS Hospital", area: "South Delhi", lat: 28.5674, lng: 77.2096 },
+  { id: "university", label: "Delhi University", area: "North Delhi", lat: 28.6882, lng: 77.2148 },
+  { id: "bus-terminal", label: "Kashmere Gate Bus Terminal", area: "North Delhi", lat: 28.6687, lng: 77.2304 },
+  { id: "stadium", label: "Jawaharlal Nehru Stadium", area: "South Delhi", lat: 28.5838, lng: 77.23 },
+  { id: "garden", label: "Lodhi Garden", area: "Central Delhi", lat: 28.5903, lng: 77.2203 },
 ] as const satisfies PlaceOption[];
 
 type PlaceId = (typeof PLACE_OPTIONS)[number]["id"];

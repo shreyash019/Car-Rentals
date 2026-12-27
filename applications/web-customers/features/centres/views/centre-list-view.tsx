@@ -1,12 +1,17 @@
 import Link from "next/link";
 import type { CentresView } from "@car-rentals/core";
-import { Card, EmptyState, MapView, Skeleton } from "@car-rentals/ui";
+import { Card, EmptyState, MapView, Skeleton, cn } from "@car-rentals/ui";
 
-export function CentreListView({ centres, markers }: CentresView) {
+/** Taller on phones, so the pins don't cover each other. The skeleton has the same shape. */
+const MAP_SHAPE = "aspect-square sm:aspect-video";
+
+type CentreListViewProps = CentresView & { mapStyleUrl?: string };
+
+export function CentreListView({ centres, markers, mapStyleUrl }: CentreListViewProps) {
   if (centres.length === 0) return <EmptyState title="There are no centres yet" description="Please come back later." />;
   return (
     <>
-      <MapView label="Our centres" markers={markers} className="max-w-4xl" />
+      <MapView label="Our centres" markers={markers} styleUrl={mapStyleUrl} className="max-w-4xl" classNames={{ map: MAP_SHAPE }} />
       <ul className="auto-grid">
         {centres.map(({ id, name, address, hours, cars }) => (
           <Card key={id} as="li" interactive className="gap-2">
@@ -29,7 +34,7 @@ export function CentreListSkeleton() {
   return (
     <div role="status" className="stack">
       <span className="sr-only">Loading…</span>
-      <Skeleton className="aspect-video h-auto max-w-4xl rounded-card" />
+      <Skeleton className={cn(MAP_SHAPE, "h-auto max-w-4xl rounded-card")} />
       <div className="auto-grid">
         {["a", "b", "c", "d", "e", "f"].map((id) => (
           <Card key={id}>

@@ -48,6 +48,9 @@ to use. Never type a real password.
 **Demo controls** let you switch user, make payments fail, move a booking forward and reset the
 sample data. Hide them with `DEMO=false task dev`.
 
+**Street maps** come from [OpenFreeMap](https://openfreemap.org), free and without a key. Visitors' browsers load
+them directly from there. `MAP=false task dev` shows simple drawings instead.
+
 To use Docker instead, run `task docker:up`.
 
 ## Check your work

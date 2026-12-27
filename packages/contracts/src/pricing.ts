@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { IdSchema, PaiseSchema, PlaceSchema, TimeRangeSchema, UtcDateTimeSchema } from "./common";
+import { IdSchema, PaiseSchema, PlaceSchema, PointSchema, TimeRangeSchema, UtcDateTimeSchema } from "./common";
 import { VehicleTypeSchema } from "./fleet";
 
 export const PriceLineCodeSchema = z.enum([
@@ -56,6 +56,14 @@ export type Rates = z.infer<typeof RatesSchema>;
 
 export const CabQuoteRequestSchema = z.object({ pickup: PlaceSchema, drop: PlaceSchema });
 export type CabQuoteRequest = z.infer<typeof CabQuoteRequestSchema>;
+
+/** The way from the pickup to the drop, for the map. */
+export const TripRouteSchema = z.object({
+  points: z.array(PointSchema).min(2),
+  /** A straight line, because the roads aren't known. */
+  isApproximate: z.boolean(),
+});
+export type TripRoute = z.infer<typeof TripRouteSchema>;
 
 const MINUTE_MS = 60_000;
 

@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { heading, inDemoControls, logInWithSample, moveForward } from "./helpers";
+import { MAP_FAILED, breakMapServer, heading, inDemoControls, logInWithSample, moveForward, useSampleMap } from "./helpers";
 
 const press = (name: string) => (panel: Locator) => panel.getByRole("button", { name }).click();
 
@@ -22,7 +22,7 @@ async function finishTrip(page: Page) {
 
 test("a cab trip from the home page to the rating", async ({ page }) => {
   await page.goto("/");
-  for (const [field, place] of [["Pickup", "Central Railway Station"], ["Drop", "Old Market Square"]] as const) {
+  for (const [field, place] of [["Pickup", "New Delhi Railway Station"], ["Drop", "Khan Market"]] as const) {
     await page.getByRole("combobox", { name: field }).first().fill(place);
     await page.getByRole("option", { name: place }).click();
   }
@@ -32,12 +32,12 @@ test("a cab trip from the home page to the rating", async ({ page }) => {
   await bookSedan(page);
   await finishTrip(page);
 
-  await page.getByRole("link", { name: "Pay ₹95" }).click();
-  await page.getByRole("button", { name: "Pay ₹95" }).click();
-  await expect(page.getByText("You paid ₹95")).toBeVisible();
+  await page.getByRole("link", { name: "Pay ₹151" }).click();
+  await page.getByRole("button", { name: "Pay ₹151" }).click();
+  await expect(page.getByText("You paid ₹151")).toBeVisible();
 
   await page.getByRole("link", { name: "See the receipt" }).click();
-  await expect(page.getByRole("article")).toContainText("Old Market Square");
+  await expect(page.getByRole("article")).toContainText("Khan Market");
   await page.locator("label", { hasText: "5 stars" }).click();
   await page.getByRole("button", { name: "Send rating" }).click();
   await expect(heading(page, "Your rating")).toBeVisible();
@@ -52,17 +52,17 @@ test("a cab trip where things go wrong", async ({ page }) => {
   await finishTrip(page);
 
   await inDemoControls(page, (panel) => panel.getByLabel("Payment result").selectOption("Fails"));
-  await page.getByRole("link", { name: "Pay ₹95" }).click();
-  await page.getByRole("button", { name: "Pay ₹95" }).click();
+  await page.getByRole("link", { name: "Pay ₹151" }).click();
+  await page.getByRole("button", { name: "Pay ₹151" }).click();
   await expect(page.getByText("The payment didn't go through")).toBeVisible();
 
   await inDemoControls(page, (panel) => panel.getByLabel("Payment result").selectOption("Stays unclear"));
   await page.getByRole("link", { name: "Try again" }).click();
-  await page.getByRole("button", { name: "Pay ₹95" }).click();
+  await page.getByRole("button", { name: "Pay ₹151" }).click();
   await expect(page.getByText("We're still waiting for the result")).toBeVisible();
 
   await inDemoControls(page, (panel) => panel.getByLabel("Payment result").selectOption("Succeeds"));
-  await expect(page.getByText("You paid ₹95")).toBeVisible();
+  await expect(page.getByText("You paid ₹151")).toBeVisible();
 });
 
 test("no driver, then a cancelled search", async ({ page }) => {
@@ -78,4 +78,29 @@ test("no driver, then a cancelled search", async ({ page }) => {
   await page.getByRole("button", { name: "Cancel trip" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Cancel trip" }).click();
   await expect(heading(page, "This trip was cancelled")).toBeVisible();
+});
+
+test("the map shows the way on the price page and the confirm page", async ({ page }) => {
+  await useSampleMap(page);
+  const map = page.getByRole("figure", { name: "Your trip from pickup to drop" });
+  await page.goto("/cab?pickup=station&drop=noida-market");
+  await expect(map.locator(".maplibregl-map")).toBeVisible();
+  await expect(map.locator(".maplibregl-marker")).toHaveCount(2);
+  await expect(page.getByText("Your trip is about 17.5 km.")).toBeVisible();
+  await expect(map.getByText(/Approximate route/)).toBeHidden();
+
+  await page.getByRole("link", { name: "Choose Sedan" }).click();
+  await expect(page).toHaveURL(/\/cab\/confirm/);
+  await expect(map.locator(".maplibregl-map")).toBeVisible();
+
+  // The roads of this trip aren't saved, and the page says so.
+  await page.goto("/cab?pickup=airport&drop=gurugram-metro");
+  await expect(map.getByText(/Approximate route/)).toBeVisible();
+});
+
+test("prices don't need the map server", async ({ page }) => {
+  await breakMapServer(page);
+  await page.goto("/cab?pickup=station&drop=tech-park");
+  await expect(page.getByText(MAP_FAILED)).toBeVisible();
+  await expect(page.getByRole("link", { name: "Choose Sedan" })).toBeVisible();
 });

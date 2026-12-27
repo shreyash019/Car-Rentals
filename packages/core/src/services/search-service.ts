@@ -5,8 +5,8 @@ import { toCarView, type CarView } from "../mappers/cars";
 import { formatRange, formatTime, localToUtc, utcToLocal } from "../mappers/date";
 import { LENGTHS, toLengthLabel } from "../mappers/length";
 import { toPriceView, type PriceView } from "../mappers/price";
+import { loadRouteMap, type RouteMapView } from "../mappers/route";
 import { VEHICLE_TYPE_LABELS } from "../mappers/state";
-import { toTripMap } from "../mappers/trip";
 
 const MINUTE_MS = 60_000;
 const STEP_MS = 30 * MINUTE_MS;
@@ -28,7 +28,7 @@ export type OfferView = { id: VehicleType; quoteId: string; title: string; detai
 
 export type CabOffersView = {
   distance: string;
-  map: ReturnType<typeof toTripMap>;
+  map: RouteMapView;
   offers: OfferView[];
 };
 
@@ -82,10 +82,11 @@ export function createSearchService({ places, fleet, cab, hourly }: SearchGatewa
       const pickup = options.find((p) => p.id === search.pickup);
       const drop = options.find((p) => p.id === search.drop);
       if (!pickup || !drop) return null;
-      const quotes = await cab.getQuotes({ pickup: toPlace(pickup), drop: toPlace(drop) });
+      const trip = { pickup: toPlace(pickup), drop: toPlace(drop) };
+      const [quotes, map] = await Promise.all([cab.getQuotes(trip), loadRouteMap(cab, trip)]);
       return {
         distance: `${quotes[0]?.distanceKm ?? 0} km`,
-        map: toTripMap(pickup, drop),
+        map,
         offers: quotes.map((q) => toOffer(q, `${q.etaMinutes} min away`)),
       };
     },

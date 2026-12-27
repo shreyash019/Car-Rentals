@@ -4,7 +4,8 @@ import type { Database } from "./database";
 import { fail } from "./errors";
 import { findRequest, nextId, pickDriver, sendRequest } from "./lifecycle";
 import { samplePlace } from "./places";
-import { priceCab, roadDistanceKm } from "./pricing";
+import { priceCab } from "./pricing";
+import { roadDistanceKm } from "./routes";
 import { ETA_MINUTES, tripMinutes } from "./tracking";
 import { moveBooking } from "./transitions";
 
@@ -35,7 +36,7 @@ export function toCabBooking(id: string, customerId: string, trip: CabTrip, now:
 
 const SAMPLE_TRIPS = [
   { pickup: samplePlace("station"), drop: samplePlace("market") },
-  { pickup: samplePlace("stadium"), drop: samplePlace("mall") },
+  { pickup: samplePlace("stadium"), drop: samplePlace("noida-market") },
   { pickup: samplePlace("garden"), drop: samplePlace("university") },
 ] as const;
 

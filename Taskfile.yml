@@ -9,11 +9,14 @@ vars:
   UI: packages/ui-package
   THEME: '{{.THEME | default "light"}}'
   DEMO: '{{.DEMO | default "true"}}'
+  MAP: '{{.MAP | default "true"}}'
 
 env:
   NEXT_PUBLIC_THEME: '{{.THEME}}'
   THEME: '{{.THEME}}'
   NEXT_PUBLIC_DEMO_MODE: '{{.DEMO}}'
+  # Empty = simple drawings instead of street maps.
+  NEXT_PUBLIC_MAP_STYLE_URL: '{{if eq .MAP "true"}}https://tiles.openfreemap.org/styles/liberty{{end}}'
 
 tasks:
   default:

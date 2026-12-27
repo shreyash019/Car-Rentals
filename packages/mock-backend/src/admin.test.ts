@@ -70,7 +70,7 @@ describe("blocking", () => {
     await t.services.adminPeople.block({ type: "CUSTOMER", id: USERS.CUSTOMER }, { reason: REASON });
     t.logIn(USERS.CUSTOMER);
     expect((await t.services.session.getUser())?.blockedReason).toBe(REASON);
-    const [quote] = await t.gateways.hourly.getQuotes({ pickup: { label: "Here", lat: 12.9, lng: 77.6 }, range: t.range(500, 4), expectedKm: 40 });
+    const [quote] = await t.gateways.hourly.getQuotes({ pickup: { label: "Here", lat: 28.6, lng: 77.2 }, range: t.range(500, 4), expectedKm: 40 });
     if (!quote) throw new Error("No quote");
     expect(await errorCode(t.gateways.hourly.createBooking({ quoteId: quote.id }, "book"))).toBe("ACCOUNT_BLOCKED");
     const upcoming = (await t.services.bookings.list()).find((b) => b.state.label === "Confirmed");

@@ -21,8 +21,8 @@ async function choosePlace(label: RegExp, text: string) {
 describe("search forms", () => {
   it("cab: puts the two places in the link", async () => {
     renderAt("/", <CabSearchForm />);
-    await choosePlace(/^Pickup/, "Central Railway");
-    await choosePlace(/^Drop/, "Old Market");
+    await choosePlace(/^Pickup/, "New Delhi Railway");
+    await choosePlace(/^Drop/, "Khan Market");
     await userEvent.click(button("See cab prices"));
     await waitFor(() => expect(address()).toBe("/cab?pickup=station&drop=market"));
   });
@@ -53,11 +53,11 @@ describe("search forms", () => {
 
   it("home: keeps what was typed after changing tabs", async () => {
     renderAt("/", <HomeSearch />);
-    await choosePlace(/^Pickup/, "Central Railway");
+    await choosePlace(/^Pickup/, "New Delhi Railway");
     await userEvent.click(screen.getByRole("tab", { name: "Hourly" }));
     expect(button("See hourly prices")).toBeTruthy();
     await userEvent.click(screen.getByRole("tab", { name: "Cab" }));
-    expect(screen.getByRole<HTMLInputElement>("combobox", { name: /^Pickup/ }).value).toBe("Central Railway Station");
+    expect(screen.getByRole<HTMLInputElement>("combobox", { name: /^Pickup/ }).value).toBe("New Delhi Railway Station");
   });
 });
 

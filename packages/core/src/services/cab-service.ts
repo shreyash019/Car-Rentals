@@ -4,7 +4,7 @@ import { formatTime } from "../mappers/date";
 import type { Fact } from "../mappers/facts";
 import { toPriceView, type PriceView } from "../mappers/price";
 import { VEHICLE_TYPE_LABELS } from "../mappers/state";
-import { toTripMap } from "../mappers/trip";
+import { loadRouteMap, type RouteMapView } from "../mappers/route";
 
 export type CabQuoteView = {
   id: string;
@@ -15,10 +15,10 @@ export type CabQuoteView = {
   /** e.g. "10:42 am". */
   validUntil: string;
   price: PriceView;
-  map: ReturnType<typeof toTripMap>;
+  map: RouteMapView;
 };
 
-function toCabQuoteView({ id, vehicleType, request, distanceKm, etaMinutes, expiresAt, price }: CabQuote): CabQuoteView {
+function toCabQuoteView({ id, vehicleType, request, distanceKm, etaMinutes, expiresAt, price }: CabQuote, map: RouteMapView): CabQuoteView {
   return {
     id,
     title: VEHICLE_TYPE_LABELS[vehicleType],
@@ -30,14 +30,15 @@ function toCabQuoteView({ id, vehicleType, request, distanceKm, etaMinutes, expi
     eta: `${etaMinutes} min away`,
     validUntil: formatTime(expiresAt),
     price: toPriceView(price),
-    map: toTripMap(request.pickup, request.drop),
+    map,
   };
 }
 
 export function createCabService(cab: CabGateway) {
   return {
     async getQuote(quoteId: string): Promise<CabQuoteView> {
-      return toCabQuoteView(await cab.getQuote(quoteId));
+      const quote = await cab.getQuote(quoteId);
+      return toCabQuoteView(quote, await loadRouteMap(cab, quote.request));
     },
     /** One price can be booked once, so the key comes from it. Confirming twice gives the same booking. */
     async book(quoteId: string): Promise<{ bookingId: string }> {

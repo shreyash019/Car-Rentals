@@ -17,8 +17,8 @@ const show = (home: Partial<DriverHomeView> = {}) => {
 };
 const request = (seconds: number): DriverHomeView["request"] => ({
   bookingId: "booking-99",
-  pickup: "Central Railway Station",
-  drop: "Old Market Square",
+  pickup: "New Delhi Railway Station",
+  drop: "Khan Market",
   toPickup: "About 4 min to the pickup",
   distance: "5 km",
   car: "Maruti Swift, XX 00 CR 0001",

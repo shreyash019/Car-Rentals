@@ -80,6 +80,7 @@ import type {
   TakeBack,
   TimeRange,
   TripLocation,
+  TripRoute,
   UpdateBusiness,
   UpdateDriver,
   UpdateProfile,
@@ -139,6 +140,8 @@ export interface DocumentGateway {
 
 export interface CabGateway {
   getQuotes(request: CabQuoteRequest): Promise<CabQuote[]>;
+  /** The way for the map. It doesn't change a price. */
+  getRoute(request: CabQuoteRequest): Promise<TripRoute>;
   /** The same quote again, with the same price. Fails with QUOTE_EXPIRED when it is too old. */
   getQuote(quoteId: string): Promise<CabQuote>;
   createBooking(input: CreateBooking, idempotencyKey: string): Promise<CabBooking>;

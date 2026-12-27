@@ -25,15 +25,15 @@ async function start() {
 describe("cab trip", () => {
   it("goes from the fare to the rating", async () => {
     const t = await start();
-    expect(t.quote).toMatchObject({ title: "Sedan", validUntil: "11:40 am", price: { total: 95 } });
-    expect(t.quote.facts[0]).toEqual({ label: "From", value: "Central Railway Station" });
+    expect(t.quote).toMatchObject({ title: "Sedan", validUntil: "11:40 am", price: { total: 151 } });
+    expect(t.quote.facts[0]).toEqual({ label: "From", value: "New Delhi Railway Station" });
     expect(await t.trip()).toMatchObject({ title: "Finding a driver", isSearching: true, cancelNote: "You haven't paid anything yet.", driver: undefined, startCode: undefined });
     expect(await t.trips.getCurrent()).toEqual({ bookingId: t.bookingId, needsPayment: false });
     expect((await t.payments.getCheckout(t.bookingId)).status).toBe("NOT_YET");
 
     t.passTime(SEARCH_MS);
     const coming = await t.trip();
-    expect(coming).toMatchObject({ title: "Your driver is on the way", hasCar: true, toPay: "₹95", searchAgain: { mode: "CAB", form: { pickup: "station", drop: "market" } } });
+    expect(coming).toMatchObject({ title: "Your driver is on the way", hasCar: true, toPay: "₹151", searchAgain: { mode: "CAB", form: { pickup: "station", drop: "market" } } });
     expect(coming.startCode).toMatch(/^\d{4}$/);
     expect(coming.driver?.plate).toBeTruthy();
 
@@ -46,7 +46,7 @@ describe("cab trip", () => {
     expect(await t.trips.getCurrent()).toEqual({ bookingId: t.bookingId, needsPayment: true });
 
     await t.payments.pay(t.bookingId);
-    expect(await t.payments.getCheckout(t.bookingId)).toMatchObject({ status: "PAID", total: "₹95" });
+    expect(await t.payments.getCheckout(t.bookingId)).toMatchObject({ status: "PAID", total: "₹151" });
     expect((await t.trip()).next).toBe("RECEIPT");
 
     expect((await t.bookings.get(t.bookingId)).canRate).toBe(true);

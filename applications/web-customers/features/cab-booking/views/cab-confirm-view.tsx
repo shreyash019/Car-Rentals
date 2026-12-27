@@ -1,11 +1,13 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import type { CabQuoteView } from "@car-rentals/core";
-import { Alert, Button, Card, EmptyState, MapView, PriceBreakdown, buttonVariants } from "@car-rentals/ui";
+import { Alert, Button, Card, EmptyState, PriceBreakdown, buttonVariants } from "@car-rentals/ui";
+import { TripMap } from "./trip-map";
 
 type CabConfirmViewProps = {
   quote: CabQuoteView;
   facts: ReactNode;
+  mapStyleUrl?: string;
   /** Set when nobody is logged in. */
   loginHref?: string;
   error?: string;
@@ -13,7 +15,7 @@ type CabConfirmViewProps = {
   onConfirm: () => void;
 };
 
-export function CabConfirmView({ quote, facts, loginHref, error, isBusy, onConfirm }: CabConfirmViewProps) {
+export function CabConfirmView({ quote, facts, mapStyleUrl, loginHref, error, isBusy, onConfirm }: CabConfirmViewProps) {
   return (
     <div className="grid items-start gap-gutter lg:grid-cols-2">
       <Card>
@@ -40,7 +42,7 @@ export function CabConfirmView({ quote, facts, loginHref, error, isBusy, onConfi
           </Button>
         )}
       </Card>
-      <MapView label="Your trip from pickup to drop" markers={quote.map.markers} route={quote.map.route} />
+      <TripMap map={quote.map} styleUrl={mapStyleUrl} />
     </div>
   );
 }

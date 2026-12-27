@@ -559,11 +559,21 @@ Always-open calendar. Taken days are crossed out. Both ends of a range are inclu
 
 ### MapView
 
-A simple drawing for the demo, not a real map. Marker `kind`: `place`, `pickup`, `drop` or `car`.
-A `car` slides to its new place when its position changes.
+Places on a map, with their names as text below it. Marker `kind`: `place`, `pickup`, `drop` or `car`.
+
+- **Without `styleUrl`:** a simple drawing with the markers and the `route`. A `car` slides to its new place.
+- **With `styleUrl`:** a real street map (MapLibre), loaded only in the browser. It shows the markers and the `route`.
+  If it can't load within 15 seconds, or the browser has no WebGL2, the drawing appears with a message.
+
+`MapView` doesn't work out routes. Pass the points of the road. If you only have the two ends, set `isRouteApproximate`:
+the line is dashed and a note says that it doesn't follow the roads.
+
+Keep the `markers` and `route` lists stable between renders: a new list moves the real map back to them.
+The map is 16:9. For several places, use a taller shape on phones: `classNames={{ map: "aspect-square sm:aspect-video" }}`.
 
 ```tsx
 <MapView label="Trip to the airport" markers={[{ id: "a", label: "Station", kind: "pickup", lat: 12.98, lng: 77.57 }]} route={points} />
+<MapView label="Our centres" markers={centres} styleUrl="https://tiles.openfreemap.org/styles/liberty" />
 ```
 
 ### ConsoleLayout and SideNav

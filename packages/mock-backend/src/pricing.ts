@@ -1,4 +1,4 @@
-import type { Place, Price, PriceLine, Rates, TimeRange, VehicleType } from "@car-rentals/contracts";
+import type { Price, PriceLine, Rates, TimeRange, VehicleType } from "@car-rentals/contracts";
 
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
@@ -93,18 +93,4 @@ export function priceSelfDrive(rates: Rates, dailyRatePaise: number, range: Time
 /** Never below zero. */
 export function depositRefund(depositPaise: number, deductionPaise: number, extraChargesPaise: number): number {
   return Math.max(0, depositPaise - deductionPaise - extraChargesPaise);
-}
-
-const EARTH_RADIUS_KM = 6371;
-/** Roads are longer than a straight line. */
-const ROAD_FACTOR = 1.3;
-
-/** Estimated road distance, to one decimal and at least 1 km. */
-export function roadDistanceKm(a: Place, b: Place): number {
-  const rad = (deg: number) => (deg * Math.PI) / 180;
-  const dLat = rad(b.lat - a.lat);
-  const dLng = rad(b.lng - a.lng);
-  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
-  const km = 2 * EARTH_RADIUS_KM * Math.asin(Math.sqrt(h)) * ROAD_FACTOR;
-  return Math.max(1, Math.round(km * 10) / 10);
 }

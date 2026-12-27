@@ -1,4 +1,6 @@
 import type {
+  BlockedTime,
+  BlockTime,
   Booking,
   BookingDetails,
   BookingListQuery,
@@ -6,8 +8,11 @@ import type {
   CabQuote,
   CabQuoteRequest,
   Centre,
+  CheckSubject,
   CreateBooking,
   DocumentRecord,
+  DriverInput,
+  Earnings,
   ExtendBooking,
   Extension,
   HourlyBooking,
@@ -18,6 +23,11 @@ import type {
   Notification,
   NotificationPreferences,
   Offer,
+  PartnerAccount,
+  PartnerBooking,
+  PartnerBookingDetails,
+  PartnerDriver,
+  PartnerVehicle,
   Payment,
   PaymentRecord,
   PlaceOption,
@@ -26,15 +36,20 @@ import type {
   Register,
   RequestPasswordReset,
   ResetPassword,
+  SaveDocument,
   SelfDriveBooking,
   SelfDriveQuote,
   SelfDriveQuoteRequest,
   SubmitLicence,
   TimeRange,
   TripLocation,
+  UpdateBusiness,
+  UpdateDriver,
   UpdateProfile,
   User,
   Vehicle,
+  VehicleAvailability,
+  VehicleInput,
   VehicleSearch,
   Verification,
   VerifyCode,
@@ -151,6 +166,51 @@ export interface InfoGateway {
   listOffers(): Promise<Offer[]>;
 }
 
+// The partner gateways need a partner. Everything is about their own business:
+// something of another partner fails with NOT_FOUND.
+
+export interface PartnerGateway {
+  getAccount(): Promise<PartnerAccount>;
+  /** Fails with INVALID_STATE during a check. After the approval, the name of the business can't change. */
+  updateBusiness(input: UpdateBusiness): Promise<PartnerAccount>;
+  /** Papers of the business, a driver or a car. Fails with INVALID_STATE during a check and after the approval. */
+  saveDocument(input: SaveDocument): Promise<DocumentRecord>;
+  /** All papers must be there. Sending it again while it waits changes nothing. */
+  submitForCheck(subject: CheckSubject): Promise<void>;
+}
+
+export interface PartnerVehicleGateway {
+  /** Newest first. */
+  listVehicles(): Promise<PartnerVehicle[]>;
+  getVehicle(vehicleId: string): Promise<PartnerVehicle>;
+  /** Fails with PLATE_TAKEN when a car with this number plate exists. */
+  createVehicle(input: VehicleInput, idempotencyKey: string): Promise<PartnerVehicle>;
+  /** Fails with INVALID_STATE during a check. After the approval, only the daily price can change. Bookings keep their price. */
+  updateVehicle(vehicleId: string, input: VehicleInput): Promise<PartnerVehicle>;
+  getAvailability(vehicleId: string): Promise<VehicleAvailability>;
+  /** Whole days in the city, from today. Fails with DATES_UNAVAILABLE when the car is taken. The same days again return the first block. */
+  blockTime(input: BlockTime): Promise<BlockedTime>;
+  /** Doing it twice changes nothing. */
+  unblockTime(blockId: string): Promise<void>;
+}
+
+export interface PartnerDriverGateway {
+  /** Newest first. */
+  listDrivers(): Promise<PartnerDriver[]>;
+  getDriver(driverId: string): Promise<PartnerDriver>;
+  /** Also creates the account of the driver. Fails with ACCOUNT_EXISTS when the email is used. */
+  createDriver(input: DriverInput, idempotencyKey: string): Promise<PartnerDriver>;
+  /** Fails with INVALID_STATE during a check. After the approval, only the phone can change. */
+  updateDriver(driverId: string, input: UpdateDriver): Promise<PartnerDriver>;
+}
+
+export interface PartnerWorkGateway {
+  /** Paid bookings of the partner's cars, latest start first. */
+  listBookings(): Promise<PartnerBooking[]>;
+  getBooking(bookingId: string): Promise<PartnerBookingDetails>;
+  getEarnings(): Promise<Earnings>;
+}
+
 export type Gateways = {
   session: SessionGateway;
   places: PlaceGateway;
@@ -164,4 +224,8 @@ export type Gateways = {
   payments: PaymentGateway;
   notifications: NotificationGateway;
   info: InfoGateway;
+  partner: PartnerGateway;
+  partnerVehicles: PartnerVehicleGateway;
+  partnerDrivers: PartnerDriverGateway;
+  partnerWork: PartnerWorkGateway;
 };

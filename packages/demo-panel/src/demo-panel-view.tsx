@@ -37,6 +37,10 @@ function DemoControlsForm({
   licenceState,
   canReviewLicence,
   onReviewLicence,
+  checkOptions,
+  checkId,
+  onChooseCheck,
+  onReview,
   onChooseBooking,
   onChangeSettings,
   onPaymentResult,
@@ -120,6 +124,24 @@ function DemoControlsForm({
           </Button>
           <Button variant="outline" onClick={() => onReviewLicence(false)} disabled={!canReviewLicence}>
             Reject
+          </Button>
+        </div>
+      </div>
+      <div role="group" aria-label="Partners, drivers and cars" className="flex flex-col gap-3">
+        <Select
+          label="Partner, driver or car to check"
+          hint={checkOptions.length === 0 ? "Nothing waits for a check." : "The newest is first."}
+          options={checkOptions}
+          value={checkId}
+          onChange={(e) => onChooseCheck(e.target.value)}
+          disabled={checkOptions.length === 0}
+        />
+        <div className="flex flex-wrap gap-3">
+          <Button variant="secondary" onClick={() => onReview(true)} disabled={!checkId}>
+            Check passed
+          </Button>
+          <Button variant="outline" onClick={() => onReview(false)} disabled={!checkId}>
+            Check failed
           </Button>
         </div>
       </div>

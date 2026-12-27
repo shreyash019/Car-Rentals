@@ -7,11 +7,12 @@ import {
   UserSchema,
   VerificationSchema,
   VerifyCodeSchema,
+  type User,
 } from "@car-rentals/contracts";
 import type { SessionGateway } from "@car-rentals/core";
 import { z } from "zod";
 import { requireUser, type Backend, type RequestContext } from "../backend";
-import type { PendingVerification } from "../database";
+import type { Database, PendingVerification } from "../database";
 import { fail } from "../errors";
 import { nextId } from "../lifecycle";
 
@@ -31,6 +32,14 @@ function startVerification({ db, now }: RequestContext, email: string, newUser?:
   const id = nextId(db, "verification");
   db.verifications.push({ id, email, expiresAt: new Date(now.getTime() + CODE_LIFETIME_MS).toISOString(), newUser });
   return { verificationId: id };
+}
+
+function createUser(db: Database, email: string, { name, phone, isPartner }: NonNullable<PendingVerification["newUser"]>): User {
+  const base = { id: nextId(db, "user"), name, email, phone };
+  if (!isPartner) return { ...base, role: "CUSTOMER", licenceState: "DRAFT" };
+  const partnerId = nextId(db, "partner");
+  db.partners.push({ id: partnerId, name: "", contactName: name, email, phone, address: "", state: "DRAFT" });
+  return { ...base, role: "PARTNER", partnerId };
 }
 
 /** A wrong, used or expired code all look the same. */
@@ -68,9 +77,9 @@ export function createSessionGateway(backend: Backend): SessionGateway {
       }),
 
     register: (input) =>
-      backend.request({ schema: RegisterSchema, value: input }, VerificationSchema, ({ name, email, phone }, ctx) => {
+      backend.request({ schema: RegisterSchema, value: input }, VerificationSchema, ({ name, email, phone, accountType }, ctx) => {
         if (ctx.db.users.some((u) => sameEmail(u.email, email))) fail("ACCOUNT_EXISTS", "This email is already used");
-        return startVerification(ctx, email, { name, phone });
+        return startVerification(ctx, email, { name, phone, isPartner: accountType === "PARTNER" });
       }),
 
     verifyRegistration: (input) =>
@@ -79,7 +88,7 @@ export function createSessionGateway(backend: Backend): SessionGateway {
         const { email, newUser } = redeemCode(ctx, verificationId, code);
         if (!newUser) return fail("INVALID_CODE", "This code is not for a new account");
         if (db.users.some((u) => sameEmail(u.email, email))) fail("ACCOUNT_EXISTS", "This email is already used");
-        const user = { ...newUser, id: nextId(db, "user"), email, role: "CUSTOMER" as const, licenceState: "DRAFT" as const };
+        const user = createUser(db, email, newUser);
         db.users.push(user);
         db.settings.userId = user.id;
         return user;

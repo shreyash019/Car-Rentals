@@ -1,19 +1,22 @@
-import type {
-  Booking,
-  CabBooking,
-  Centre,
-  CheckState,
-  Deposit,
-  DocumentRecord,
-  Driver,
-  HourlyBooking,
-  Partner,
-  Payment,
-  SelfDriveBooking,
-  User,
-  Vehicle,
-  VehicleType,
+import {
+  REQUIRED_DOCUMENTS,
+  type Booking,
+  type CabBooking,
+  type Centre,
+  type CheckState,
+  type CheckSubject,
+  type Deposit,
+  type DocumentRecord,
+  type Driver,
+  type HourlyBooking,
+  type Partner,
+  type Payment,
+  type SelfDriveBooking,
+  type User,
+  type Vehicle,
+  type VehicleType,
 } from "@car-rentals/contracts";
+import { localToUtc, utcToLocal } from "@car-rentals/core";
 import type { Database } from "./database";
 import { toNotifications } from "./notifications";
 import { samplePlace } from "./places";
@@ -62,7 +65,10 @@ const PARTNERS: Partner[] = (
   contactName,
   email: `partner${i + 1}@example.com`,
   phone: phone(200 + i),
+  // The last one has only just made an account.
+  address: state === "DRAFT" ? "" : `${10 + i} Market Street`,
   state,
+  ...(state === "REJECTED" && { rejectionReason: "The registration number can't be read." }),
 }));
 
 const DRIVER_NAMES = [
@@ -76,10 +82,12 @@ const DRIVERS: Driver[] = DRIVER_NAMES.map((name, i) => ({
   id: `driver-${i + 1}`,
   partnerId: `partner-${(i % 4) + 1}`,
   name,
+  email: i === 0 ? "arjun@example.com" : `driver${i + 1}@example.com`,
   phone: phone(300 + i),
   rating: 4 + (i % 10) / 10,
   isOnline: i < 10,
   state: DRIVER_STATES[i] ?? "APPROVED",
+  ...(DRIVER_STATES[i] === "REJECTED" && { rejectionReason: "The licence has expired." }),
 }));
 
 type CarSpec = [name: string, type: VehicleType, seats: number, fuel: Vehicle["fuel"], transmission: Vehicle["transmission"], dailyRupees: number];
@@ -122,6 +130,7 @@ const VEHICLES: Vehicle[] = CARS.map(([name, type, seats, fuel, transmission, da
   dailyRatePaise: dailyRupees * 100,
   imageUrls: [],
   state: CAR_STATES[i] ?? "APPROVED",
+  ...(CAR_STATES[i] === "REJECTED" && { rejectionReason: "The insurance paper is for another car." }),
 }));
 
 const USERS: User[] = [
@@ -132,8 +141,10 @@ const USERS: User[] = [
   { id: "user-5", role: "DRIVER", name: "Arjun Das", email: "arjun@example.com", phone: phone(300), driverId: "driver-1" },
   { id: "user-6", role: "ADMIN", name: "Maya Pinto", email: "admin@example.com", phone: phone(6) },
   { id: "user-7", role: "CENTRE_STAFF", name: "Rahul Sen", email: "centre@example.com", phone: phone(7), centreId: "centre-1" },
+  { id: "user-8", role: "PARTNER", name: "Leela Nair", email: "partner5@example.com", phone: phone(204), partnerId: "partner-5" },
 ];
 
+// Every driver works for the partner of the car, so their numbers differ by a multiple of 4.
 // --- Bookings: [customer, car, driver, hours from now, length in hours, states so far] ---
 
 type Path<S> = readonly [S, ...S[]];
@@ -149,11 +160,11 @@ const CAB_BOOKINGS: CabSpec[] = [
   [2, 0, 0, 0, 1, ["REQUESTED"]],
   [3, 0, 0, 0, 1, SEARCH],
   [1, 1, 1, 0, 1, ASSIGNED],
-  [2, 5, 2, 0, 1, [...ASSIGNED, "DRIVER_ARRIVED"]],
-  [3, 6, 3, 0, 1, TRIP],
-  [1, 7, 4, -50, 1, [...TRIP, "COMPLETED"]],
-  [2, 8, 5, -120, 1, [...TRIP, "COMPLETED"]],
-  [1, 9, 6, -200, 2, [...TRIP, "COMPLETED"]],
+  [2, 5, 5, 0, 1, [...ASSIGNED, "DRIVER_ARRIVED"]],
+  [3, 6, 2, 0, 1, TRIP],
+  [1, 7, 3, -50, 1, [...TRIP, "COMPLETED"]],
+  [2, 8, 0, -120, 1, [...TRIP, "COMPLETED"]],
+  [1, 9, 1, -200, 2, [...TRIP, "COMPLETED"]],
   [1, 0, 0, -75, 1, [...SEARCH, "NO_DRIVER_FOUND"]],
   [2, 0, 0, -99, 1, [...SEARCH, "CANCELLED"]],
 ];
@@ -163,9 +174,9 @@ const PAID = ["PENDING_PAYMENT", "CONFIRMED"] as const;
 const HOURLY_BOOKINGS: HourlySpec[] = [
   [2, 10, 0, 30, 4, ["PENDING_PAYMENT"]],
   [1, 11, 0, 72, 8, PAID],
-  [2, 12, 7, 5, 6, [...PAID, "DRIVER_ASSIGNED"]],
-  [3, 13, 8, -1, 5, [...PAID, "DRIVER_ASSIGNED", "IN_PROGRESS"]],
-  [1, 14, 9, -150, 4, [...PAID, "DRIVER_ASSIGNED", "IN_PROGRESS", "COMPLETED"]],
+  [2, 12, 4, 5, 6, [...PAID, "DRIVER_ASSIGNED"]],
+  [3, 13, 9, -1, 5, [...PAID, "DRIVER_ASSIGNED", "IN_PROGRESS"]],
+  [1, 14, 6, -150, 4, [...PAID, "DRIVER_ASSIGNED", "IN_PROGRESS", "COMPLETED"]],
   [2, 10, 0, -30, 3, ["PENDING_PAYMENT", "EXPIRED"]],
   [1, 11, 0, -20, 5, [...PAID, "CANCELLED"]],
 ];
@@ -194,6 +205,9 @@ const byIndex = <T>(items: readonly T[], index: number): T => {
   if (item === undefined) throw new Error(`Sample data is wrong: nothing at ${index}`);
   return item;
 };
+
+/** Start of a day in the city, some days from now, in UTC. */
+const cityDay = (now: Date, days: number) => localToUtc(`${utcToLocal(new Date(now.getTime() + days * 24 * HOUR_MS).toISOString()).slice(0, 10)}T00:00`);
 
 /** Sample data. Dates are set around `now`, so "upcoming" bookings never end up in the past. */
 export function seedDatabase(now: Date): Database {
@@ -348,8 +362,23 @@ export function seedDatabase(now: Date): Database {
     ...(rejectionReason && { rejectionReason }),
   });
 
+  /** Papers of a partner, a driver or a car. They were checked together with it. */
+  const papers = (ownerType: CheckSubject["type"], { id, state }: { id: string; state: CheckState }): DocumentRecord[] =>
+    state === "DRAFT"
+      ? []
+      : REQUIRED_DOCUMENTS[ownerType].map((kind) => ({
+          id: `document-${id}-${kind.toLowerCase()}`,
+          ownerType,
+          ownerId: id,
+          kind,
+          fileName: `sample-${kind.toLowerCase().replace("_", "-")}.pdf`,
+          state,
+          // SUBMITTED ones are new, so nobody has started to check them.
+          updatedAt: at(state === "SUBMITTED" ? 0 : -72),
+        }));
+
   const db: Omit<Database, "readNotificationIds"> = {
-    version: 6,
+    version: 7,
     revision: 0,
     sequence: 1000,
     settings: {
@@ -362,16 +391,21 @@ export function seedDatabase(now: Date): Database {
       carReturn: "GOOD",
     },
     rates: DEFAULT_RATES,
+    platformFeeBps: 2000,
     users: USERS,
     verifications: [],
     partners: PARTNERS,
     drivers: DRIVERS,
     centres: CENTRES,
     vehicles: VEHICLES,
+    blockedTimes: [{ id: "block-1", vehicleId: "vehicle-9", range: { start: cityDay(now, 6), end: cityDay(now, 9) } }],
     documents: [
       licence(1, "user-1", "APPROVED"),
       licence(2, "user-2", "IN_REVIEW"),
       licence(3, "user-3", "REJECTED", "The photo is blurred. Please upload a clear one."),
+      ...PARTNERS.flatMap((p) => papers("PARTNER", p)),
+      ...DRIVERS.flatMap((d) => papers("DRIVER", d)),
+      ...VEHICLES.flatMap((v) => papers("VEHICLE", v)),
     ],
     quotes: [],
     bookings,

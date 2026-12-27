@@ -1,4 +1,5 @@
-import type { Booking, TimeRange } from "@car-rentals/contracts";
+import type { Booking, TimeRange, Vehicle } from "@car-rentals/contracts";
+import type { Database } from "./database";
 
 /** Time kept free before each booking, for cleaning and travel. */
 export const BUFFER_MS = 60 * 60_000;
@@ -29,8 +30,17 @@ function blocks(booking: Booking, range: TimeRange): boolean {
   return booking.state === "OVERDUE" ? Date.parse(range.end) > Date.parse(booking.range.start) : clashes(booking.range, range);
 }
 
-export function isVehicleFree(bookings: Booking[], vehicleId: string, range: TimeRange, exceptBookingId?: string) {
-  return !bookings.some((b) => b.vehicleId === vehicleId && b.id !== exceptBookingId && blocks(b, range));
+/** Customers see a car only when it and its partner are approved. */
+export const isListed = (db: Database, vehicle: Vehicle) =>
+  vehicle.state === "APPROVED" && db.partners.some((p) => p.id === vehicle.partnerId && p.state === "APPROVED");
+
+export const overlaps = (a: TimeRange, b: TimeRange) => Date.parse(a.start) < Date.parse(b.end) && Date.parse(b.start) < Date.parse(a.end);
+
+export function isVehicleFree({ bookings, blockedTimes }: Database, vehicleId: string, range: TimeRange, exceptBookingId?: string) {
+  return (
+    !bookings.some((b) => b.vehicleId === vehicleId && b.id !== exceptBookingId && blocks(b, range)) &&
+    !blockedTimes.some((b) => b.vehicleId === vehicleId && overlaps(b.range, range))
+  );
 }
 
 export function isDriverFree(bookings: Booking[], driverId: string, range: TimeRange, exceptBookingId?: string) {

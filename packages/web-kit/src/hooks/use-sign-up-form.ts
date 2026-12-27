@@ -5,7 +5,8 @@ import { useForm } from "react-hook-form";
 import { COUNTRY_CODES, registerFormSchema, toUserError, type RegisterForm } from "@car-rentals/core";
 import { useOnLeave } from "./use-on-leave";
 
-const COUNTRY_OPTIONS = COUNTRY_CODES.map((code) => ({ value: code, label: code }));
+/** For the country field next to a phone number. */
+export const COUNTRY_OPTIONS = COUNTRY_CODES.map((code) => ({ value: code, label: code }));
 
 const EMPTY: RegisterForm = {
   name: "",

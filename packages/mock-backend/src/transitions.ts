@@ -109,7 +109,12 @@ export function moveDeposit(deposit: Deposit, to: DepositState, at: string): Dep
   return { ...deposit, state: to, updatedAt: at };
 }
 
+/** For a partner, a driver or a car. */
+export function moveCheck<T extends { state: CheckState }>(item: T, to: CheckState): T {
+  assertAllowed(item.state, to, CHECK_TRANSITIONS[item.state]);
+  return { ...item, state: to };
+}
+
 export function moveDocument(document: DocumentRecord, to: CheckState, at: string): DocumentRecord {
-  assertAllowed(document.state, to, CHECK_TRANSITIONS[document.state]);
-  return { ...document, state: to, updatedAt: at };
+  return { ...moveCheck(document, to), updatedAt: at };
 }

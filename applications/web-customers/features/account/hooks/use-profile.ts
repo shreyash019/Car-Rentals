@@ -3,11 +3,9 @@ import { useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { COUNTRY_CODES, profileFormSchema, toProfileForm, toUserError, type ProfileForm } from "@car-rentals/core";
 import { toast } from "@car-rentals/ui";
-import { useOnLeave } from "@car-rentals/web-kit";
+import { COUNTRY_OPTIONS, useOnLeave } from "@car-rentals/web-kit";
 import { useSession, useSetSession } from "@/features/auth";
 import { services } from "@/lib/services";
-
-const COUNTRY_OPTIONS = COUNTRY_CODES.map((code) => ({ value: code, label: code }));
 
 export function useProfile() {
   const { user } = useSession();

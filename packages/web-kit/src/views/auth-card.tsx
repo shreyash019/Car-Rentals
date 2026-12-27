@@ -3,6 +3,8 @@ import { Alert, Skeleton } from "@car-rentals/ui";
 
 type AuthCardProps = {
   title: string;
+  /** Default "h1". Use "h2" when the page has another main heading. */
+  titleAs?: "h1" | "h2";
   intro?: ReactNode;
   /** Help for people who try the demo. */
   demoNote?: ReactNode;
@@ -12,11 +14,11 @@ type AuthCardProps = {
 };
 
 /** Frame for login, sign-up and the other account forms. */
-export function AuthCard({ title, intro, demoNote, children, footer }: AuthCardProps) {
+export function AuthCard({ title, titleAs: Title = "h1", intro, demoNote, children, footer }: AuthCardProps) {
   return (
     <div className="fx-glow-border mx-auto flex w-full max-w-lg flex-col gap-6 rounded-card bg-background p-4 text-foreground sm:p-8">
       <div className="flex flex-col gap-2 text-center">
-        <h1 className="fx-text-3d">{title}</h1>
+        <Title className="fx-text-3d">{title}</Title>
         {intro && <p className="text-muted-foreground">{intro}</p>}
       </div>
       {demoNote && <Alert title="This is a demo">{demoNote}</Alert>}

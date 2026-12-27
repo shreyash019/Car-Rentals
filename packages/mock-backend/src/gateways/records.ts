@@ -14,10 +14,11 @@ import {
   VehicleSearchSchema,
   type Booking,
   type BookingDetails,
+  type Role,
 } from "@car-rentals/contracts";
 import type { BookingGateway, FleetGateway, PaymentGateway, PlaceGateway, TrackingGateway } from "@car-rentals/core";
 import { z } from "zod";
-import { isVehicleFree } from "../availability";
+import { isListed, isVehicleFree } from "../availability";
 import { once, requireUser, type Backend } from "../backend";
 import type { Database } from "../database";
 import { fail } from "../errors";
@@ -40,6 +41,10 @@ import { canSee, findVisible } from "./visible";
 
 const nothing = { schema: z.undefined(), value: undefined };
 const id = (value: string) => ({ schema: IdSchema, value });
+
+/** Only the customer (and an admin) may see the start code. A driver has to ask for it. */
+const withoutCode = (booking: Booking, role: Role): Booking =>
+  booking.mode === "SELF_DRIVE" || role === "CUSTOMER" || role === "ADMIN" ? booking : { ...booking, startCode: undefined };
 
 const toDetails = (db: Database, booking: Booking): BookingDetails => ({
   booking,
@@ -67,15 +72,15 @@ export function createFleetGateway(backend: Backend): FleetGateway {
       backend.request({ schema: VehicleSearchSchema, value: search }, z.array(VehicleSchema), ({ centreId, type, range }, { db }) =>
         db.vehicles.filter(
           (v) =>
-            v.state === "APPROVED" &&
+            isListed(db, v) &&
             (!centreId || v.centreId === centreId) &&
             (!type || v.type === type) &&
-            (!range || (isVehicleFree(db.bookings, v.id, range) && db.centres.some((c) => c.id === v.centreId && isOpenFor(c, range)))),
+            (!range || (isVehicleFree(db, v.id, range) && db.centres.some((c) => c.id === v.centreId && isOpenFor(c, range)))),
         ),
       ),
     getVehicle: (vehicleId) =>
       backend.request(id(vehicleId), VehicleSchema, (input, { db }) =>
-        db.vehicles.find((v) => v.id === input && v.state === "APPROVED") ?? fail("NOT_FOUND", `No vehicle ${input}`),
+        db.vehicles.find((v) => v.id === input && isListed(db, v)) ?? fail("NOT_FOUND", `No vehicle ${input}`),
       ),
     getBusyTimes: (vehicleId) =>
       backend.request(id(vehicleId), z.array(TimeRangeSchema), (input, { db, now }) => toBusyTimes(db, input, now)),
@@ -89,10 +94,13 @@ export function createBookingGateway(backend: Backend): BookingGateway {
         const user = requireUser(ctx);
         return ctx.db.bookings
           .filter((b) => canSee(ctx.db, user, b) && (!mode || b.mode === mode))
-          .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+          .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+          .map((b) => withoutCode(b, user.role));
       }),
     getBooking: (bookingId) =>
-      backend.request(id(bookingId), BookingDetailsSchema, (input, ctx) => toDetails(ctx.db, findVisible(ctx, input))),
+      backend.request(id(bookingId), BookingDetailsSchema, (input, ctx) =>
+        toDetails(ctx.db, withoutCode(findVisible(ctx, input), requireUser(ctx).role)),
+      ),
     cancelBooking: (bookingId, key) =>
       backend.request(id(bookingId), BookingDetailsSchema, (input, ctx) => {
         const { db, at } = ctx;

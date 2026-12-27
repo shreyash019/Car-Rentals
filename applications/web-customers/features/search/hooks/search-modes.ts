@@ -1,4 +1,4 @@
-import { toSearchHref } from "@car-rentals/web-kit";
+import { toSearchHref } from "@car-rentals/web-kit/links";
 import {
   cabSearchSchema,
   hourlySearchSchema,

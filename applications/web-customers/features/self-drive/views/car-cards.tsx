@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { CarView } from "@car-rentals/core";
-import { Card, Price, Rating } from "@car-rentals/ui";
+import { Badge, Card, Price, Rating } from "@car-rentals/ui";
 
 /** Cars to choose from. The whole card opens the car. */
 export function CarCards({ cars }: { cars: (CarView & { href: string })[] }) {
@@ -19,7 +19,7 @@ export function CarCards({ cars }: { cars: (CarView & { href: string })[] }) {
           </div>
           <div className="mt-auto flex flex-wrap items-center justify-between gap-2">
             <Price amount={dailyRate} period="/day" />
-            <Rating value={rating} size="sm" />
+            {rating > 0 ? <Rating value={rating} size="sm" /> : <Badge>New</Badge>}
           </div>
         </Card>
       ))}

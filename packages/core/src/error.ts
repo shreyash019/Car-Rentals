@@ -26,6 +26,8 @@ const USER_MESSAGES: Record<ErrorCode, string> = {
   QUOTE_EXPIRED: "This price has expired. Get a new price to continue.",
   LICENCE_NOT_APPROVED: "You need an approved driving licence to book a self-drive car.",
   PAYMENT_FAILED: "The payment didn't go through. You can try again.",
+  PLATE_TAKEN: "A car with this number plate is already in the system.",
+  DATES_UNAVAILABLE: "The car is booked or blocked on some of these days. Choose other days.",
   IDEMPOTENCY_MISMATCH: "Something went wrong with this request. Refresh the page and try again.",
   NETWORK_ERROR: "We couldn't connect. Check your internet and try again.",
   INTERNAL_ERROR: "Something went wrong on our side. Please try again.",

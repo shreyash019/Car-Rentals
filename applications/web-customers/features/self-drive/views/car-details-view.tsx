@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { AvailabilityCalendar, Breadcrumbs, Card, ImageGallery, Price, Rating, Skeleton } from "@car-rentals/ui";
+import { AvailabilityCalendar, Badge, Breadcrumbs, Card, ImageGallery, Price, Rating, Skeleton } from "@car-rentals/ui";
 import type { CarState } from "../hooks/use-car";
 
 type CarDetailsViewProps = Omit<CarState, "status"> & { facts: ReactNode; search: ReactNode; offer: ReactNode };
@@ -24,7 +24,7 @@ export function CarDetailsView({ car, carsHref, calendar, facts, search, offer }
         <div className="flex flex-col gap-2">
           <h1>{name}</h1>
           <p className="text-muted-foreground">{details}</p>
-          <Rating value={rating} size="sm" />
+          {rating > 0 ? <Rating value={rating} size="sm" /> : <Badge className="self-start">New</Badge>}
         </div>
         <Price amount={dailyRate} period="/day" size="lg" />
       </div>

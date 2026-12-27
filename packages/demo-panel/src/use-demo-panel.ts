@@ -26,6 +26,7 @@ export const CAR_RETURN_OPTIONS: { value: DemoSettings["carReturn"]; label: stri
 ];
 
 const LOGGED_OUT = "";
+const CHECK_LABELS: Record<DemoSnapshot["openChecks"][number]["type"], string> = { PARTNER: "Partner", DRIVER: "Driver", VEHICLE: "Car" };
 
 const stateLabel = (state: keyof typeof BOOKING_STATE_VIEWS) => BOOKING_STATE_VIEWS[state].label;
 
@@ -38,6 +39,7 @@ export function useDemoPanel(controls: DemoControls, onDataChange: () => void) {
   // The server has no browser storage, so there is no snapshot there.
   const snapshot = useSyncExternalStore<DemoSnapshot | undefined>(controls.subscribe, controls.getSnapshot, () => undefined);
   const [chosenBookingId, setChosenBookingId] = useState("");
+  const [chosenCheckId, setChosenCheckId] = useState("");
 
   const revision = snapshot?.revision;
   const lastRevision = useRef(revision);
@@ -48,9 +50,10 @@ export function useDemoPanel(controls: DemoControls, onDataChange: () => void) {
 
   if (!snapshot) return undefined;
 
-  const { settings, users, openBookings, licence } = snapshot;
+  const { settings, users, openBookings, licence, openChecks } = snapshot;
   // The chosen booking may be finished by now.
   const bookingId = openBookings.some((b) => b.id === chosenBookingId) ? chosenBookingId : (openBookings[0]?.id ?? "");
+  const check = openChecks.find((c) => c.id === chosenCheckId) ?? openChecks[0];
 
   return {
     settings,
@@ -78,6 +81,14 @@ export function useDemoPanel(controls: DemoControls, onDataChange: () => void) {
     onReviewLicence(isApproved: boolean) {
       controls.reviewLicence(isApproved);
       toast.success(isApproved ? "The licence was approved" : "The licence was not approved");
+    },
+    checkOptions: openChecks.map(({ type, id, name }) => ({ value: id, label: `${CHECK_LABELS[type]}: ${name}` })),
+    checkId: check?.id ?? "",
+    onChooseCheck: setChosenCheckId,
+    onReview(isApproved: boolean) {
+      if (!check) return;
+      controls.reviewCheck({ type: check.type, id: check.id }, isApproved);
+      toast.success(`${check.name} was ${isApproved ? "approved" : "not approved"}`);
     },
     onChooseBooking: setChosenBookingId,
     onChangeSettings: controls.changeSettings,

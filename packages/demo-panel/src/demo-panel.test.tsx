@@ -69,4 +69,17 @@ describe("demo panel", () => {
     await userEvent.click(screen.getByRole("button", { name: "Customer never collects the car" }));
     expect(demo.getSnapshot().openBookings.some((b) => b.id === ready?.id)).toBe(false);
   });
+
+  it("checks partners, drivers and cars", async () => {
+    const { demo } = setUp();
+    await userEvent.click(screen.getByRole("button", { name: "Demo controls" }));
+    await userEvent.selectOptions(screen.getByLabelText("Partner, driver or car to check"), "Partner: Coastal Drives");
+    await userEvent.click(screen.getByRole("button", { name: "Check passed" }));
+    expect(demo.getSnapshot().openChecks.some((c) => c.id === "partner-5")).toBe(false);
+    expect(screen.getByText("Coastal Drives was approved")).toBeTruthy();
+
+    while (demo.getSnapshot().openChecks.length > 0) await userEvent.click(screen.getByRole("button", { name: "Check failed" }));
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Check failed" }).disabled).toBe(true);
+    expect(screen.getByText("Nothing waits for a check.")).toBeTruthy();
+  });
 });

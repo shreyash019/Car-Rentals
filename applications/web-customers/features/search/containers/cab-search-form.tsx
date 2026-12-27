@@ -1,6 +1,6 @@
 "use client";
 
-import { LoadError } from "@/components";
+import { LoadError } from "@car-rentals/web-kit/views";
 import { useCabSearchForm } from "../hooks/use-cab-search-form";
 import { CabSearchFormView } from "../views/cab-search-form-view";
 import { SearchFormSkeleton } from "../views/search-form-frame";

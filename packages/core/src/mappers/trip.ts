@@ -16,9 +16,10 @@ import { formatDateTime, formatTime } from "./date";
 import { toExtendOptions, type ExtendOption } from "./extend";
 import { formatPaise } from "./money";
 import { toSearchAgain, type SearchAgain } from "./search-again";
+import { toSelfDriveText } from "./self-drive";
 import { BOOKING_STATE_VIEWS, type StateView } from "./state";
 
-type Marker = Point & { id: string; label: string; kind: "pickup" | "drop" | "car" };
+type Marker = Point & { id: string; label: string; kind: "pickup" | "drop" };
 
 export type TimelineEntryView = { id: string; title: string; time: string; isCurrent: boolean };
 
@@ -53,7 +54,8 @@ export type TripView = {
   searchAgain: SearchAgain;
 };
 
-export type LiveCarView = { marker: Marker; route: Point[]; eta?: string };
+/** `isApproximate`: the route is a straight line, because the roads aren't known. */
+export type LiveCarView = { marker: Point & { label: string }; route: Point[]; isApproximate: boolean; eta?: string };
 
 export const toTimeline = (timeline: { state: keyof typeof BOOKING_STATE_VIEWS; at: string }[]): TimelineEntryView[] =>
   timeline.map((entry, i) => ({
@@ -130,10 +132,18 @@ function toHourlyText(booking: HourlyBooking, driverName: string, status: Checko
   return texts[booking.state];
 }
 
-/** What is going on, in simple words. Missing when the customer drives. */
-export function toTripText(details: BookingDetails): { title: string; message: string } | undefined {
+/** What is going on, in simple words. */
+export function toTripText(details: BookingDetails): { title: string; message: string } {
+  const text = toStateText(details);
+  const { state, cancelNote } = details.booking;
+  // Written by an admin or centre staff, so it may end without a full stop.
+  if (state === "CANCELLED" && cancelNote) return { title: "We cancelled this booking", message: `${cancelNote.replace(/\.$/, "")}. ${text.message}` };
+  return text;
+}
+
+function toStateText(details: BookingDetails): { title: string; message: string } {
   const { booking, payment, driver } = details;
-  if (booking.mode === "SELF_DRIVE") return undefined;
+  if (booking.mode === "SELF_DRIVE") return toSelfDriveText(booking, details);
   const status = toCheckoutStatus(details);
   const name = driver?.name ?? "your driver";
   const refunded = payment?.refundedPaise ? formatPaise(payment.refundedPaise) : undefined;
@@ -157,15 +167,14 @@ function toNext({ state }: CabBooking | HourlyBooking, isOpen: boolean, status: 
 /** null when the customer drives. */
 export function toTripView(details: BookingDetails): TripView | null {
   const { booking, driver, vehicle } = details;
-  const text = toTripText(details);
-  if (booking.mode === "SELF_DRIVE" || !text) return null;
+  if (booking.mode === "SELF_DRIVE") return null;
   const { id, state, pickup, startCode } = booking;
   const drop = booking.mode === "CAB" ? booking.drop : undefined;
   const isOpen = canFollow(booking) || state === "PENDING_PAYMENT" || state === "CONFIRMED";
   return {
     id,
     state: BOOKING_STATE_VIEWS[state],
-    ...text,
+    ...toTripText(details),
     isSearching: state === "REQUESTED" || state === "SEARCHING_DRIVER",
     isOpen,
     isLive: booking.mode === "CAB" ? isOpen : state === "IN_PROGRESS",
@@ -183,10 +192,11 @@ export function toTripView(details: BookingDetails): TripView | null {
   };
 }
 
-export function toCarView({ position, route, etaMinutes }: TripLocation): LiveCarView {
+export function toLiveCarView({ position, route, isApproximate, etaMinutes }: TripLocation): LiveCarView {
   return {
-    marker: { id: "car", kind: "car", label: "Your car", ...position },
+    marker: { label: "Your car", ...position },
     route,
+    isApproximate,
     eta: etaMinutes > 0 ? `Arrives in about ${etaMinutes} min` : undefined,
   };
 }

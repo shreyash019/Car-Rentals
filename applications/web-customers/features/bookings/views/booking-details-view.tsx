@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import type { BookingDetailsView as Booking } from "@car-rentals/core";
 import { Badge, Card, Price, PriceBreakdown, Timeline, buttonVariants } from "@car-rentals/ui";
+import { CarRecordsView } from "@car-rentals/web-kit/views";
+import { DepositResultView } from "./deposit-result-view";
 
 type BookingDetailsViewProps = {
   booking: Booking;
@@ -12,7 +14,7 @@ type BookingDetailsViewProps = {
 };
 
 export function BookingDetailsView({ booking, facts, extend, cancel }: BookingDetailsViewProps) {
-  const { id, modeLabel, state, message, when, price, priceNote, payment, extraPayment, deposit, timeline, checkout, toPay, canFollow } = booking;
+  const { id, modeLabel, state, message, when, price, priceNote, payment, extraPayment, deposit, carRecords, timeline, checkout, toPay, canFollow } = booking;
   const canPay = checkout === "READY" || checkout === "FAILED";
   return (
     <div className="grid items-start gap-gutter lg:grid-cols-2">
@@ -24,7 +26,7 @@ export function BookingDetailsView({ booking, facts, extend, cancel }: BookingDe
         <p className="text-small text-muted-foreground">
           {when} · <span className="font-mono">{id}</span>
         </p>
-        {message && <p>{message}</p>}
+        <p>{message}</p>
         {facts}
         <PriceBreakdown lines={price.lines} total={price.total} note={priceNote} className="border-t border-border pt-4" />
         {payment && (
@@ -37,7 +39,8 @@ export function BookingDetailsView({ booking, facts, extend, cancel }: BookingDe
             {extraPayment.label} <Badge tone={extraPayment.state.tone}>{extraPayment.state.label}</Badge>
           </p>
         )}
-        {deposit && (
+        {deposit?.result && <DepositResultView state={deposit.state} result={deposit.result} />}
+        {deposit && !deposit.result && (
           <p className="flex flex-wrap items-center justify-between gap-2">
             <span>
               Deposit of <Price amount={deposit.amount} size="sm" />
@@ -45,6 +48,7 @@ export function BookingDetailsView({ booking, facts, extend, cancel }: BookingDe
             <Badge tone={deposit.state.tone}>{deposit.state.label}</Badge>
           </p>
         )}
+        <CarRecordsView records={carRecords} />
         <div className="flex flex-wrap gap-3">
           {canFollow && (
             <Link href={`/bookings/${id}/track`} className={buttonVariants()}>
@@ -64,6 +68,9 @@ export function BookingDetailsView({ booking, facts, extend, cancel }: BookingDe
         </div>
         {extend}
         {cancel}
+        <Link href={`/account/problems/new?booking=${id}`} className="link self-start">
+          Report a problem
+        </Link>
       </Card>
       <Card as="section" aria-labelledby="history">
         <h2 id="history" className="text-h3">

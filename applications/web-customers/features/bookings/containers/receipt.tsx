@@ -1,7 +1,7 @@
 "use client";
 
 import { IS_DEMO } from "@car-rentals/demo-panel";
-import { FactList, LoadError, PanelSkeleton } from "@/components";
+import { FactList, LoadError, PanelSkeleton } from "@car-rentals/web-kit/views";
 import { useReceipt } from "../hooks/use-receipt";
 import { RatingGivenView } from "../views/rate-trip-view";
 import { NoReceiptView, ReceiptView } from "../views/receipt-view";

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { z } from "zod";
 import { registerFormSchema } from "./auth";
+import { inspectionFormSchema, toCarRecordFormSchema } from "./centre-desk";
 import { cabSearchSchema, hourlySearchSchema, isLocalTime, selfDriveSearchSchema } from "./search";
 
 /** Field → first message. */
@@ -56,5 +57,28 @@ describe("search forms", () => {
   it("self-drive: return after pick-up", () => {
     expect(problems(selfDriveSearchSchema, { centre: "", start: "2027-01-12T10:00", end: "2027-01-12T10:00" })).toHaveProperty("end");
     expect(problems(selfDriveSearchSchema, { centre: "", start: "2027-01-12T10:00", end: "2027-01-13T09:00" })).toEqual({});
+  });
+});
+
+describe("centre desk", () => {
+  const record = { km: "24350", fuel: "8", photos: ["front.jpg"], note: "", licenceSeen: true };
+  const messages = (result: { error?: { issues: { path: PropertyKey[] }[] } }) => result.error?.issues.map((i) => i.path[0]) ?? [];
+
+  it("needs everything at the handover, and no licence at the return", () => {
+    expect(messages(toCarRecordFormSchema().safeParse(record))).toEqual([]);
+    expect(messages(toCarRecordFormSchema().safeParse({ km: "", fuel: "", photos: [], note: "", licenceSeen: false }))).toEqual(["km", "fuel", "photos", "licenceSeen"]);
+    expect(messages(toCarRecordFormSchema(24_350).safeParse({ ...record, licenceSeen: false }))).toEqual([]);
+  });
+
+  it.each(["24349", "12.5", "abc", "-1"])("doesn't take %s km at the return", (km) => {
+    expect(messages(toCarRecordFormSchema(24_350).safeParse({ ...record, km }))).toEqual(["km"]);
+  });
+
+  it("asks for an amount and a description only for damage", () => {
+    const empty = { amount: "", description: "" };
+    expect(messages(inspectionFormSchema.safeParse({ damage: "", ...empty }))).toEqual(["damage"]);
+    expect(messages(inspectionFormSchema.safeParse({ damage: "NO", ...empty }))).toEqual([]);
+    expect(messages(inspectionFormSchema.safeParse({ damage: "YES", ...empty }))).toEqual(["amount", "description"]);
+    expect(messages(inspectionFormSchema.safeParse({ damage: "YES", amount: "1200.50", description: "Scratches on the door." }))).toEqual([]);
   });
 });

@@ -1,5 +1,6 @@
-import type { Booking, BookingDetails, FinalBill, Price } from "@car-rentals/contracts";
+import type { Booking, BookingDetails, BookingState, FinalBill, Price } from "@car-rentals/contracts";
 import { toCheckoutStatus } from "./checkout";
+import { toDepositNote } from "./deposit";
 import { formatMinutes, toLengthLabel } from "./length";
 import { formatPaise } from "./money";
 
@@ -16,9 +17,15 @@ export function toUsedTime({ usedMinutes, price }: FinalBill): string {
 
 const DIFFERENCE = "After the trip you pay the difference or get it back.";
 
-/** Why the total isn't what was paid. Only for hourly bookings. */
-export function toPriceNote(details: Pick<BookingDetails, "booking" | "payment" | "extraPayment">): string | undefined {
-  const { booking, payment } = details;
+/** The customer can still return the car on time. */
+const DEPOSIT_OPEN: ReadonlySet<BookingState> = new Set(["PENDING_PAYMENT", "CONFIRMED", "READY_FOR_PICKUP", "PICKED_UP"]);
+
+/** Why the total isn't what the customer pays in the end. */
+export function toPriceNote(details: Pick<BookingDetails, "booking" | "payment" | "extraPayment" | "deposit">): string | undefined {
+  const { booking, payment, deposit } = details;
+  if (booking.mode === "SELF_DRIVE") {
+    return deposit && DEPOSIT_OPEN.has(booking.state) ? toDepositNote(deposit.amountPaise, deposit.deductionPaise, booking.returnFees) : undefined;
+  }
   if (booking.mode !== "HOURLY" || booking.state === "CANCELLED" || booking.state === "EXPIRED") return undefined;
   if (!booking.finalBill) {
     const isPaid = payment?.state === "SUCCEEDED";

@@ -104,7 +104,7 @@ describe("hourly trip", () => {
 
     t.next();
     const ready = await t.trip();
-    expect(ready).toMatchObject({ title: "Your driver is ready", next: undefined, mapLabel: "Pickup at City Airport" });
+    expect(ready).toMatchObject({ title: "Your driver is ready", next: undefined, mapLabel: "Pickup at Delhi Airport, Terminal 3" });
     expect(ready.message).toContain("1 Feb 2027, 10:00 am");
     expect(ready.startCode).toMatch(/^\d{4}$/);
     expect(ready.driver?.plate).toBeTruthy();
@@ -278,7 +278,7 @@ describe("extend", () => {
   it("isn't possible when the car has another booking right after", async () => {
     const t = await paid();
     const [quote] = (await t.gateways.hourly.getQuotes({
-      pickup: { label: "Pickup", lat: 12.97, lng: 77.57 },
+      pickup: { label: "Pickup", lat: 28.64, lng: 77.22 },
       range: { start: "2027-02-01T10:30:00.000Z", end: "2027-02-01T12:30:00.000Z" },
       expectedKm: 10,
     })).filter((q) => q.vehicleType === "SEDAN");

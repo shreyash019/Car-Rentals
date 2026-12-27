@@ -36,7 +36,7 @@ export const rangeCellClass = ({
   isHovered,
 }: CalendarCellRenderProps) =>
   cn(
-    "grid size-9 cursor-default place-items-center text-small tabular-nums outline-none",
+    "grid size-9 cursor-default place-items-center text-small tabular-nums outline-none data-focus-visible:relative data-focus-visible:z-10 data-focus-visible:focus-halo",
     isOutsideMonth && "invisible",
     !isSelected && "rounded-control",
     !isSelected && isHovered && "bg-muted",

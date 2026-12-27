@@ -1,6 +1,6 @@
 "use client";
 
-import { LoadError, PanelSkeleton } from "@/components";
+import { LoadError, PanelSkeleton } from "@car-rentals/web-kit/views";
 import { usePaymentResult } from "../hooks/use-payment-result";
 import { PaymentResultView } from "../views/payment-result-view";
 

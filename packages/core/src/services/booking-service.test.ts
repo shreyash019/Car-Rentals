@@ -1,7 +1,7 @@
 import type { BookingDetails } from "@car-rentals/contracts";
 import { describe, expect, it, vi } from "vitest";
 import type { BookingGateway } from "../gateways";
-import { createBookingService } from "./booking-service";
+import { createBookingService as createService } from "./booking-service";
 
 const details: BookingDetails = {
   booking: {
@@ -18,6 +18,7 @@ const details: BookingDetails = {
     centreId: "centre-1",
     vehicleId: "vehicle-1",
     depositId: "deposit-1",
+    returnFees: { latePerDayPaise: 500_00, fuelPerEighthPaise: 400_00 },
     holdExpiresAt: "2026-12-19T04:40:00.000Z",
     createdAt: "2026-12-19T04:30:00.000Z",
   },
@@ -27,6 +28,7 @@ const details: BookingDetails = {
     state: "REFUND_PENDING",
     amountPaise: 500000,
     deductionPaise: 10000,
+    extraCharges: [],
     extraChargesPaise: 0,
     refundedPaise: 0,
     updatedAt: "2026-12-22T05:30:00.000Z",
@@ -39,6 +41,14 @@ const gateway = (): BookingGateway => ({
   cancelBooking: vi.fn(async () => details),
   rateTrip: vi.fn(async () => details),
 });
+
+const notUsed = vi.fn();
+const createBookingService = (bookings: BookingGateway) =>
+  createService(
+    bookings,
+    { listPayments: vi.fn(async () => []), pay: notUsed, getPayment: notUsed },
+    { listCentres: vi.fn(async () => []), getCentre: notUsed, searchVehicles: notUsed, getVehicle: notUsed, getBusyTimes: notUsed },
+  );
 
 describe("booking service", () => {
   it("keeps booking and deposit states separate", async () => {

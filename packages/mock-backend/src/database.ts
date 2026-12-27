@@ -1,14 +1,20 @@
 import {
+  AuditEntrySchema,
+  BlockedTimeSchema,
   BookingSchema,
   CentreSchema,
   DepositSchema,
   DocumentRecordSchema,
+  DriverPositionSchema,
   DriverSchema,
   IdSchema,
+  NotificationPreferencesSchema,
+  OfferSchema,
   PartnerSchema,
   PaymentSchema,
   QuoteSchema,
   RatesSchema,
+  SupportRequestSchema,
   TripRatingSchema,
   UserSchema,
   UtcDateTimeSchema,
@@ -18,7 +24,7 @@ import { z } from "zod";
 import { seedDatabase } from "./seed";
 
 /** Raise this when the stored shape changes. Older data is then replaced with fresh sample data. */
-export const DATABASE_VERSION = 4;
+export const DATABASE_VERSION = 12;
 export const STORAGE_KEY = "car-rentals:mock-db";
 
 export const DemoSettingsSchema = z.object({
@@ -27,9 +33,13 @@ export const DemoSettingsSchema = z.object({
   slowNetwork: z.boolean(),
   paymentResult: z.enum(["SUCCESS", "FAILURE", "UNCLEAR"]),
   noDriverFound: z.boolean(),
+  /** AUTO: a driver says yes after a few seconds. WAIT: someone has to answer in the driver pages. */
+  driversAnswer: z.enum(["AUTO", "WAIT"]),
   carTakenDuringCheckout: z.boolean(),
   /** How the next hourly trips end, compared with the booking. */
   tripEnd: z.enum(["ON_TIME", "EARLY", "LATE"]),
+  /** How the next self-drive cars come back when the demo controls move them. Centre staff type the real result. */
+  carReturn: z.enum(["GOOD", "LATE", "LESS_FUEL", "DAMAGED", "BADLY_DAMAGED"]),
 });
 export type DemoSettings = z.infer<typeof DemoSettingsSchema>;
 
@@ -38,9 +48,24 @@ const PendingVerificationSchema = z.object({
   id: IdSchema,
   email: z.email(),
   expiresAt: UtcDateTimeSchema,
-  newUser: z.object({ name: z.string(), phone: z.string() }).optional(),
+  newUser: z.object({ name: z.string(), phone: z.string(), isPartner: z.boolean() }).optional(),
 });
 export type PendingVerification = z.infer<typeof PendingVerificationSchema>;
+
+/** How the demo plays one cab trip. Without it, the car drives, but only a person moves the trip to its next state. */
+const TripPlaybackSchema = z.object({
+  bookingId: IdSchema,
+  /** The trip goes through its states by itself. */
+  isAutomatic: z.boolean(),
+  isPaused: z.boolean(),
+  speed: z.union([z.literal(1), z.literal(5)]),
+  /** Trip time already passed in the current state at `since`. */
+  elapsedMs: z.number().nonnegative(),
+  since: UtcDateTimeSchema,
+  /** The signal is lost, and this is the last position that arrived. */
+  lastPosition: DriverPositionSchema.optional(),
+});
+export type TripPlayback = z.infer<typeof TripPlaybackSchema>;
 
 export const DatabaseSchema = z.object({
   version: z.literal(DATABASE_VERSION),
@@ -50,20 +75,37 @@ export const DatabaseSchema = z.object({
   sequence: z.int().nonnegative(),
   settings: DemoSettingsSchema,
   rates: RatesSchema,
+  /** Part of a price that partners don't get. 100 basis points = 1%. */
+  platformFeeBps: z.int().min(0).max(10_000),
+  /** Part of a partner's earnings that goes to the driver. */
+  driverShareBps: z.int().min(0).max(10_000),
   users: z.array(UserSchema),
   verifications: z.array(PendingVerificationSchema),
   partners: z.array(PartnerSchema),
   drivers: z.array(DriverSchema),
   centres: z.array(CentreSchema),
   vehicles: z.array(VehicleSchema),
+  blockedTimes: z.array(BlockedTimeSchema),
   documents: z.array(DocumentRecordSchema),
   quotes: z.array(QuoteSchema),
   bookings: z.array(BookingSchema),
   payments: z.array(PaymentSchema),
   deposits: z.array(DepositSchema),
   ratings: z.array(TripRatingSchema),
-  /** Cab searches that will finish at a set time. The driver who just cancelled isn't asked again. */
-  driverSearches: z.array(z.object({ bookingId: IdSchema, endsAt: UtcDateTimeSchema, exceptDriverId: IdSchema.optional() })),
+  offers: z.array(OfferSchema),
+  supportRequests: z.array(z.object({ ...SupportRequestSchema.shape, customerId: IdSchema })),
+  /** What admins did, oldest first. */
+  audit: z.array(AuditEntrySchema),
+  /** By customer. Missing = the first choice was never changed. */
+  preferences: z.record(IdSchema, NotificationPreferencesSchema),
+  readNotificationIds: z.array(IdSchema),
+  /** Cab searches that go on until a set time. With a `request`, this driver can say yes or no until then. */
+  driverSearches: z.array(
+    z.object({ bookingId: IdSchema, endsAt: UtcDateTimeSchema, request: z.object({ driverId: IdSchema, vehicleId: IdSchema }).optional() }),
+  ),
+  /** Drivers who said no, didn't answer or cancelled. They aren't asked again for the same trip. */
+  refusals: z.array(z.object({ bookingId: IdSchema, driverId: IdSchema })),
+  tripPlaybacks: z.array(TripPlaybackSchema).default([]),
   /** Payments the demo panel left unclear. */
   unclearPaymentIds: z.array(IdSchema),
   /** Actions already done, by idempotency key. */
@@ -143,7 +185,8 @@ export function createDatabaseStore(store: KeyValueStore, now: () => Date): Data
     read() {
       const saved = parse(store.getItem(STORAGE_KEY));
       if (saved) return saved;
-      const fresh = seedDatabase(now());
+      // A copy, because callers change what they get.
+      const fresh = structuredClone(seedDatabase(now()));
       store.setItem(STORAGE_KEY, JSON.stringify(fresh));
       return fresh;
     },

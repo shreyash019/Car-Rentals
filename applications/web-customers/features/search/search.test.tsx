@@ -1,12 +1,11 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import { address, renderAt } from "@car-rentals/web-kit/testing";
 import { CabOffers } from "@/features/cab-booking";
 import { HourlyOffers } from "@/features/hourly-booking";
 import { CarList } from "@/features/self-drive";
 import { services } from "@/lib/services";
-import { address } from "@/test/navigation";
-import { renderAt } from "@/test/render";
 import { CabSearchForm, HomeSearch, HourlySearchForm, SelfDriveSearchForm } from ".";
 
 // Far enough away that no sample booking is in the way.
@@ -16,14 +15,17 @@ const button = (name: string) => screen.getByRole("button", { name });
 async function choosePlace(label: RegExp, text: string) {
   const field = await screen.findByRole("combobox", { name: label });
   await userEvent.type(field, text);
-  await userEvent.click(await screen.findByRole("option", { name: new RegExp(text) }));
+  // The best match is first, e.g. "Khan Market" before "Khan Market Metro".
+  const [best] = await screen.findAllByRole("option", { name: new RegExp(text) });
+  if (!best) throw new Error(`No place ${text}`);
+  await userEvent.click(best);
 }
 
 describe("search forms", () => {
   it("cab: puts the two places in the link", async () => {
     renderAt("/", <CabSearchForm />);
-    await choosePlace(/^Pickup/, "Central Railway");
-    await choosePlace(/^Drop/, "Old Market");
+    await choosePlace(/^Pickup/, "New Delhi Railway");
+    await choosePlace(/^Drop/, "Khan Market");
     await userEvent.click(button("See cab prices"));
     await waitFor(() => expect(address()).toBe("/cab?pickup=station&drop=market"));
   });
@@ -54,11 +56,11 @@ describe("search forms", () => {
 
   it("home: keeps what was typed after changing tabs", async () => {
     renderAt("/", <HomeSearch />);
-    await choosePlace(/^Pickup/, "Central Railway");
+    await choosePlace(/^Pickup/, "New Delhi Railway");
     await userEvent.click(screen.getByRole("tab", { name: "Hourly" }));
     expect(button("See hourly prices")).toBeTruthy();
     await userEvent.click(screen.getByRole("tab", { name: "Cab" }));
-    expect(screen.getByRole<HTMLInputElement>("combobox", { name: /^Pickup/ }).value).toBe("Central Railway Station");
+    expect(screen.getByRole<HTMLInputElement>("combobox", { name: /^Pickup/ }).value).toBe("New Delhi Railway Station");
   });
 });
 

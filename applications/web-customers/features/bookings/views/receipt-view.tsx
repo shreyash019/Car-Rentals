@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import type { BookingDetailsView } from "@car-rentals/core";
 import { BRAND, Badge, Button, Card, EmptyState, PriceBreakdown, buttonVariants } from "@car-rentals/ui";
+import { DepositResultView } from "./deposit-result-view";
 
 type ReceiptViewProps = {
   booking: BookingDetailsView & { payment: NonNullable<BookingDetailsView["payment"]> };
@@ -11,7 +12,7 @@ type ReceiptViewProps = {
 };
 
 export function ReceiptView({ booking, facts, isDemo, onPrint }: ReceiptViewProps) {
-  const { modeLabel, price, priceNote, payment, extraPayment } = booking;
+  const { modeLabel, price, priceNote, payment, extraPayment, deposit } = booking;
   return (
     <Card as="article" className="max-w-2xl break-inside-avoid">
       <div className="flex flex-wrap items-start justify-between gap-4">
@@ -32,6 +33,7 @@ export function ReceiptView({ booking, facts, isDemo, onPrint }: ReceiptViewProp
       <h2 className="text-h3">{modeLabel}</h2>
       {facts}
       <PriceBreakdown lines={price.lines} total={price.total} note={priceNote} className="border-t border-border pt-4" />
+      {deposit?.result && <DepositResultView state={deposit.state} result={deposit.result} />}
       {isDemo && <p className="text-caption text-muted-foreground">Sample receipt from a demo. No real money was paid.</p>}
       <Button variant="outline" onClick={onPrint} className="self-start print:hidden">
         Print

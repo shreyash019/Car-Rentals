@@ -16,11 +16,13 @@ export const VehicleSchema = z.object({
   seats: z.int().positive(),
   transmission: z.enum(["MANUAL", "AUTOMATIC"]),
   fuel: z.enum(["PETROL", "DIESEL", "CNG", "ELECTRIC"]),
+  /** 0 = no ratings yet. */
   rating: z.number().min(0).max(5),
   /** Self-drive price for one day. */
   dailyRatePaise: PaiseSchema,
   imageUrls: z.array(z.string()),
   state: CheckStateSchema,
+  rejectionReason: z.string().optional(),
 });
 export type Vehicle = z.infer<typeof VehicleSchema>;
 
@@ -38,7 +40,10 @@ export const CentreSchema = z.object({
 });
 export type Centre = z.infer<typeof CentreSchema>;
 
-/** Only approved vehicles are returned. With `range`, only those free for the whole time. */
+/**
+ * Only approved vehicles of approved partners are returned. With `range`, only those free for the whole time, at a centre that is
+ * open at the start and at the end.
+ */
 export const VehicleSearchSchema = z.object({
   centreId: IdSchema.optional(),
   type: VehicleTypeSchema.optional(),

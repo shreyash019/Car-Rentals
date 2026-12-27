@@ -17,6 +17,6 @@ export class BackendError extends Error {
   }
 }
 
-export function fail(code: ErrorCode, message: string): never {
-  throw new BackendError(code, message);
+export function fail(code: ErrorCode, message: string, fieldErrors?: Record<string, string>): never {
+  throw new BackendError(code, message, fieldErrors);
 }

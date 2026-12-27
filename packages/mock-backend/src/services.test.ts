@@ -1,5 +1,5 @@
 import { createServices, localToUtc, utcToLocal } from "@car-rentals/core";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { START, setUp } from "./test-helpers";
 
 // Services from core, running on the mock backend. START is 10 January 2027, 11:30 am in the city.
@@ -27,7 +27,21 @@ describe("search service", () => {
     const result = await services().search.findCabOffers({ pickup: "station", drop: "market" });
     expect(result?.offers.map((o) => o.title)).toEqual(["Hatchback", "Sedan", "SUV", "Premium"]);
     expect(result?.offers[0]).toMatchObject({ detail: "4 min away", price: { total: expect.any(Number) } });
-    expect(result?.map.markers.map((m) => m.label)).toEqual(["Central Railway Station", "Old Market Square"]);
+    expect(result?.map.markers.map((m) => m.label)).toEqual(["New Delhi Railway Station", "Khan Market"]);
+  });
+
+  it("shows the roads of a saved trip, and still finds prices when the route fails", async () => {
+    const trip = { pickup: "station", drop: "noida-market" };
+    const t = setUp();
+    const { search, cab } = createServices(t.gateways, () => START);
+    const saved = await search.findCabOffers(trip);
+    expect(saved?.map.isApproximate).toBe(false);
+    expect((await cab.getQuote(saved?.offers[0]?.quoteId ?? "")).map).toEqual(saved?.map);
+
+    vi.spyOn(t.gateways.cab, "getRoute").mockRejectedValue(new Error("offline"));
+    const withoutRoute = await search.findCabOffers(trip);
+    expect(withoutRoute?.offers).toHaveLength(4);
+    expect(withoutRoute?.map).toMatchObject({ isApproximate: true, route: { length: 2 } });
   });
 
   it("finds hourly prices", async () => {
@@ -44,7 +58,7 @@ describe("search service", () => {
     expect(all?.cars).toHaveLength(18);
     expect(free?.cars.length).toBeLessThan(18);
     const centre = await search.findCars({ centre: "centre-2", start: "2027-02-10T12:30", end: "2027-02-11T12:30" });
-    expect(new Set(centre?.cars.map((c) => c.centre))).toEqual(new Set(["Central Centre"]));
+    expect(new Set(centre?.cars.map((c) => c.centre))).toEqual(new Set(["Connaught Place Centre"]));
     expect(all?.cars[0]?.details).toBe("Hatchback · 5 seats · Manual · Petrol");
   });
 

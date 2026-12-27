@@ -4,7 +4,7 @@ import { IdSchema } from "./common";
 const EmailSchema = z.email().max(254);
 
 /** Country code and number without spaces, e.g. "+915550001234". */
-const PhoneSchema = z.string().regex(/^\+\d{8,15}$/);
+export const PhoneSchema = z.string().regex(/^\+\d{8,15}$/);
 
 export const PasswordSchema = z
   .string()
@@ -24,8 +24,14 @@ export const RegisterSchema = z.object({
   email: EmailSchema,
   phone: PhoneSchema,
   password: PasswordSchema,
+  /** Missing = a customer. */
+  accountType: z.enum(["CUSTOMER", "PARTNER"]).optional(),
 });
 export type Register = z.infer<typeof RegisterSchema>;
+
+/** The email can't be changed here: that needs a code sent to the new address. */
+export const UpdateProfileSchema = RegisterSchema.pick({ name: true, phone: true });
+export type UpdateProfile = z.infer<typeof UpdateProfileSchema>;
 
 /** A code was sent. Its ID holds no personal data, so it may be part of a link. */
 export const VerificationSchema = z.object({ verificationId: IdSchema });

@@ -1,4 +1,4 @@
-import type { BookingState, DepositState, PaymentState, RentalMode, VehicleType } from "@car-rentals/contracts";
+import type { BookingState, CheckState, DepositState, PaymentState, RentalMode, VehicleType } from "@car-rentals/contracts";
 
 /** Matches the Badge tones in the UI package. */
 export type StateTone = "neutral" | "info" | "success" | "warning" | "danger";
@@ -40,6 +40,17 @@ export const DEPOSIT_STATE_VIEWS: Record<DepositState, StateView> = {
   REFUNDED: { label: "Refunded", tone: "success" },
   FORFEITED: { label: "Used for charges", tone: "warning" },
 };
+
+export const CHECK_STATE_VIEWS: Record<CheckState, StateView> = {
+  DRAFT: { label: "Not sent yet", tone: "neutral" },
+  SUBMITTED: { label: "Sent", tone: "info" },
+  IN_REVIEW: { label: "Being checked", tone: "info" },
+  APPROVED: { label: "Approved", tone: "success" },
+  REJECTED: { label: "Not approved", tone: "danger" },
+};
+
+/** Shown instead of the check state while an admin blocks someone. */
+export const BLOCKED_VIEW: StateView = { label: "Blocked", tone: "danger" };
 
 export const MODE_LABELS: Record<RentalMode, string> = {
   CAB: "Cab",

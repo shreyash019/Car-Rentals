@@ -2,7 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { skipToken, useQuery } from "@tanstack/react-query";
-import { toLoadable, type Loadable } from "@/lib/loadable";
+import { toLoadable, type Loadable } from "@car-rentals/web-kit";
 import { readForm, type SearchMode } from "./search-modes";
 
 /**

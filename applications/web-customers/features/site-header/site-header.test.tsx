@@ -1,9 +1,8 @@
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+import { address, renderAt } from "@car-rentals/web-kit/testing";
 import { services } from "@/lib/services";
-import { address } from "@/test/navigation";
-import { renderAt } from "@/test/render";
 import { SiteHeader } from ".";
 
 describe("site header", () => {
@@ -21,6 +20,9 @@ describe("site header", () => {
     await userEvent.click(await screen.findByRole("button", { name: /Priya/ }));
     // The sample customer has a trip that is still going on.
     expect((await screen.findByRole("menuitem", { name: "Current trip" })).getAttribute("href")).toBe("/bookings/booking-3/track");
+    expect(screen.getByRole("menuitem", { name: "Driving licence" }).getAttribute("href")).toBe("/account/documents");
+    expect(screen.getByRole("menuitem", { name: "Your bookings" }).getAttribute("href")).toBe("/bookings");
+    expect(screen.getByRole("menuitem", { name: /^Notifications \(\d+ new\)$/ }).getAttribute("href")).toBe("/account/notifications");
     await userEvent.click(await screen.findByRole("menuitem", { name: "Log out" }));
     expect(await screen.findByRole("link", { name: "Log in" })).toBeTruthy();
     await waitFor(() => expect(address()).toBe("/"));

@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { IdSchema, PaiseSchema, PlaceSchema, PointSchema, TimeRangeSchema, UtcDateTimeSchema } from "./common";
-import { VehicleSchema, VehicleTypeSchema } from "./fleet";
+import { CentreSchema, VehicleSchema, VehicleTypeSchema } from "./fleet";
 import { DriverSchema } from "./people";
-import { PriceSchema } from "./pricing";
+import { PriceSchema, ReturnFeesSchema } from "./pricing";
 import {
   CabBookingStateSchema,
   DepositStateSchema,
@@ -25,6 +25,8 @@ function bookingShape<S extends z.ZodType>(state: S) {
     /** Latest payment attempt. */
     paymentId: IdSchema.optional(),
     createdAt: UtcDateTimeSchema,
+    /** Written by the admin or the centre staff who cancelled the booking. The customer sees it. */
+    cancelNote: z.string().optional(),
   };
 }
 
@@ -77,10 +79,25 @@ export const HourlyBookingSchema = z.object({
   finalBill: FinalBillSchema.optional(),
   /** Latest attempt to pay the difference after the trip. */
   extraPaymentId: IdSchema.optional(),
-  /** REQUESTED: the customer or an admin cancelled. NO_DRIVER: nobody was free before the start. */
+  /** REQUESTED: the customer or an admin cancelled, see `cancelNote`. NO_DRIVER: nobody was free before the start, or the driver cancelled and nobody else was free. */
   cancelReason: z.enum(["REQUESTED", "NO_DRIVER"]).optional(),
 });
 export type HourlyBooking = z.infer<typeof HourlyBookingSchema>;
+
+/** Eighths of a full tank, or of a full battery. */
+export const FuelEighthsSchema = z.int().min(0).max(8);
+
+/** How a self-drive car looked when it changed hands. Written down by centre staff. */
+export const CarRecordSchema = z.object({
+  at: UtcDateTimeSchema,
+  /** What the car shows. */
+  km: z.int().nonnegative(),
+  fuelEighths: FuelEighthsSchema,
+  /** Names of the files. */
+  photos: z.array(z.string()),
+  note: z.string().optional(),
+});
+export type CarRecord = z.infer<typeof CarRecordSchema>;
 
 export const SelfDriveBookingSchema = z.object({
   ...bookingShape(SelfDriveBookingStateSchema),
@@ -89,6 +106,12 @@ export const SelfDriveBookingSchema = z.object({
   vehicleId: IdSchema,
   depositId: IdSchema,
   holdExpiresAt: UtcDateTimeSchema,
+  /** As agreed when booking. Later changes of the rates don't count. */
+  returnFees: ReturnFeesSchema,
+  /** When the customer got the car. */
+  handover: CarRecordSchema.optional(),
+  /** When the car came back. */
+  returned: CarRecordSchema.optional(),
 });
 export type SelfDriveBooking = z.infer<typeof SelfDriveBookingSchema>;
 
@@ -110,18 +133,43 @@ export const PaymentSchema = z.object({
 });
 export type Payment = z.infer<typeof PaymentSchema>;
 
-export const DepositSchema = z.object({
-  id: IdSchema,
-  bookingId: IdSchema,
-  state: DepositStateSchema,
+export const ExtraChargeReasonSchema = z.enum(["LATE_RETURN", "DAMAGE", "MISSING_FUEL"]);
+export type ExtraChargeReason = z.infer<typeof ExtraChargeReasonSchema>;
+
+export const ExtraChargeSchema = z.object({
+  reason: ExtraChargeReasonSchema,
   amountPaise: PaiseSchema,
-  /** Agreed deduction, known before payment. */
-  deductionPaise: PaiseSchema,
-  /** Late return, damage or missing fuel. */
-  extraChargesPaise: PaiseSchema,
-  refundedPaise: PaiseSchema,
-  updatedAt: UtcDateTimeSchema,
+  /** Late days or missing eighths. The amount can be lower than quantity times price, because it never goes above the deposit. */
+  quantity: z.int().positive().optional(),
+  unitPricePaise: PaiseSchema.optional(),
+  /** What is damaged. The customer sees it. */
+  note: z.string().optional(),
 });
+export type ExtraCharge = z.infer<typeof ExtraChargeSchema>;
+
+export const DepositSchema = z
+  .object({
+    id: IdSchema,
+    bookingId: IdSchema,
+    state: DepositStateSchema,
+    amountPaise: PaiseSchema,
+    /** Agreed deduction, known before payment. */
+    deductionPaise: PaiseSchema,
+    /** Found at the inspection. */
+    extraCharges: z.array(ExtraChargeSchema),
+    /** Sum of the extra charges. */
+    extraChargesPaise: PaiseSchema,
+    refundedPaise: PaiseSchema,
+    updatedAt: UtcDateTimeSchema,
+  })
+  .refine((d) => d.extraCharges.reduce((sum, c) => sum + c.amountPaise, 0) === d.extraChargesPaise, {
+    message: "The sum must match the extra charges",
+    path: ["extraChargesPaise"],
+  })
+  .refine((d) => d.deductionPaise + d.extraChargesPaise <= d.amountPaise, {
+    message: "Nobody pays more than the deposit",
+    path: ["extraChargesPaise"],
+  });
 export type Deposit = z.infer<typeof DepositSchema>;
 
 /** Books a quote that hasn't expired. The price and trip details come from the quote. */
@@ -163,11 +211,31 @@ export const TripLocationSchema = z.object({
   position: PointSchema,
   /** The way the car is taking, start to end. */
   route: z.array(PointSchema).min(2),
+  /** The route is a straight line, because the roads aren't known. */
+  isApproximate: z.boolean(),
   /** Minutes until the car reaches the end of its route. 0 when it is waiting, or drives without a fixed end. */
   etaMinutes: z.int().nonnegative(),
   updatedAt: UtcDateTimeSchema,
 });
 export type TripLocation = z.infer<typeof TripLocationSchema>;
+
+/** One report of the car during a trip. New ones arrive every few seconds. */
+export const DriverPositionSchema = z.object({
+  bookingId: IdSchema,
+  latitude: z.number().min(-90).max(90),
+  longitude: z.number().min(-180).max(180),
+  /** Direction of travel in degrees: 0 is north, 90 is east. */
+  heading: z.number().min(0).lt(360),
+  /** When the car was there, not when the report was sent. */
+  recordedAt: UtcDateTimeSchema,
+  /** Goes up with every report of a booking, also after a new connection. An old or repeated report can be ignored. */
+  sequence: z.int().nonnegative(),
+  /** Road left to the pickup place, or to the drop during the trip. */
+  remainingMetres: z.int().nonnegative(),
+  /** Same meaning as in `TripLocation`. */
+  etaMinutes: z.int().nonnegative(),
+});
+export type DriverPosition = z.infer<typeof DriverPositionSchema>;
 
 /** One booking with everything a details page needs. */
 export const BookingDetailsSchema = z.object({
@@ -179,5 +247,7 @@ export const BookingDetailsSchema = z.object({
   /** For the difference after an hourly trip. */
   extraPayment: PaymentSchema.optional(),
   deposit: DepositSchema.optional(),
+  /** Where a self-drive car is collected and returned. */
+  centre: CentreSchema.optional(),
 });
 export type BookingDetails = z.infer<typeof BookingDetailsSchema>;

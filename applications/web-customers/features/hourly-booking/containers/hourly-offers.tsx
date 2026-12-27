@@ -1,6 +1,6 @@
 "use client";
 
-import { LoadError } from "@/components";
+import { LoadError } from "@car-rentals/web-kit/views";
 import { OfferList, OfferListSkeleton, SearchStatus } from "@/features/search";
 import { useHourlyOffers } from "../hooks/use-hourly-offers";
 import { HourlyOffersView, NoCarFreeView } from "../views/hourly-offers-view";

@@ -1,13 +1,13 @@
-import type { BookingDetails, Payment } from "@car-rentals/contracts";
+import type { BookingDetails, Payment, PaymentRecord } from "@car-rentals/contracts";
 import type { BookingGateway, PaymentGateway } from "../gateways";
 import { toCharge, toCheckoutStatus, type CheckoutStatus, type PaymentStage } from "../mappers/checkout";
-import { formatTime } from "../mappers/date";
+import { formatDateTime, formatRange, formatTime } from "../mappers/date";
 import { toFacts, type Fact } from "../mappers/facts";
 import { toCurrentPrice, toPriceNote } from "../mappers/final-bill";
 import { formatPaise, paiseToRupees } from "../mappers/money";
 import { toPriceView, type PriceView } from "../mappers/price";
 import { toSearchAgain, type SearchAgain } from "../mappers/search-again";
-import { MODE_LABELS } from "../mappers/state";
+import { DEPOSIT_STATE_VIEWS, MODE_LABELS, PAYMENT_STATE_VIEWS, type StateView } from "../mappers/state";
 
 export type CheckoutView = {
   bookingId: string;
@@ -56,11 +56,45 @@ function toCheckoutView(details: BookingDetails): CheckoutView {
   };
 }
 
+export type PaymentRecordView = {
+  id: string;
+  bookingId: string;
+  modeLabel: string;
+  when: string;
+  /** When it was paid. */
+  time: string;
+  /** Rupees. */
+  amount: number;
+  state: StateView;
+  /** e.g. "₹4,900 went back to you." */
+  refundNote?: string;
+  deposit?: { amount: number; state: StateView };
+};
+
+function toPaymentRecordView({ payment, mode, range, deposit }: PaymentRecord): PaymentRecordView {
+  return {
+    id: payment.id,
+    bookingId: payment.bookingId,
+    modeLabel: MODE_LABELS[mode],
+    when: formatRange(range),
+    time: formatDateTime(payment.createdAt),
+    amount: paiseToRupees(payment.amountPaise),
+    state: PAYMENT_STATE_VIEWS[payment.state],
+    refundNote: payment.refundedPaise > 0 ? `${formatPaise(payment.refundedPaise)} went back to you.` : undefined,
+    // A deposit is taken only when the payment worked.
+    deposit: deposit && deposit.state !== "NOT_PAID" ? { amount: paiseToRupees(deposit.amountPaise), state: DEPOSIT_STATE_VIEWS[deposit.state] } : undefined,
+  };
+}
+
 /** No attempt yet, or the last one failed. */
 const canStart = (payment: Payment | undefined) => payment === undefined || payment.state === "FAILED";
 
 export function createPaymentService(bookings: BookingGateway, payments: PaymentGateway) {
   return {
+    /** Newest first. */
+    async list(): Promise<PaymentRecordView[]> {
+      return (await payments.listPayments()).map(toPaymentRecordView);
+    },
     async getCheckout(bookingId: string): Promise<CheckoutView> {
       return toCheckoutView(await bookings.getBooking(bookingId));
     },

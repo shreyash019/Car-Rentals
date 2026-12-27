@@ -474,8 +474,18 @@ Import them from `@car-rentals/ui`. Each prop is described in the component's fi
 | Data | `Price` `PriceBreakdown` `Avatar` `Rating` `Tabs` `Accordion` `Stepper` `Timeline` `StatCard` `ImageGallery` `MapView` `AvailabilityCalendar` |
 | Feedback | `Alert` `toast` `Toaster` `Spinner` `Skeleton` `TableSkeleton` `EmptyState` `Tooltip` |
 | Overlays | `Dialog` `ConfirmDialog` `Drawer` `Popover` `DropdownMenu`. Open them with a `TriggerButton`. If a focused button inside is disabled, the dialog takes the focus, so Esc keeps working. |
-| Page frame | `AppHeader` `AppFooter` `ConsoleLayout` `SideNav` `Breadcrumbs` `Pagination` `UIProvider` |
+| Page frame | `AppHeader` `AppFooter` `ConsoleLayout` `SideNav` `BottomNav` `Breadcrumbs` `Pagination` `UIProvider` |
 | Other | icons such as `CalendarIcon`, `StarField`, `formatPrice`, and date helpers such as `today` and `parseDate` |
+
+### BottomNav
+
+A bar with the main pages at the bottom of a phone, for pages that people use with one hand. Use up to 5 items with short labels. `ConsoleLayout` shows it when `smallScreenNav="bottom"`, instead of the menu button.
+
+```tsx
+<BottomNav items={[{ href: "/driver", label: "Home" }, { href: "/driver/trips", label: "Trips" }]} currentHref={pathname} />
+```
+
+It needs `<UIProvider navigate>`. Move toasts to the top in such an app: `<UIProvider toaster={{ position: "top-right" }}>`.
 
 ### DateTimePicker
 
@@ -487,6 +497,15 @@ One date plus a time from a list. The value has no time zone, and is `null` unti
 
 > **Date pickers and `<Suspense>`:** `DateTimePicker`, `DateRangePicker` and `AvailabilityCalendar` read
 > today's date. Render them inside `<Suspense>` with a skeleton, or the production build of the page fails.
+
+### Combobox
+
+A select that people can type in. It also finds words in the `description`, in any order: "29 gurugram" finds "Sector 29". The best
+matches come first. It draws at most 50 rows, so thousands of items stay fast.
+
+```tsx
+<Combobox label="Pickup" items={places} selectedKey={value} onSelectionChange={setValue} menuTrigger="focus" />
+```
 
 ### OtpInput
 
@@ -549,11 +568,26 @@ Always-open calendar. Taken days are crossed out. Both ends of a range are inclu
 
 ### MapView
 
-A simple drawing for the demo, not a real map. Marker `kind`: `place`, `pickup`, `drop` or `car`.
-A `car` slides to its new place when its position changes.
+Places on a map, with their names as text below it. Marker `kind`: `place`, `pickup` or `drop`.
+
+- **Without `styleUrl`:** a simple drawing with the markers, the `route` and the `car`.
+- **With `styleUrl`:** a real street map (MapLibre), loaded only in the browser. It shows the markers, the `route` and the `car`.
+  If it can't load within 15 seconds, or the browser has no WebGL2, the drawing appears with a message.
+
+`MapView` doesn't work out routes. Pass the points of the road. If you only have the two ends, set `isRouteApproximate`:
+the line is dashed and a note says that it doesn't follow the roads.
+
+Keep the `markers` and `route` lists stable between renders: a new list moves the real map back to them.
+
+**A moving car:** pass `car` and change only its place. It slides to each new place, on a street map along the `route`, and the driven part
+of the line fades. It jumps when the visitor prefers less motion. When someone moves the map, a "Centre on car" button appears; the map then
+follows the car. Set `isStale` when the place is old. Say in text what the car does: the map is hidden from screen readers.
+The map is 16:9. For several places, use a taller shape on phones: `classNames={{ map: "aspect-square sm:aspect-video" }}`.
 
 ```tsx
 <MapView label="Trip to the airport" markers={[{ id: "a", label: "Station", kind: "pickup", lat: 12.98, lng: 77.57 }]} route={points} />
+<MapView label="Your trip" markers={places} route={road} car={{ label: "Your car", lat: 28.63, lng: 77.21, heading: 90 }} styleUrl={style} />
+<MapView label="Our centres" markers={centres} styleUrl="https://tiles.openfreemap.org/styles/liberty" />
 ```
 
 ### ConsoleLayout and SideNav

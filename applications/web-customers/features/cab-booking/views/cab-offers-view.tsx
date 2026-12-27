@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
 import type { CabOffersView as CabOffers } from "@car-rentals/core";
-import { MapView } from "@car-rentals/ui";
+import { TripMap } from "./trip-map";
 
-type CabOffersViewProps = Omit<CabOffers, "offers"> & { children: ReactNode };
+type CabOffersViewProps = Omit<CabOffers, "offers"> & { mapStyleUrl?: string; children: ReactNode };
 
-export function CabOffersView({ distance, map, children }: CabOffersViewProps) {
+export function CabOffersView({ distance, map, mapStyleUrl, children }: CabOffersViewProps) {
   return (
     <section aria-labelledby="cab-offers" className="grid gap-gutter lg:grid-cols-[3fr_2fr]">
       <div className="flex min-w-0 flex-col gap-4">
@@ -14,7 +14,7 @@ export function CabOffersView({ distance, map, children }: CabOffersViewProps) {
         </p>
         {children}
       </div>
-      <MapView label="Your trip from pickup to drop" markers={map.markers} route={map.route} className="lg:sticky lg:top-24 lg:self-start" />
+      <TripMap map={map} styleUrl={mapStyleUrl} className="lg:sticky lg:top-24 lg:self-start" />
     </section>
   );
 }

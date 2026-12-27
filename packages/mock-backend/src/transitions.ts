@@ -5,6 +5,7 @@ import {
   type CheckState,
   type Deposit,
   type DepositState,
+  type DocumentRecord,
   type HourlyBookingState,
   type Payment,
   type PaymentState,
@@ -106,4 +107,14 @@ export function movePayment(payment: Payment, to: PaymentState, at: string): Pay
 export function moveDeposit(deposit: Deposit, to: DepositState, at: string): Deposit {
   assertAllowed(deposit.state, to, DEPOSIT_TRANSITIONS[deposit.state]);
   return { ...deposit, state: to, updatedAt: at };
+}
+
+/** For a partner, a driver or a car. */
+export function moveCheck<T extends { state: CheckState }>(item: T, to: CheckState): T {
+  assertAllowed(item.state, to, CHECK_TRANSITIONS[item.state]);
+  return { ...item, state: to };
+}
+
+export function moveDocument(document: DocumentRecord, to: CheckState, at: string): DocumentRecord {
+  return { ...moveCheck(document, to), updatedAt: at };
 }

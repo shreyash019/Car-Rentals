@@ -1,37 +1,50 @@
-import type { CarsView } from "@car-rentals/core";
-import { Card, EmptyState, Price, Rating, Skeleton } from "@car-rentals/ui";
+import Link from "next/link";
+import { Card, EmptyState, Pagination, Select, Skeleton, buttonVariants } from "@car-rentals/ui";
+import type { CarsState } from "../hooks/use-cars";
+import { CarCards } from "./car-cards";
 
-export function CarListView({ when, cars }: CarsView) {
-  if (cars.length === 0) {
+const FILTERS = "grid grid-cols-2 items-start gap-4 md:grid-cols-3 lg:grid-cols-5";
+
+export function CarListView({ listRef, when, hasCars, cars, total, page, pageCount, pageSize, filters, noFiltersHref, getPageHref }: Omit<CarsState, "status">) {
+  if (!hasCars) {
     return (
       <EmptyState
         role="status"
         title="No free cars for these times"
-        description="Try other times, or choose “Any centre” to see cars from every centre."
+        description="A centre may be closed when you want to collect or return the car. Try other times, or choose “Any centre”."
       />
     );
   }
   return (
-    <section aria-labelledby="cars" className="flex flex-col gap-4">
+    <section ref={listRef} aria-labelledby="cars" className="flex scroll-mt-24 flex-col gap-4">
       <h2 id="cars">{when ? "Free cars" : "All cars"}</h2>
-      <p role="status" className="text-muted-foreground">
-        {when ? `${cars.length} free: ${when}` : "Choose a pick-up and return time to see which cars are free."}
-      </p>
-      <ul className="auto-grid">
-        {cars.map(({ id, name, details, centre, rating, dailyRate }) => (
-          <Card key={id} as="li">
-            <div className="flex flex-col gap-1">
-              <h3>{name}</h3>
-              <p className="text-small text-muted-foreground">{details}</p>
-              <p className="text-small text-muted-foreground">{centre}</p>
-            </div>
-            <div className="mt-auto flex flex-wrap items-center justify-between gap-2">
-              <Price amount={dailyRate} period="/day" />
-              <Rating value={rating} size="sm" />
-            </div>
-          </Card>
+      {total > 0 && (
+        <p role="status" className="text-muted-foreground">
+          {when ? `${total} free: ${when}` : `${total} cars. Choose a pick-up and return time to see which are free.`}
+        </p>
+      )}
+      <div role="group" aria-label="Filters" className={FILTERS}>
+        {filters.map(({ label, options, value, onChange }) => (
+          <Select key={label} label={label} options={options} value={value} onChange={(event) => onChange(event.target.value)} className="last:col-span-2 md:last:col-span-1" />
         ))}
-      </ul>
+      </div>
+      {total > 0 ? (
+        <CarCards cars={cars} />
+      ) : (
+        <EmptyState
+          role="status"
+          title="No car matches your filters"
+          description="Remove a filter to see more cars."
+          action={
+            <Link href={noFiltersHref} className={buttonVariants()}>
+              Remove all filters
+            </Link>
+          }
+        />
+      )}
+      {pageCount > 1 && (
+        <Pagination page={page} pageCount={pageCount} getHref={getPageHref} linkComponent={Link} total={total} pageSize={pageSize} />
+      )}
     </section>
   );
 }
@@ -41,6 +54,11 @@ export function CarListSkeleton() {
     <div className="flex flex-col gap-4">
       <Skeleton className="h-9 w-40" />
       <Skeleton className="h-5 w-64" />
+      <div className={FILTERS}>
+        {["a", "b", "c", "d", "e"].map((id) => (
+          <Skeleton key={id} className="h-16" />
+        ))}
+      </div>
       <div className="auto-grid">
         {["a", "b", "c", "d", "e", "f", "g", "h"].map((id) => (
           <Card key={id}>

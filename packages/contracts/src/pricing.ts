@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { IdSchema, PaiseSchema, PlaceSchema, TimeRangeSchema, UtcDateTimeSchema } from "./common";
+import { IdSchema, PaiseSchema, PlaceSchema, PointSchema, TimeRangeSchema, UtcDateTimeSchema } from "./common";
 import { VehicleTypeSchema } from "./fleet";
 
 export const PriceLineCodeSchema = z.enum([
@@ -33,11 +33,21 @@ export type Price = z.infer<typeof PriceSchema>;
 /** 100 basis points = 1%. */
 const BasisPointsSchema = z.int().min(0).max(10_000);
 
+/** Taken from the deposit when a self-drive car comes back late or with less fuel. */
+export const ReturnFeesSchema = z.object({
+  /** For each day that has started after the agreed time. */
+  latePerDayPaise: PaiseSchema,
+  /** For each missing eighth of a tank, or of the battery. */
+  fuelPerEighthPaise: PaiseSchema,
+});
+export type ReturnFees = z.infer<typeof ReturnFeesSchema>;
+
 export const RatesSchema = z.object({
   cab: z.record(VehicleTypeSchema, z.object({ basePaise: PaiseSchema, perKmPaise: PaiseSchema })),
   hourly: z.record(VehicleTypeSchema, z.object({ perKmPaise: PaiseSchema, perHourPaise: PaiseSchema })),
   selfDriveDepositPaise: PaiseSchema,
   depositDeductionBps: BasisPointsSchema,
+  returnFees: ReturnFeesSchema,
   taxBps: BasisPointsSchema,
 });
 export type Rates = z.infer<typeof RatesSchema>;
@@ -46,6 +56,14 @@ export type Rates = z.infer<typeof RatesSchema>;
 
 export const CabQuoteRequestSchema = z.object({ pickup: PlaceSchema, drop: PlaceSchema });
 export type CabQuoteRequest = z.infer<typeof CabQuoteRequestSchema>;
+
+/** The way from the pickup to the drop, for the map. */
+export const TripRouteSchema = z.object({
+  points: z.array(PointSchema).min(2),
+  /** A straight line, because the roads aren't known. */
+  isApproximate: z.boolean(),
+});
+export type TripRoute = z.infer<typeof TripRouteSchema>;
 
 const MINUTE_MS = 60_000;
 
@@ -96,6 +114,7 @@ export const SelfDriveQuoteSchema = z.object({
   depositPaise: PaiseSchema,
   /** Kept from the deposit when the car comes back. */
   depositDeductionPaise: PaiseSchema,
+  returnFees: ReturnFeesSchema,
 });
 export type SelfDriveQuote = z.infer<typeof SelfDriveQuoteSchema>;
 

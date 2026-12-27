@@ -1,12 +1,74 @@
-import { screen, within } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { renderAt } from "@car-rentals/web-kit/testing";
 import { services } from "@/lib/services";
-import { renderAt } from "@/test/render";
 import { TripTracker } from ".";
 
 const SAMPLE = { email: "priya@example.com", password: "Demo@1234" };
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
+
+describe("positions of the car", () => {
+  const position = (sequence: number, remaining: string, ageMs = 0) => ({
+    lat: 28.63, lng: 77.21, label: "Your car", heading: 90, sequence, eta: "Arrives in about 4 min", remaining,
+    recordedAt: new Date(Date.now() - ageMs).toISOString(),
+  });
+  type Follow = typeof services.trips.follow;
+  const stop = vi.fn();
+  const follow = vi.fn<Follow>(() => stop);
+  const send = (...args: Parameters<typeof position>) => act(() => follow.mock.lastCall?.[1](position(...args)));
+
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    vi.spyOn(services.trips, "follow").mockImplementation(follow);
+    await services.session.login(SAMPLE);
+  });
+  afterEach(() => void vi.restoreAllMocks());
+
+  async function open() {
+    const view = renderAt("/bookings/booking-3/track", <TripTracker bookingId="booking-3" />);
+    await screen.findByRole("heading", { name: "Your driver is on the way" });
+    await vi.waitFor(() => expect(follow).toHaveBeenCalled());
+    return view;
+  }
+
+  it("ignores an old or repeated one", async () => {
+    await open();
+    send(10, "2.0 km to go");
+    send(9, "2.4 km to go");
+    send(10, "9.9 km to go");
+    expect(screen.getByText("2.0 km to go")).toBeTruthy();
+    send(11, "1.8 km to go");
+    expect(screen.getByText("1.8 km to go")).toBeTruthy();
+  });
+
+  it("says when the car was last seen, and goes on when it is back", async () => {
+    await open();
+    send(10, "2.0 km to go", 25_000);
+    expect(screen.getByText("Last seen 25 seconds ago")).toBeTruthy();
+    expect(screen.getByText(/We can't see the car right now/)).toBeTruthy();
+    // Old numbers would be wrong.
+    expect(screen.queryByText("2.0 km to go")).toBeNull();
+
+    send(40, "900 m to go");
+    expect(screen.getByText("900 m to go")).toBeTruthy();
+    expect(screen.queryByText(/Last seen/)).toBeNull();
+  });
+
+  it("keeps the trip on the screen when there is no connection to the car", async () => {
+    await open();
+    act(() => follow.mock.lastCall?.[2]({ code: "NETWORK_ERROR", message: "", fieldErrors: {}, canRetry: true }));
+    expect(screen.getByText(/We can't see the car right now/)).toBeTruthy();
+    expect(screen.getByText("4821")).toBeTruthy();
+  });
+
+  it("stops asking when the page closes", async () => {
+    const { unmount } = await open();
+    expect(stop).not.toHaveBeenCalled();
+    unmount();
+    expect(stop).toHaveBeenCalledTimes(1);
+  });
+});
 
 describe("follow a cab", () => {
   beforeEach(async () => {
@@ -56,7 +118,7 @@ describe("follow an hourly booking", () => {
     expect(await screen.findByRole("heading", { name: "Your driver is ready" })).toBeTruthy();
     expect(screen.getByText("7350")).toBeTruthy();
     expect(screen.getByRole("region", { name: "Driver and car" })).toBeTruthy();
-    expect(screen.getByRole("figure", { name: "Pickup at City Airport" })).toBeTruthy();
+    expect(screen.getByRole("figure", { name: "Pickup at Delhi Airport, Terminal 3" })).toBeTruthy();
     expect(screen.queryByText("Your car")).toBeNull();
   });
 

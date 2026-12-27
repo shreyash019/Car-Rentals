@@ -14,6 +14,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Files that the browser tests write:
+    "test-results/**",
   ]),
 ]);
 

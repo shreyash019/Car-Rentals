@@ -12,6 +12,7 @@ import {
   SelfDriveBookingSchema,
   SelfDriveQuoteRequestSchema,
   SelfDriveQuoteSchema,
+  TripRouteSchema,
   VehicleTypeSchema,
   type CabQuote,
   type HourlyBooking,
@@ -22,15 +23,17 @@ import {
 } from "@car-rentals/contracts";
 import type { CabGateway, HourlyGateway, SelfDriveGateway } from "@car-rentals/core";
 import { z } from "zod";
-import { isVehicleFree } from "../availability";
+import { isListed, isVehicleFree } from "../availability";
 import { once, requireUser, type Backend, type RequestContext } from "../backend";
+import { toCabBooking } from "../cab";
 import type { Database } from "../database";
 import { fail } from "../errors";
 import { planExtension } from "../hourly";
 import { findBooking, nextId, saveBooking, startDriverSearch } from "../lifecycle";
-import { priceCab, priceHourly, priceSelfDrive, roadDistanceKm } from "../pricing";
-import { ETA_MINUTES, tripMinutes } from "../tracking";
-import { moveBooking } from "../transitions";
+import { isOpenFor } from "../self-drive";
+import { priceCab, priceHourly, priceSelfDrive } from "../pricing";
+import { findRoute, loadRoads, roadDistanceKm } from "../routes";
+import { ETA_MINUTES } from "../tracking";
 import { findVisible } from "./visible";
 
 const MINUTE_MS = 60_000;
@@ -43,7 +46,8 @@ const quoteBase = ({ db, now }: RequestContext) => ({ id: nextId(db, "quote"), e
 
 function requireCustomer(ctx: RequestContext) {
   const user = requireUser(ctx);
-  if (user.role !== "CUSTOMER") fail("FORBIDDEN", "Only customers can book");
+  if (user.role !== "CUSTOMER") return fail("FORBIDDEN", "Only customers can book");
+  if (user.blockedReason) fail("ACCOUNT_BLOCKED", "This customer is blocked");
   return user;
 }
 
@@ -58,15 +62,17 @@ function findQuote<M extends Quote["mode"]>({ db, now }: RequestContext, quoteId
   return quote;
 }
 
+/** For a trip with a driver. Partners use only their own drivers, so a car without one is no help. */
 const freeVehicle = (db: Database, type: VehicleType, range: TimeRange) =>
-  db.vehicles.find((v) => v.state === "APPROVED" && v.type === type && isVehicleFree(db.bookings, v.id, range));
+  db.vehicles.find((v) => v.type === type && db.drivers.some((d) => d.partnerId === v.partnerId && d.state === "APPROVED") && isListed(db, v) && isVehicleFree(db, v.id, range));
 
 const createInput = (value: unknown) => ({ schema: CreateBookingSchema, value });
 
 export function createCabGateway(backend: Backend): CabGateway {
   return {
-    getQuotes: (request) =>
-      backend.request({ schema: CabQuoteRequestSchema, value: request }, z.array(CabQuoteSchema), (input, ctx) => {
+    async getQuotes(request) {
+      await loadRoads();
+      return backend.request({ schema: CabQuoteRequestSchema, value: request }, z.array(CabQuoteSchema), (input, ctx) => {
         const distanceKm = roadDistanceKm(input.pickup, input.drop);
         const quotes = VehicleTypeSchema.options.map(
           (vehicleType): CabQuote => ({
@@ -81,36 +87,24 @@ export function createCabGateway(backend: Backend): CabGateway {
         );
         ctx.db.quotes.push(...quotes);
         return quotes;
-      }),
+      });
+    },
+
+    async getRoute(request) {
+      await loadRoads();
+      return backend.request({ schema: CabQuoteRequestSchema, value: request }, TripRouteSchema, ({ pickup, drop }) => findRoute(pickup, drop));
+    },
 
     getQuote: (quoteId) =>
       backend.request({ schema: IdSchema, value: quoteId }, CabQuoteSchema, (id, ctx) => findQuote(ctx, id, "CAB")),
 
     createBooking: (input, key) =>
       backend.request(createInput(input), CabBookingSchema, ({ quoteId }, ctx) => {
-        const { db, now, at } = ctx;
+        const { db, now } = ctx;
         const id = once(db, key, `book-cab:${quoteId}`, () => {
           const customer = requireCustomer(ctx);
           const quote = findQuote(ctx, quoteId, "CAB");
-          const tripMs = (tripMinutes(quote.distanceKm) + quote.etaMinutes) * MINUTE_MS;
-          const booking = moveBooking(
-            {
-              id: nextId(db, "booking"),
-              customerId: customer.id,
-              mode: "CAB",
-              state: "REQUESTED",
-              timeline: [{ state: "REQUESTED", at }],
-              price: quote.price,
-              range: { start: at, end: later(now, tripMs) },
-              pickup: quote.request.pickup,
-              drop: quote.request.drop,
-              distanceKm: quote.distanceKm,
-              vehicleType: quote.vehicleType,
-              createdAt: at,
-            },
-            "SEARCHING_DRIVER",
-            at,
-          );
+          const booking = toCabBooking(nextId(db, "booking"), customer.id, { ...quote, ...quote.request }, now);
           db.bookings.push(booking);
           startDriverSearch(db, booking.id, now);
           return booking.id;
@@ -194,8 +188,10 @@ export function createHourlyGateway(backend: Backend): HourlyGateway {
 
 export function createSelfDriveGateway(backend: Backend): SelfDriveGateway {
   const bookableVehicle = (db: Database, vehicleId: string, range: TimeRange) => {
-    const vehicle = db.vehicles.find((v) => v.id === vehicleId && v.state === "APPROVED") ?? fail("NOT_FOUND", `No vehicle ${vehicleId}`);
-    if (!isVehicleFree(db.bookings, vehicle.id, range)) fail("VEHICLE_UNAVAILABLE", "This car is taken for these dates");
+    const vehicle = db.vehicles.find((v) => v.id === vehicleId && isListed(db, v)) ?? fail("NOT_FOUND", `No vehicle ${vehicleId}`);
+    if (!isVehicleFree(db, vehicle.id, range)) fail("VEHICLE_UNAVAILABLE", "This car is taken for these dates");
+    const centre = db.centres.find((c) => c.id === vehicle.centreId) ?? fail("NOT_FOUND", `No centre ${vehicle.centreId}`);
+    if (!isOpenFor(centre, range)) fail("CENTRE_CLOSED", "The centre is closed at the start or at the end");
     return vehicle;
   };
 
@@ -230,6 +226,7 @@ export function createSelfDriveGateway(backend: Backend): SelfDriveGateway {
             state: "NOT_PAID",
             amountPaise: quote.depositPaise,
             deductionPaise: quote.depositDeductionPaise,
+            extraCharges: [],
             extraChargesPaise: 0,
             refundedPaise: 0,
             updatedAt: at,
@@ -245,6 +242,7 @@ export function createSelfDriveGateway(backend: Backend): SelfDriveGateway {
             centreId: vehicle.centreId,
             vehicleId: vehicle.id,
             depositId,
+            returnFees: quote.returnFees,
             holdExpiresAt: later(now, HOLD_MINUTES * MINUTE_MS),
             createdAt: at,
           });

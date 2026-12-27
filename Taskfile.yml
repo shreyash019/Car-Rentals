@@ -9,11 +9,14 @@ vars:
   UI: packages/ui-package
   THEME: '{{.THEME | default "light"}}'
   DEMO: '{{.DEMO | default "true"}}'
+  MAP: '{{.MAP | default "true"}}'
 
 env:
   NEXT_PUBLIC_THEME: '{{.THEME}}'
   THEME: '{{.THEME}}'
   NEXT_PUBLIC_DEMO_MODE: '{{.DEMO}}'
+  # Empty = simple drawings instead of street maps.
+  NEXT_PUBLIC_MAP_STYLE_URL: '{{if eq .MAP "true"}}https://tiles.openfreemap.org/styles/liberty{{end}}'
 
 tasks:
   default:
@@ -130,11 +133,13 @@ tasks:
     cmds: [pnpm exec vitest run]
 
   test:e2e:
-    desc: Build the customer app, then run full trips in a real browser (the first run downloads the browser)
-    deps: [build-webcustomers]
+    desc: Build all three apps, then run full trips in a real browser (the first run downloads the browser)
+    deps: [build]
     cmds:
       - pnpm exec playwright install --only-shell chromium
       - pnpm exec playwright test -c applications/web-customers/playwright.config.ts
+      - pnpm exec playwright test -c applications/web-providers/playwright.config.ts
+      - pnpm exec playwright test -c applications/web-admin/playwright.config.ts
 
   check:
     desc: Lint, type-check and test everything

@@ -12,7 +12,7 @@ const LIST = {
 } as const;
 
 const tabVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap text-small font-medium text-muted-foreground transition-colors hover:text-foreground disabled:pointer-events-none disabled:opacity-50",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap text-small font-medium text-muted-foreground transition-colors hover:text-foreground disabled:pointer-events-none disabled:opacity-50 focus-visible:-outline-offset-2",
   {
     variants: {
       variant: {
@@ -121,7 +121,7 @@ export function Tabs({
             aria-labelledby={`${baseId}-tab-${i}`}
             hidden={!selected}
             tabIndex={0}
-            className={cn("pt-4 focus-visible:outline-none", classNames.panel)}
+            className={cn("rounded-control pt-4 outline-none focus-visible:focus-halo", classNames.panel)}
           >
             {item.content}
           </div>

@@ -1,8 +1,10 @@
 "use client";
 
-import { LoadError, PanelSkeleton } from "@/components";
+import { LoadError, PanelSkeleton } from "@car-rentals/web-kit/views";
+import { TripDemoControls } from "@car-rentals/demo-panel";
 import { CancelBooking } from "@/features/bookings";
 import { ExtendBooking } from "@/features/hourly-booking";
+import { MAP_STYLE_URL } from "@/lib/map";
 import { useTrip } from "../hooks/use-trip";
 import { NothingToFollowView, TripView } from "../views/trip-view";
 
@@ -20,6 +22,8 @@ export function TripTracker({ bookingId }: { bookingId: string }) {
       return (
         <TripView
           {...state}
+          mapStyleUrl={MAP_STYLE_URL}
+          demoControls={<TripDemoControls bookingId={bookingId} />}
           extend={extendOptions.length > 0 && <ExtendBooking bookingId={bookingId} options={extendOptions} />}
           cancel={cancelNote && <CancelBooking bookingId={bookingId} what="trip" note={cancelNote} />}
         />

@@ -1,37 +1,34 @@
-import type { Booking, BookingDetails, BookingListQuery, Payment } from "@car-rentals/contracts";
+import type { BookingDetails, BookingListQuery } from "@car-rentals/contracts";
 import type { RatingForm } from "../forms/rating";
-import type { BookingGateway } from "../gateways";
+import type { BookingGateway, FleetGateway, PaymentGateway } from "../gateways";
+import { toBookingSummaryView, type BookingSummaryView } from "../mappers/booking-list";
+import { toCarRecords, type CarRecordView } from "../mappers/car-record";
 import { toCancelNote } from "../mappers/cancel";
 import { toCharge, toCheckoutStatus, type CheckoutStatus } from "../mappers/checkout";
-import { formatDateTime, formatRange } from "../mappers/date";
+import { formatRange } from "../mappers/date";
+import { toDepositView, type DepositView } from "../mappers/deposit";
 import { toExtendOptions, type ExtendOption } from "../mappers/extend";
 import { toFacts, type Fact } from "../mappers/facts";
 import { toCurrentPrice, toPriceNote } from "../mappers/final-bill";
 import { formatPaise, paiseToRupees } from "../mappers/money";
+import { toPaymentView, type PaymentView } from "../mappers/payment";
 import { toPriceView, type PriceView } from "../mappers/price";
 import {
   BOOKING_STATE_VIEWS,
-  DEPOSIT_STATE_VIEWS,
   MODE_LABELS,
-  PAYMENT_STATE_VIEWS,
   type StateView,
 } from "../mappers/state";
 import { canFollow, toTimeline, toTripText, type TimelineEntryView } from "../mappers/trip";
 
-export type BookingSummaryView = {
+export type BookingDetailsView = BookingActionsView & {
   id: string;
   modeLabel: string;
   state: StateView;
   when: string;
   /** Rupees. */
   total: number;
-};
-
-export type PaymentView = { id: string; label: string; state: StateView; amount: number; refunded: number; time: string };
-
-export type BookingDetailsView = BookingSummaryView & BookingActionsView & {
-  /** What happens next. Only for trips with a driver. */
-  message?: string;
+  /** What happens next. */
+  message: string;
   facts: Fact[];
   price: PriceView;
   /** Why the total isn't what was paid. */
@@ -40,7 +37,9 @@ export type BookingDetailsView = BookingSummaryView & BookingActionsView & {
   payment?: PaymentView;
   /** For the difference after an hourly trip. */
   extraPayment?: PaymentView;
-  deposit?: { state: StateView; amount: number; deduction: number; extraCharges: number; refunded: number };
+  deposit?: DepositView;
+  /** How a self-drive car looked when it changed hands. */
+  carRecords: CarRecordView[];
 };
 
 /** What the customer can do with a booking. */
@@ -58,30 +57,15 @@ export type BookingActionsView = {
   rating?: { stars: number; comment?: string };
 };
 
-export function toBookingSummaryView(booking: Booking): BookingSummaryView {
+export function toBookingDetailsView(details: BookingDetails): BookingDetailsView {
+  const { booking, payment, extraPayment, deposit, driver, rating } = details;
   return {
     id: booking.id,
     modeLabel: MODE_LABELS[booking.mode],
     state: BOOKING_STATE_VIEWS[booking.state],
     when: formatRange(booking.range),
     total: paiseToRupees(toCurrentPrice(booking).totalPaise),
-  };
-}
-
-const toPaymentView = ({ id, createdAt, state, amountPaise, refundedPaise }: Payment, label: string): PaymentView => ({
-  id,
-  label,
-  time: formatDateTime(createdAt),
-  state: PAYMENT_STATE_VIEWS[state],
-  amount: paiseToRupees(amountPaise),
-  refunded: paiseToRupees(refundedPaise),
-});
-
-export function toBookingDetailsView(details: BookingDetails): BookingDetailsView {
-  const { booking, payment, extraPayment, deposit, driver, rating } = details;
-  return {
-    ...toBookingSummaryView(booking),
-    message: toTripText(details)?.message,
+    message: toTripText(details).message,
     facts: toFacts(details),
     checkout: toCheckoutStatus(details),
     toPay: formatPaise(toCharge(details).amountPaise),
@@ -96,20 +80,21 @@ export function toBookingDetailsView(details: BookingDetails): BookingDetailsVie
     timeline: toTimeline(booking.timeline),
     payment: payment && toPaymentView(payment, toCharge(details).stage === "DIFFERENCE" ? "Payment before the trip" : "Payment"),
     extraPayment: extraPayment && toPaymentView(extraPayment, "Payment after the trip"),
-    deposit: deposit && {
-      state: DEPOSIT_STATE_VIEWS[deposit.state],
-      amount: paiseToRupees(deposit.amountPaise),
-      deduction: paiseToRupees(deposit.deductionPaise),
-      extraCharges: paiseToRupees(deposit.extraChargesPaise),
-      refunded: paiseToRupees(deposit.refundedPaise),
-    },
+    deposit: deposit && toDepositView(deposit, booking.state),
+    carRecords: booking.mode === "SELF_DRIVE" ? toCarRecords(booking) : [],
   };
 }
 
-export function createBookingService(gateway: BookingGateway) {
+export function createBookingService(gateway: BookingGateway, payments: PaymentGateway, fleet: FleetGateway) {
   return {
     async list(query: BookingListQuery = {}): Promise<BookingSummaryView[]> {
-      return (await gateway.listBookings(query)).map(toBookingSummaryView);
+      const [bookings, records, centres] = await Promise.all([gateway.listBookings(query), payments.listPayments(), fleet.listCentres()]);
+      const byId = new Map(records.map(({ payment }) => [payment.id, payment]));
+      const find = (id?: string) => (id === undefined ? undefined : byId.get(id));
+      return bookings.map((booking) => {
+        const extraPayment = booking.mode === "HOURLY" ? find(booking.extraPaymentId) : undefined;
+        return toBookingSummaryView(booking, toCheckoutStatus({ booking, payment: find(booking.paymentId), extraPayment }), centres);
+      });
     },
     async get(bookingId: string): Promise<BookingDetailsView> {
       return toBookingDetailsView(await gateway.getBooking(bookingId));

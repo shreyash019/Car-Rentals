@@ -1,10 +1,9 @@
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toUserError } from "@car-rentals/core";
+import { toLoadable, useOnLeave } from "@car-rentals/web-kit";
 import { toSearchAgainHref } from "@/features/search";
-import { toLoadable } from "@/lib/loadable";
 import { services } from "@/lib/services";
-import { useOnLeave } from "@/lib/use-on-leave";
 import { checkoutKey } from "./checkout-key";
 
 /** A car is kept for a few minutes only, so notice when that time is over. */

@@ -19,3 +19,19 @@ export async function logInWithSample(page: Page) {
 
 /** For `inDemoControls`: the newest booking goes to its next state. */
 export const moveForward = (panel: Locator) => panel.getByRole("button", { name: "Move forward" }).click();
+
+const MAP_SERVER = "https://tiles.openfreemap.org/**";
+export const MAP_FAILED = /The map couldn't load/;
+
+/** A tiny map style, so tests never need the internet. */
+const STYLE = {
+  version: 8,
+  sources: { roads: { type: "geojson", data: { type: "FeatureCollection", features: [] }, attribution: "© OpenStreetMap" } },
+  layers: [
+    { id: "land", type: "background" },
+    { id: "roads", type: "line", source: "roads" },
+  ],
+};
+
+export const useSampleMap = (page: Page) => page.route(MAP_SERVER, (route) => route.fulfill({ json: STYLE }));
+export const breakMapServer = (page: Page) => page.route(MAP_SERVER, (route) => route.abort());

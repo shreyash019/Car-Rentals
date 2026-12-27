@@ -1,6 +1,10 @@
 import type { AdminLink, AuditEntryView } from "@car-rentals/core";
 import { toSearchHref } from "@car-rentals/web-kit/links";
 
+/** Where centre staff work. Every other page is for admins. */
+export const DESK_PATH = "/centre-desk";
+export const isDeskPath = (path: string) => path === DESK_PATH || path.startsWith(`${DESK_PATH}/`);
+
 type About = AdminLink["about"] | AuditEntryView["about"];
 
 /** The page about something. Drivers have no page of their own, so theirs is the check. */

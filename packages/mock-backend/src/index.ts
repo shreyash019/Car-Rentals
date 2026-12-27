@@ -9,6 +9,7 @@ import {
   createAdminPeopleGateway,
   createAdminSettingsGateway,
 } from "./gateways/admin";
+import { createCentreDeskGateway } from "./gateways/centre-desk";
 import { createDocumentGateway } from "./gateways/documents";
 import { createDriverGateway, createDriverTripGateway } from "./gateways/driver";
 import { createPartnerDriverGateway, createPartnerGateway, createPartnerVehicleGateway, createPartnerWorkGateway } from "./gateways/partner";
@@ -50,6 +51,7 @@ function createGateways(backend: Backend): Gateways {
     adminSettings: createAdminSettingsGateway(backend),
     adminSupport: createAdminSupportGateway(backend),
     adminAudit: createAdminAuditGateway(backend),
+    centreDesk: createCentreDeskGateway(backend),
   };
 }
 

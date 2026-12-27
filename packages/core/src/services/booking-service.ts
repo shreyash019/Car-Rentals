@@ -2,6 +2,7 @@ import type { BookingDetails, BookingListQuery } from "@car-rentals/contracts";
 import type { RatingForm } from "../forms/rating";
 import type { BookingGateway, FleetGateway, PaymentGateway } from "../gateways";
 import { toBookingSummaryView, type BookingSummaryView } from "../mappers/booking-list";
+import { toCarRecords, type CarRecordView } from "../mappers/car-record";
 import { toCancelNote } from "../mappers/cancel";
 import { toCharge, toCheckoutStatus, type CheckoutStatus } from "../mappers/checkout";
 import { formatRange } from "../mappers/date";
@@ -37,6 +38,8 @@ export type BookingDetailsView = BookingActionsView & {
   /** For the difference after an hourly trip. */
   extraPayment?: PaymentView;
   deposit?: DepositView;
+  /** How a self-drive car looked when it changed hands. */
+  carRecords: CarRecordView[];
 };
 
 /** What the customer can do with a booking. */
@@ -78,6 +81,7 @@ export function toBookingDetailsView(details: BookingDetails): BookingDetailsVie
     payment: payment && toPaymentView(payment, toCharge(details).stage === "DIFFERENCE" ? "Payment before the trip" : "Payment"),
     extraPayment: extraPayment && toPaymentView(extraPayment, "Payment after the trip"),
     deposit: deposit && toDepositView(deposit, booking.state),
+    carRecords: booking.mode === "SELF_DRIVE" ? toCarRecords(booking) : [],
   };
 }
 

@@ -27,7 +27,6 @@ describe("admin pages", () => {
   });
 
   it.each([
-    ["centre@example.com", "Hello Rahul Sen, your pages aren't ready yet"],
     ["priya@example.com", "You're logged in as Priya Sharma"],
     ["partner1@example.com", "You're logged in as Asha Verma"],
   ])("stay closed for %s", async (email, message) => {
@@ -39,13 +38,40 @@ describe("admin pages", () => {
   });
 });
 
+describe("the centre desk", () => {
+  const showDesk = () => renderAt("/centre-desk/booking-31/handover", <Console>desk page</Console>);
+
+  it("is the only page in the menu of centre staff", async () => {
+    await logIn("centre@example.com");
+    showDesk();
+    expect(await screen.findByText("desk page")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Centre desk", current: "page" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Checks" })).toBeNull();
+  });
+
+  it.each([
+    ["centre@example.com", show, "This page is for admins", "Go to Centre desk", "/centre-desk"],
+    ["admin@example.com", showDesk, "This page is for centre staff", "Go to Overview", "/"],
+  ])("shows %s the way to their own pages", async (email, open, title, link, href) => {
+    await logIn(email);
+    open();
+    expect(await screen.findByRole("heading", { name: title })).toBeTruthy();
+    expect(screen.getByRole("link", { name: link }).getAttribute("href")).toBe(href);
+    expect(screen.queryByText(/secret page|desk page/)).toBeNull();
+  });
+});
+
 describe("log in", () => {
-  it("goes to the page that was asked for", async () => {
+  it.each([
+    ["/login?next=%2Faudit", "admin@example.com", "/audit"],
+    ["/login?next=%2Faudit", "centre@example.com", "/centre-desk"],
+    ["/login?next=%2Fcentre-desk%2Fbooking-31%2Fhandover", "centre@example.com", "/centre-desk/booking-31/handover"],
+  ])("%s takes %s to %s", async (from, email, to) => {
     await services.session.logout();
-    renderAt("/login?next=%2Faudit", <Login />);
-    await userEvent.type(await screen.findByLabelText(/Email/), "admin@example.com");
+    renderAt(from, <Login />);
+    await userEvent.type(await screen.findByLabelText(/Email/), email);
     await userEvent.type(screen.getByLabelText(/^Password/), "Demo@1234");
     await userEvent.click(screen.getByRole("button", { name: "Log in" }));
-    await expect.poll(address).toBe("/audit");
+    await expect.poll(address).toBe(to);
   });
 });

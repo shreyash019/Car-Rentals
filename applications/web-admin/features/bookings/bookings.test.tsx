@@ -26,7 +26,7 @@ describe("bookings of everyone", () => {
     expect(screen.getByText(/^The customer reads this\. The customer gets ₹[\d,]+ back\.$/)).toBeTruthy();
     await userEvent.type(screen.getByLabelText(/^Reason/), "The car has broken down.");
     await userEvent.click(screen.getByRole("button", { name: "Cancel the booking" }));
-    expect(await screen.findByText("Cancelled by an admin")).toBeTruthy();
+    expect(await screen.findByText("Why it was cancelled")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Cancel this booking" })).toBeNull();
   });
 

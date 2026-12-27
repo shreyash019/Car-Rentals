@@ -1,30 +1,55 @@
-import type { Centre, Deposit, SelfDriveBooking, TimeRange } from "@car-rentals/contracts";
+import type { CarRecord, Centre, Deposit, ExtraCharge, InspectCar, SelfDriveBooking, TimeRange } from "@car-rentals/contracts";
 import { utcToLocal } from "@car-rentals/core";
 import { isActive } from "./availability";
 import type { Database, DemoSettings } from "./database";
 
-type Charge = Deposit["extraCharges"][number];
+const DAY_MS = 24 * 3_600_000;
 
-/** Fixed samples until centre staff enter real amounts (F11). */
-const LATE_RETURN: Charge = { reason: "LATE_RETURN", amountPaise: 500_00 };
-const SAMPLE_CHARGES: Record<DemoSettings["carReturn"], Charge[]> = {
-  GOOD: [],
-  // The late return itself puts OVERDUE in the timeline.
-  LATE: [],
-  LESS_FUEL: [{ reason: "MISSING_FUEL", amountPaise: 800_00 }],
-  DAMAGED: [{ reason: "DAMAGE", amountPaise: 2_000_00 }],
-  BADLY_DAMAGED: [{ reason: "DAMAGE", amountPaise: 6_000_00 }],
-};
+/** Days that have started after the agreed time. */
+function lateDays({ range, returned, timeline }: SelfDriveBooking): number {
+  const lateMs = returned ? Date.parse(returned.at) - Date.parse(range.end) : 0;
+  // The demo controls can make a car late before its time is over.
+  const wasLate = timeline.some(({ state }) => state === "OVERDUE");
+  return Math.max(wasLate ? 1 : 0, Math.ceil(lateMs / DAY_MS));
+}
+
+const missingEighths = ({ handover, returned }: SelfDriveBooking) =>
+  handover && returned ? Math.max(0, handover.fuelEighths - returned.fuelEighths) : 0;
 
 /** Charges found at the inspection. Together with the deduction they never use more than the deposit. */
-export function toExtraCharges(booking: SelfDriveBooking, deposit: Deposit, carReturn: DemoSettings["carReturn"]): Charge[] {
-  const wasLate = booking.timeline.some(({ state }) => state === "OVERDUE");
+export function toExtraCharges(booking: SelfDriveBooking, deposit: Deposit, damage: InspectCar["damage"]): ExtraCharge[] {
+  const { latePerDayPaise, fuelPerEighthPaise } = booking.returnFees;
+  const perUnit = (reason: ExtraCharge["reason"], quantity: number, unitPricePaise: number): ExtraCharge[] =>
+    quantity > 0 ? [{ reason, quantity, unitPricePaise, amountPaise: quantity * unitPricePaise }] : [];
+  const all: ExtraCharge[] = [
+    ...perUnit("LATE_RETURN", lateDays(booking), latePerDayPaise),
+    ...perUnit("MISSING_FUEL", missingEighths(booking), fuelPerEighthPaise),
+    ...(damage ? [{ reason: "DAMAGE" as const, ...damage }] : []),
+  ];
   let left = deposit.amountPaise - deposit.deductionPaise;
-  return [...(wasLate ? [LATE_RETURN] : []), ...SAMPLE_CHARGES[carReturn]].flatMap((charge) => {
+  return all.flatMap((charge) => {
     const amountPaise = Math.min(charge.amountPaise, left);
     left -= amountPaise;
     return amountPaise > 0 ? [{ ...charge, amountPaise }] : [];
   });
+}
+
+// --- Samples, for bookings that no centre staff has touched ---
+
+const SAMPLE_KM = 24_350;
+
+export const sampleHandover = (at: string): CarRecord => ({ at, km: SAMPLE_KM, fuelEighths: 8, photos: ["sample-front.jpg", "sample-back.jpg"] });
+
+export const sampleReturn = (handover: CarRecord, carReturn: DemoSettings["carReturn"], at: string): CarRecord => ({
+  at,
+  km: handover.km + 180,
+  fuelEighths: Math.max(0, handover.fuelEighths - (carReturn === "LESS_FUEL" ? 2 : 0)),
+  photos: ["sample-front-after.jpg", "sample-back-after.jpg"],
+});
+
+export function sampleDamage(carReturn: DemoSettings["carReturn"]): InspectCar["damage"] {
+  if (carReturn === "DAMAGED") return { amountPaise: 2_000_00, note: "Scratches on the left door." };
+  return carReturn === "BADLY_DAMAGED" ? { amountPaise: 6_000_00, note: "The front bumper and one light are broken." } : null;
 }
 
 /** Cars are handed over and taken back only while the centre is open. */

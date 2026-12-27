@@ -21,6 +21,7 @@ import { localToUtc, utcToLocal } from "@car-rentals/core";
 import type { Database } from "./database";
 import { toNotifications } from "./notifications";
 import { samplePlace } from "./places";
+import { sampleHandover, sampleReturn } from "./self-drive";
 import { DEFAULT_RATES, depositRefund, priceCab, priceHourly, priceSelfDrive, roadDistanceKm } from "./pricing";
 
 // Everyone and everything here is invented. Phone numbers and number plates can't be real:
@@ -164,7 +165,7 @@ const CAB_BOOKINGS: CabSpec[] = [
   [3, 0, 0, 0, 1, SEARCH],
   [1, 1, 1, 0, 1, ASSIGNED],
   [2, 5, 5, 0, 1, [...ASSIGNED, "DRIVER_ARRIVED"]],
-  [3, 6, 2, 0, 1, TRIP],
+  [3, 14, 2, 0, 1, TRIP],
   [1, 7, 3, -50, 1, [...TRIP, "COMPLETED"]],
   [2, 8, 0, -120, 1, [...TRIP, "COMPLETED"]],
   [1, 9, 1, -200, 2, [...TRIP, "COMPLETED"]],
@@ -201,6 +202,8 @@ const SELF_DRIVE_BOOKINGS: SelfSpec[] = [
   [1, 2, -140, 24, [...PAID, "CANCELLED"]],
   [1, 3, -170, 24, [...PAID, "READY_FOR_PICKUP", "NO_SHOW"]],
   [2, 9, -300, 24, [...HANDED_OVER, "RETURNED", "INSPECTED", "COMPLETED"]],
+  // Ready to be handed over at any time of the day, because centre 1 never closes.
+  [1, 6, 0.5, 24, PAID],
 ];
 
 const byIndex = <T>(items: readonly T[], index: number): T => {
@@ -223,6 +226,27 @@ export function seedDatabase(now: Date): Database {
   /** Spreads the states over the last hours before now (or before the trip ended). */
   const timelineOf = <S>(path: Path<S>, lastHours: number, stepHours = 0.1) =>
     path.map((state, i) => ({ state, at: at(lastHours - (path.length - 1 - i) * stepHours) }));
+
+  /** A rental really starts with the handover and ends with the return. Everything else is close to one of them. */
+  const rentalTimeline = (path: Path<SelfDriveBooking["state"]>, start: number, hours: number) => {
+    const booked = Math.min(start, 0) - 1;
+    const end = Math.min(0, start + hours);
+    const offsets: Record<SelfDriveBooking["state"], number> = {
+      PENDING_PAYMENT: booked,
+      CONFIRMED: booked + 0.1,
+      EXPIRED: booked + 0.2,
+      CANCELLED: booked + 0.2,
+      READY_FOR_PICKUP: booked + 0.5,
+      PICKED_UP: start,
+      OVERDUE: end,
+      RETURNED: end,
+      NO_SHOW: end,
+      // The sample that waits for its refund was checked just now.
+      INSPECTED: path.includes("COMPLETED") ? end + 0.1 : 0,
+      COMPLETED: end + 0.2,
+    };
+    return path.map((state) => ({ state, at: at(offsets[state]) }));
+  };
 
   const lastState = <S>(path: Path<S>): S => path[path.length - 1] ?? path[0];
 
@@ -300,7 +324,7 @@ export function seedDatabase(now: Date): Database {
     const vehicle = byIndex(VEHICLES, car);
     const state = lastState(path);
     const base = common(customer, start, hours);
-    const { price, depositPaise, depositDeductionPaise } = priceSelfDrive(DEFAULT_RATES, vehicle.dailyRatePaise, base.range);
+    const { price, depositPaise, depositDeductionPaise, returnFees } = priceSelfDrive(DEFAULT_RATES, vehicle.dailyRatePaise, base.range);
     const paid = path.includes("CONFIRMED");
     const depositId = `deposit-${deposits.length + 1}`;
     const updatedAt = at(Math.min(0, start + hours));
@@ -330,7 +354,7 @@ export function seedDatabase(now: Date): Database {
       state: depositState,
       amountPaise: depositPaise,
       deductionPaise: depositDeductionPaise,
-      extraCharges: forfeited ? [{ reason: "DAMAGE", amountPaise: extraChargesPaise }] : [],
+      extraCharges: forfeited ? [{ reason: "DAMAGE", amountPaise: extraChargesPaise, note: "The front bumper and one light are broken." }] : [],
       extraChargesPaise,
       refundedPaise,
       updatedAt,
@@ -339,12 +363,20 @@ export function seedDatabase(now: Date): Database {
     const paymentState: Payment["state"] =
       state === "CANCELLED" ? "REFUNDED" : refundedPaise > 0 ? "PARTIALLY_REFUNDED" : "SUCCEEDED";
     const paymentRefund = state === "CANCELLED" ? price.totalPaise : refundedPaise;
+    const timeline = rentalTimeline(path, start, hours);
+    const timeOf = (wanted: string) => timeline.find((entry) => entry.state === wanted)?.at;
+    const pickedUpAt = timeOf("PICKED_UP");
+    const returnedAt = timeOf("RETURNED");
+    const handover = pickedUpAt === undefined ? undefined : sampleHandover(pickedUpAt);
     bookings.push({
       ...base,
       mode: "SELF_DRIVE",
       state,
       price,
-      timeline: timelineOf(path, Math.min(0, start + hours)),
+      timeline,
+      returnFees,
+      ...(handover && { handover }),
+      ...(handover && returnedAt && { returned: sampleReturn(handover, "GOOD", returnedAt) }),
       centreId: vehicle.centreId,
       vehicleId: vehicle.id,
       depositId,
@@ -383,8 +415,8 @@ export function seedDatabase(now: Date): Database {
   const audit = (n: number, hours: number, action: AuditEntry["action"], subject: AuditEntry["subject"], reason?: string): AuditEntry => ({
     id: `audit-${n}`,
     at: at(hours),
-    adminId: "user-6",
-    adminName: "Maya Pinto",
+    userId: "user-6",
+    userName: "Maya Pinto",
     action,
     subject,
     changes: [],
@@ -392,7 +424,7 @@ export function seedDatabase(now: Date): Database {
   });
 
   const db: Omit<Database, "readNotificationIds"> = {
-    version: 10,
+    version: 11,
     revision: 0,
     sequence: 1000,
     settings: {

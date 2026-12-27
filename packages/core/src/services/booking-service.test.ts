@@ -18,6 +18,7 @@ const details: BookingDetails = {
     centreId: "centre-1",
     vehicleId: "vehicle-1",
     depositId: "deposit-1",
+    returnFees: { latePerDayPaise: 500_00, fuelPerEighthPaise: 400_00 },
     holdExpiresAt: "2026-12-19T04:40:00.000Z",
     createdAt: "2026-12-19T04:30:00.000Z",
   },

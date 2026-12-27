@@ -39,7 +39,7 @@ export function useOverview() {
         items: checks.first.map((c) => ({ id: c.id, href: `/partners/verify/${c.id}`, title: c.name, note: `${c.typeLabel}, sent on ${c.sent}` })),
       },
     ].filter((part) => part.count > 0),
-    history: history.map((entry) => ({ id: entry.id, href: toHref(entry.about), title: `${entry.action}: ${entry.subject}`, note: `${entry.admin}, ${entry.time}` })),
+    history: history.map((entry) => ({ id: entry.id, href: toHref(entry.about), title: `${entry.action}: ${entry.subject}`, note: `${entry.by}, ${entry.time}` })),
   } as const;
 }
 export type OverviewState = Extract<ReturnType<typeof useOverview>, { status: "READY" }>;

@@ -2,6 +2,7 @@ import type { AdminBooking, AdminBookingDetails, AdminDeposit, AdminPayment, Cen
 import type { AdminBookingFilters } from "../forms/admin";
 import { matches } from "./admin-list";
 import { toBookingPage, toTab, toWhere, type BookingPageView, type BookingSummaryView } from "./booking-list";
+import { toCarRecords, type CarRecordView } from "./car-record";
 import { toRefundPaise } from "./cancel";
 import { toCharge } from "./checkout";
 import { formatDateTime, formatRange } from "./date";
@@ -54,7 +55,9 @@ export type AdminBookingDetailsView = {
   timeline: TimelineEntryView[];
   payments: PaymentView[];
   deposit?: DepositView;
-  /** Why an admin cancelled it. */
+  /** How a self-drive car looked when it changed hands. */
+  carRecords: CarRecordView[];
+  /** Why an admin or centre staff cancelled it. */
   cancelNote?: string;
   /** What cancelling does with the money. Missing when it can't be cancelled. */
   refundNote?: string;
@@ -78,6 +81,7 @@ export function toAdminBookingDetailsView(details: AdminBookingDetails): AdminBo
       ...(extraPayment ? [toPaymentView(extraPayment, "Payment after the trip")] : []),
     ],
     deposit: depositView && { ...depositView, result: depositView.result && { ...depositView.result, totalLabel: "The customer gets back" } },
+    carRecords: booking.mode === "SELF_DRIVE" ? toCarRecords(booking) : [],
     cancelNote: booking.cancelNote,
     refundNote: refund === undefined ? undefined : refund > 0 ? `The customer gets ${formatPaise(refund)} back.` : "The customer hasn't paid anything yet.",
   };

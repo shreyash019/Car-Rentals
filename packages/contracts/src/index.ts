@@ -11,3 +11,4 @@ export * from "./partner";
 export * from "./driver";
 export * from "./support";
 export * from "./admin";
+export * from "./centre-desk";

@@ -48,7 +48,7 @@ export function createSelfDriveService(fleet: FleetGateway, selfDrive: SelfDrive
         quoteId: quote.id,
         when: formatRange(range),
         price: toPriceView(quote.price),
-        depositNote: toDepositNote(quote.depositPaise, quote.depositDeductionPaise),
+        depositNote: toDepositNote(quote.depositPaise, quote.depositDeductionPaise, quote.returnFees),
         validUntil: formatTime(quote.expiresAt),
       };
     },

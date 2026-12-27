@@ -10,7 +10,7 @@ import { SupportRequestSchema } from "./support";
 
 // Everything an admin sees or changes. Every change is written to the history in the same step.
 
-/** Written by an admin, read by the person it is about. */
+/** Written by an admin or centre staff, read by the person it is about. */
 export const ReasonSchema = z.string().trim().min(10).max(300);
 
 // --- People and cars ---
@@ -145,6 +145,11 @@ export const AuditActionSchema = z.enum([
   "OFFER_ENDED",
   "PROBLEM_ANSWERED",
   "PROBLEM_CLOSED",
+  "CAR_READY",
+  "CAR_HANDED_OVER",
+  "HANDOVER_REFUSED",
+  "CAR_RETURNED",
+  "CAR_INSPECTED",
 ]);
 export type AuditAction = z.infer<typeof AuditActionSchema>;
 
@@ -165,12 +170,12 @@ export const AuditSubjectSchema = z.object({
 });
 export type AuditSubject = z.infer<typeof AuditSubjectSchema>;
 
-/** One thing an admin did. It never changes and is never deleted. */
+/** One thing an admin or centre staff did. It never changes and is never deleted. */
 export const AuditEntrySchema = z.object({
   id: IdSchema,
   at: UtcDateTimeSchema,
-  adminId: IdSchema,
-  adminName: z.string(),
+  userId: IdSchema,
+  userName: z.string(),
   action: AuditActionSchema,
   subject: AuditSubjectSchema,
   reason: z.string().optional(),

@@ -41,6 +41,8 @@ export const ratesFormSchema = z.object({
   hourly: z.record(VehicleTypeSchema, z.object({ perHour: rate, perKm: rate })),
   deposit: rupees(0, 100_000, "Choose up to ₹1,00,000"),
   depositKept: percent(0, 100),
+  lateFee: rupees(0, 100_000, "Choose up to ₹1,00,000"),
+  fuelFee: rupees(0, 100_000, "Choose up to ₹1,00,000"),
   tax: percent(0, 100),
 });
 export type RatesForm = z.infer<typeof ratesFormSchema>;

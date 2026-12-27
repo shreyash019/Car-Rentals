@@ -23,7 +23,7 @@ import { z } from "zod";
 import { seedDatabase } from "./seed";
 
 /** Raise this when the stored shape changes. Older data is then replaced with fresh sample data. */
-export const DATABASE_VERSION = 10;
+export const DATABASE_VERSION = 11;
 export const STORAGE_KEY = "car-rentals:mock-db";
 
 export const DemoSettingsSchema = z.object({
@@ -37,7 +37,7 @@ export const DemoSettingsSchema = z.object({
   carTakenDuringCheckout: z.boolean(),
   /** How the next hourly trips end, compared with the booking. */
   tripEnd: z.enum(["ON_TIME", "EARLY", "LATE"]),
-  /** How the next self-drive cars come back. */
+  /** How the next self-drive cars come back when the demo controls move them. Centre staff type the real result. */
   carReturn: z.enum(["GOOD", "LATE", "LESS_FUEL", "DAMAGED", "BADLY_DAMAGED"]),
 });
 export type DemoSettings = z.infer<typeof DemoSettingsSchema>;

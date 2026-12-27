@@ -25,6 +25,9 @@ import type {
   CheckSubject,
   CreateBooking,
   DecideCheck,
+  Deposit,
+  DeskBooking,
+  DeskBookingDetails,
   DocumentRecord,
   DriverAccount,
   DriverEarnings,
@@ -36,9 +39,11 @@ import type {
   ExtendBooking,
   Extension,
   FinishTrip,
+  HandOver,
   HourlyBooking,
   HourlyQuote,
   HourlyQuoteRequest,
+  InspectCar,
   Login,
   MarkRead,
   Notification,
@@ -55,6 +60,7 @@ import type {
   PlaceOption,
   Rates,
   RateTrip,
+  RefuseHandover,
   Register,
   ReportProblem,
   RequestPasswordReset,
@@ -71,6 +77,7 @@ import type {
   SubmitLicence,
   SupportReply,
   SupportRequest,
+  TakeBack,
   TimeRange,
   TripLocation,
   UpdateBusiness,
@@ -343,9 +350,32 @@ export interface AdminSupportGateway {
   close(requestId: string): Promise<AdminSupportRequest>;
 }
 
-/** What admins did, newest first. It can only be read. */
+/** What admins and centre staff did, newest first. It can only be read. */
 export interface AdminAuditGateway {
   listEntries(): Promise<AuditEntry[]>;
+}
+
+/**
+ * Needs centre staff. A booking of another centre fails with NOT_FOUND. Every change is written to the history in the same step.
+ * `markReady`, `handOver` and `takeBack` name the new state, so doing them twice changes nothing.
+ */
+export interface CentreDeskGateway {
+  /** Every rental that still needs the centre, earliest start first. */
+  listBookings(): Promise<DeskBooking[]>;
+  /** Also when it is finished or cancelled. */
+  getBooking(bookingId: string): Promise<DeskBookingDetails>;
+  /** Fails with INVALID_STATE while another customer has the car. */
+  markReady(bookingId: string): Promise<DeskBookingDetails>;
+  /** Not before `handoverFrom`. Fails with LICENCE_NOT_APPROVED when an admin hasn't approved the licence. */
+  handOver(bookingId: string, input: HandOver): Promise<DeskBookingDetails>;
+  /** The customer can't have the car. The booking is cancelled, and everything is paid back. */
+  refuse(bookingId: string, input: RefuseHandover, idempotencyKey: string): Promise<DeskBookingDetails>;
+  /** Fails with VALIDATION_FAILED when the km are lower than at the handover. */
+  takeBack(bookingId: string, input: TakeBack): Promise<DeskBookingDetails>;
+  /** The deposit as it would be after this inspection. Nothing has changed yet. */
+  previewInspection(bookingId: string, input: InspectCar): Promise<Deposit>;
+  /** Sets the charges and starts the refund of the rest. It can't be changed later. */
+  inspect(bookingId: string, input: InspectCar, idempotencyKey: string): Promise<DeskBookingDetails>;
 }
 
 export type Gateways = {
@@ -374,4 +404,5 @@ export type Gateways = {
   adminSettings: AdminSettingsGateway;
   adminSupport: AdminSupportGateway;
   adminAudit: AdminAuditGateway;
+  centreDesk: CentreDeskGateway;
 };

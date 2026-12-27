@@ -1,3 +1,8 @@
+import { DESK_PATH } from "@/lib/links";
+
+/** The only page in the menu of centre staff. */
+export const DESK_SECTIONS = [{ items: [{ href: DESK_PATH, label: "Centre desk" }] }];
+
 /** Every page of an admin, in menu order. */
 export const NAV_SECTIONS = [
   { items: [{ href: "/", label: "Overview" }, { href: "/partners/verify", label: "Checks" }, { href: "/support", label: "Problems" }] },

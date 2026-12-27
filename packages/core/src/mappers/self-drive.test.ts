@@ -82,7 +82,7 @@ describe("deposit", () => {
     });
   });
 
-  it("leaves out a deduction of zero", () => expect(toDepositNote(5000_00, 0)).toMatch(/^You get the whole ₹5,000 deposit back/));
+  it("leaves out a deduction of zero", () => expect(toDepositNote(5000_00, 0, { latePerDayPaise: 0, fuelPerEighthPaise: 0 })).toMatch(/^You get the whole ₹5,000 deposit back/));
 });
 
 describe("licence", () => {

@@ -233,6 +233,7 @@ export function createSelfDriveGateway(backend: Backend): SelfDriveGateway {
             centreId: vehicle.centreId,
             vehicleId: vehicle.id,
             depositId,
+            returnFees: quote.returnFees,
             holdExpiresAt: later(now, HOLD_MINUTES * MINUTE_MS),
             createdAt: at,
           });

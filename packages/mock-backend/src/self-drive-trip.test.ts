@@ -76,7 +76,7 @@ describe("book and return a car", () => {
     const t = await book();
     expect(t.offer).toMatchObject({ when: "1 Feb 2027, 10:00 am – 3 Feb 2027, 10:00 am", validUntil: "11:40 am" });
     expect(t.offer.depositNote).toBe(
-      "You get ₹4,900 of the ₹5,000 deposit back if you return the car on time, undamaged and with the same fuel. ₹100 is always kept.",
+      "You get ₹4,900 of the ₹5,000 deposit back if you return the car on time, undamaged and with the same fuel. ₹100 is always kept. A late return costs ₹500 for each day that has started. Missing fuel costs ₹400 for each eighth of a tank.",
     );
     const checkout = await t.payments.getCheckout(t.bookingId);
     expect(checkout).toMatchObject({ status: "READY", stage: "BEFORE_TRIP", payBy: "11:40 am", priceNote: t.offer.depositNote });

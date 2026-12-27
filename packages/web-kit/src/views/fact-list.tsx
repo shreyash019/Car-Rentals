@@ -7,7 +7,7 @@ export function FactList({ facts }: { facts: Fact[] }) {
       {facts.map(({ label, value }) => (
         <div key={label} className="contents">
           <dt className="text-muted-foreground">{label}</dt>
-          <dd className="min-w-0 text-end font-medium">{value}</dd>
+          <dd className="min-w-0 text-end break-words font-medium">{value}</dd>
         </div>
       ))}
     </dl>

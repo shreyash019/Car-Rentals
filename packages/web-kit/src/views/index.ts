@@ -1,5 +1,6 @@
 export { AlreadyLoggedInView } from "./already-logged-in-view";
 export { AuthCard, AuthCardSkeleton } from "./auth-card";
+export { CarRecordsView } from "./car-records-view";
 export { CodeFormView } from "./code-form-view";
 export { FactList } from "./fact-list";
 export { ListSkeleton } from "./list-skeleton";

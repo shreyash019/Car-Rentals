@@ -5,7 +5,7 @@ import type { HistoryEntry } from "../hooks/use-history";
 export function HistoryView({ entries }: { entries: HistoryEntry[] }) {
   return (
     <ol className="flex max-w-3xl flex-col divide-y divide-border">
-      {entries.map(({ id, action, subject, href, admin, time, reason, changes }) => (
+      {entries.map(({ id, action, subject, href, by, time, reason, changes }) => (
         <li key={id} className="flex flex-col gap-1 py-4">
           <p>
             <strong>{action}</strong> ·{" "}
@@ -24,7 +24,7 @@ export function HistoryView({ entries }: { entries: HistoryEntry[] }) {
             </ul>
           )}
           <p className="text-small text-muted-foreground">
-            {admin} · {time}
+            {by} · {time}
           </p>
         </li>
       ))}

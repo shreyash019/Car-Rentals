@@ -24,11 +24,13 @@ export function RatesView({ formRef, groups, fields, errors, formError, isBusy, 
       </div>
       <Card as="section" aria-labelledby="deposit">
         <h2 id="deposit" className="text-h3">
-          Deposit and tax
+          Deposit, fees and tax
         </h2>
-        <div className="grid items-start gap-4 sm:grid-cols-3">
+        <div className="grid items-start gap-4 sm:grid-cols-2 xl:grid-cols-3">
           <Input {...fields.deposit} label="Self-drive deposit" inputMode="decimal" startIcon="₹" error={errors.deposit} />
           <Input {...fields.depositKept} label="Always kept from it" inputMode="decimal" endIcon="%" error={errors.depositKept} />
+          <Input {...fields.lateFee} label="Late return, per day" hint="For each day that has started." inputMode="decimal" startIcon="₹" error={errors.lateFee} />
+          <Input {...fields.fuelFee} label="Missing fuel" hint="For each eighth of a tank." inputMode="decimal" startIcon="₹" error={errors.fuelFee} />
           <Input {...fields.tax} label="Tax" inputMode="decimal" endIcon="%" error={errors.tax} />
         </div>
       </Card>

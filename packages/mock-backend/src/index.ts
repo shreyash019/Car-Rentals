@@ -14,12 +14,13 @@ import { createDocumentGateway } from "./gateways/documents";
 import { createDriverGateway, createDriverTripGateway } from "./gateways/driver";
 import { createPartnerDriverGateway, createPartnerGateway, createPartnerVehicleGateway, createPartnerWorkGateway } from "./gateways/partner";
 import { createCabGateway, createHourlyGateway, createSelfDriveGateway } from "./gateways/quoting";
-import { createBookingGateway, createFleetGateway, createPaymentGateway, createPlaceGateway, createTrackingGateway } from "./gateways/records";
+import { createBookingGateway, createFleetGateway, createPaymentGateway, createPlaceGateway } from "./gateways/records";
 import { createSessionGateway } from "./gateways/session";
 import { createAdminSupportGateway, createSupportGateway } from "./gateways/support";
+import { createTrackingGateway } from "./gateways/tracking";
 
 export type { MockOptions } from "./backend";
-export type { DemoControls, DemoSnapshot } from "./demo";
+export type { DemoControls, DemoSnapshot, TripDemo } from "./demo";
 export type { DemoSettings } from "./database";
 export { createMemoryStore } from "./database";
 export { SAMPLE_LOGIN } from "./gateways/session";

@@ -122,6 +122,6 @@ export {
   type BlockedRange,
 } from "./components/availability-calendar";
 export { ImageGallery, type ImageGalleryProps, type GalleryImage } from "./components/image-gallery";
-export { MapView, type MapViewProps, type MapMarker, type MapPoint } from "./components/map-view";
+export { MapView, type MapViewProps, type MapCar, type MapMarker, type MapPoint } from "./components/map-view";
 export { SideNav, type SideNavProps, type NavSection } from "./components/side-nav";
 export { ConsoleLayout, type ConsoleLayoutProps } from "./components/console-layout";

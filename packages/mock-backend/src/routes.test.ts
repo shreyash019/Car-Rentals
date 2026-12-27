@@ -1,7 +1,7 @@
 import type { Place } from "@car-rentals/contracts";
 import { describe, expect, it } from "vitest";
 import { PLACE_OPTIONS, samplePlace } from "./places";
-import { findRoute, roadDistanceKm } from "./routes";
+import { findApproach, findRoute, pointAlong, roadDistanceKm } from "./routes";
 
 /** Delhi with Gurugram, Noida, Ghaziabad and Faridabad. */
 const isInNcr = ({ lat, lng }: { lat: number; lng: number }) => lat > 28.3 && lat < 28.8 && lng > 76.9 && lng < 77.6;
@@ -39,4 +39,22 @@ it("has every place in Delhi NCR, with Gurugram and Noida, once each", () => {
   expect(PLACE_OPTIONS.every(isInNcr)).toBe(true);
   expect(PLACE_OPTIONS.map((p) => p.area)).toEqual(expect.arrayContaining(["Gurugram", "Noida", "Greater Noida", "Ghaziabad"]));
   expect(new Set(PLACE_OPTIONS.map((p) => p.id)).size).toBe(PLACE_OPTIONS.length);
+});
+
+it("comes to the station along real roads, and to other places in a straight line", () => {
+  const station = samplePlace("station");
+  const { points, isApproximate } = findApproach(station);
+  expect(isApproximate).toBe(false);
+  expect(points.length).toBeGreaterThanOrEqual(40);
+  expect(points.every(isInNcr)).toBe(true);
+  expect(points.at(-1)).toEqual(position(station));
+  expect(findApproach(samplePlace("hospital"))).toMatchObject({ isApproximate: true, points: { length: 2 } });
+});
+
+it("knows the place and the direction after a part of the way", () => {
+  const corner = [{ lat: 28.6, lng: 77.2 }, { lat: 28.61, lng: 77.2 }, { lat: 28.61, lng: 77.21 }];
+  expect(pointAlong(corner, 0)).toEqual({ point: corner[0], heading: 0 });
+  expect(pointAlong(corner, 0.25)).toMatchObject({ point: { lng: 77.2 }, heading: 0 });
+  expect(pointAlong(corner, 0.9)).toMatchObject({ point: { lat: 28.61 }, heading: 90 });
+  expect(pointAlong(corner, 1)).toEqual({ point: corner[2], heading: 90 });
 });

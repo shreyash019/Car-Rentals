@@ -19,7 +19,7 @@ import { toSearchAgain, type SearchAgain } from "./search-again";
 import { toSelfDriveText } from "./self-drive";
 import { BOOKING_STATE_VIEWS, type StateView } from "./state";
 
-type Marker = Point & { id: string; label: string; kind: "pickup" | "drop" | "car" };
+type Marker = Point & { id: string; label: string; kind: "pickup" | "drop" };
 
 export type TimelineEntryView = { id: string; title: string; time: string; isCurrent: boolean };
 
@@ -54,7 +54,8 @@ export type TripView = {
   searchAgain: SearchAgain;
 };
 
-export type LiveCarView = { marker: Marker; route: Point[]; eta?: string };
+/** `isApproximate`: the route is a straight line, because the roads aren't known. */
+export type LiveCarView = { marker: Point & { label: string }; route: Point[]; isApproximate: boolean; eta?: string };
 
 export const toTimeline = (timeline: { state: keyof typeof BOOKING_STATE_VIEWS; at: string }[]): TimelineEntryView[] =>
   timeline.map((entry, i) => ({
@@ -191,10 +192,11 @@ export function toTripView(details: BookingDetails): TripView | null {
   };
 }
 
-export function toLiveCarView({ position, route, etaMinutes }: TripLocation): LiveCarView {
+export function toLiveCarView({ position, route, isApproximate, etaMinutes }: TripLocation): LiveCarView {
   return {
-    marker: { id: "car", kind: "car", label: "Your car", ...position },
+    marker: { label: "Your car", ...position },
     route,
+    isApproximate,
     eta: etaMinutes > 0 ? `Arrives in about ${etaMinutes} min` : undefined,
   };
 }

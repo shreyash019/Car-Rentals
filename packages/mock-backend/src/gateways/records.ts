@@ -9,14 +9,13 @@ import {
   PlaceOptionSchema,
   TimeRangeSchema,
   RateTripSchema,
-  TripLocationSchema,
   VehicleSchema,
   VehicleSearchSchema,
   type Booking,
   type BookingDetails,
   type Role,
 } from "@car-rentals/contracts";
-import type { BookingGateway, FleetGateway, PaymentGateway, PlaceGateway, TrackingGateway } from "@car-rentals/core";
+import type { BookingGateway, FleetGateway, PaymentGateway, PlaceGateway } from "@car-rentals/core";
 import { z } from "zod";
 import { isListed, isVehicleFree } from "../availability";
 import { once, requireUser, type Backend } from "../backend";
@@ -35,7 +34,6 @@ import {
 } from "../lifecycle";
 import { PLACE_OPTIONS } from "../places";
 import { isOpenFor, toBusyTimes } from "../self-drive";
-import { locateCar } from "../tracking";
 import { moveBooking, movePayment } from "../transitions";
 import { canSee, findVisible } from "./visible";
 
@@ -123,13 +121,6 @@ export function createBookingGateway(backend: Backend): BookingGateway {
         });
         return toDetails(db, booking);
       }),
-  };
-}
-
-export function createTrackingGateway(backend: Backend): TrackingGateway {
-  return {
-    getLocation: (bookingId) =>
-      backend.request(id(bookingId), TripLocationSchema.nullable(), (input, ctx) => locateCar(findVisible(ctx, input), ctx.now)),
   };
 }
 

@@ -211,11 +211,31 @@ export const TripLocationSchema = z.object({
   position: PointSchema,
   /** The way the car is taking, start to end. */
   route: z.array(PointSchema).min(2),
+  /** The route is a straight line, because the roads aren't known. */
+  isApproximate: z.boolean(),
   /** Minutes until the car reaches the end of its route. 0 when it is waiting, or drives without a fixed end. */
   etaMinutes: z.int().nonnegative(),
   updatedAt: UtcDateTimeSchema,
 });
 export type TripLocation = z.infer<typeof TripLocationSchema>;
+
+/** One report of the car during a trip. New ones arrive every few seconds. */
+export const DriverPositionSchema = z.object({
+  bookingId: IdSchema,
+  latitude: z.number().min(-90).max(90),
+  longitude: z.number().min(-180).max(180),
+  /** Direction of travel in degrees: 0 is north, 90 is east. */
+  heading: z.number().min(0).lt(360),
+  /** When the car was there, not when the report was sent. */
+  recordedAt: UtcDateTimeSchema,
+  /** Goes up with every report of a booking, also after a new connection. An old or repeated report can be ignored. */
+  sequence: z.int().nonnegative(),
+  /** Road left to the pickup place, or to the drop during the trip. */
+  remainingMetres: z.int().nonnegative(),
+  /** Same meaning as in `TripLocation`. */
+  etaMinutes: z.int().nonnegative(),
+});
+export type DriverPosition = z.infer<typeof DriverPositionSchema>;
 
 /** One booking with everything a details page needs. */
 export const BookingDetailsSchema = z.object({

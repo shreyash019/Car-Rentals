@@ -1,11 +1,11 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MapView } from "../index";
 import type { MapEngineOptions } from "../lib/map-engine";
 
 // jsdom can't draw a real map, so the tests play the part of MapLibre.
 const { createMapEngine, engine } = vi.hoisted(() => {
-  const engine = { show: vi.fn(), destroy: vi.fn() };
+  const engine = { carElement: document.createElement("div"), show: vi.fn(), moveCar: vi.fn(), centreOnCar: vi.fn(), destroy: vi.fn() };
   return { engine, createMapEngine: vi.fn((options: unknown) => (void options, engine)) };
 });
 vi.mock("../lib/map-engine", () => ({ createMapEngine }));
@@ -110,6 +110,23 @@ describe("MapView with a real map", () => {
       act(() => vi.advanceTimersByTime(60_000));
       expect(screen.queryByText(FAILED)).toBeNull();
     });
+  });
+
+  it("moves the car without touching the rest, and offers to centre it after the map was moved", async () => {
+    const trip = (lat: number) => <MapView label="Trip" markers={MARKERS} route={MARKERS} car={{ label: "Your car", lat, lng: 77.2, heading: 90 }} styleUrl="https://maps.example/style" />;
+    const { rerender } = render(trip(28.5));
+    await waitFor(() => expect(engine.moveCar).toHaveBeenLastCalledWith({ lat: 28.5, lng: 77.2, heading: 90 }));
+    act(() => lastOptions().onReady());
+    rerender(trip(28.49));
+    expect(engine.moveCar).toHaveBeenLastCalledWith({ lat: 28.49, lng: 77.2, heading: 90 });
+    expect(engine.show).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("Your car")).toBeTruthy();
+
+    expect(screen.queryByRole("button", { name: "Centre on car" })).toBeNull();
+    act(() => lastOptions().onUserMove());
+    fireEvent.click(screen.getByRole("button", { name: "Centre on car" }));
+    expect(engine.centreOnCar).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("button", { name: "Centre on car" })).toBeNull();
   });
 
   it("removes the map when the page closes", async () => {

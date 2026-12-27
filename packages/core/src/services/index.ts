@@ -54,7 +54,7 @@ export function createServices(gateways: Gateways, now: () => Date = () => new D
     selfDrive: createSelfDriveService(gateways.fleet, gateways.selfDrive, now),
     session: createSessionService(gateways.session),
     support: createSupportService(gateways.support, now),
-    trips: createTripService(gateways.bookings, gateways.tracking),
+    trips: createTripService(gateways.bookings, gateways.tracking, gateways.cab, now),
   };
 }
 export type Services = ReturnType<typeof createServices>;

@@ -13,6 +13,7 @@ test("a customer finds a past booking in the list", async ({ page }) => {
   await page.getByRole("tab", { name: /^Upcoming/ }).click();
   await expect(page).toHaveURL(/tab=upcoming/);
   await page.getByRole("tab", { name: /^Past/ }).click();
+  await expect(page).toHaveURL(/tab=past/);
   await page.getByRole("tabpanel").getByRole("link", { name: "Self-drive" }).first().click();
   await expect(page).toHaveURL(/\/bookings\/booking-\d+$/);
   await page.goBack();

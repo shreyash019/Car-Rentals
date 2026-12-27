@@ -35,6 +35,6 @@ it("answers and closes a problem, and writes both down", async () => {
   expect(await screen.findByText(/^This problem is closed/)).toBeTruthy();
 
   renderAt("/audit", <History />);
-  expect(await screen.findByText("Closed a problem")).toBeTruthy();
-  expect(screen.getAllByText("Answered a problem").length).toBeGreaterThan(0);
+  expect(await screen.findByText("Closed a problem", { selector: "strong" })).toBeTruthy();
+  expect(screen.getAllByText("Answered a problem", { selector: "strong" }).length).toBeGreaterThan(0);
 });

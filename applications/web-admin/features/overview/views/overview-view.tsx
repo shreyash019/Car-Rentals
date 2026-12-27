@@ -45,7 +45,7 @@ function LinkListView({ items }: { items: OverviewState["history"] }): ReactNode
   return (
     <ul className="flex flex-col divide-y divide-border">
       {items.map(({ id, href, title, note }) => (
-        <li key={id} className="flex flex-col py-3">
+        <li key={id} className="flex flex-col py-3 first:pt-0">
           <Link href={href} className="link self-start">
             {title}
           </Link>

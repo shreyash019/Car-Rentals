@@ -41,6 +41,13 @@ describe("start page of a driver", () => {
     expect(await screen.findByText("Waiting for a trip")).toBeTruthy();
   });
 
+  it("tells a blocked driver why, and doesn't let them go online", async () => {
+    show({ isOnline: false, isApproved: true, blockedReason: "Please call us about your last trip." });
+    expect(await screen.findByText("You're blocked, so you get no new trips")).toBeTruthy();
+    expect(screen.getByText("Please call us about your last trip.")).toBeTruthy();
+    expect(screen.getByRole<HTMLInputElement>("switch").disabled).toBe(true);
+  });
+
   it("shows a planned trip", async () => {
     await logIn("driver5@example.com");
     renderAt("/driver", <DriverHome />);

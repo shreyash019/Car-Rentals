@@ -15,7 +15,10 @@ const button = (name: string) => screen.getByRole("button", { name });
 async function choosePlace(label: RegExp, text: string) {
   const field = await screen.findByRole("combobox", { name: label });
   await userEvent.type(field, text);
-  await userEvent.click(await screen.findByRole("option", { name: new RegExp(text) }));
+  // The best match is first, e.g. "Khan Market" before "Khan Market Metro".
+  const [best] = await screen.findAllByRole("option", { name: new RegExp(text) });
+  if (!best) throw new Error(`No place ${text}`);
+  await userEvent.click(best);
 }
 
 describe("search forms", () => {

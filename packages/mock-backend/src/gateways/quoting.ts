@@ -32,7 +32,7 @@ import { planExtension } from "../hourly";
 import { findBooking, nextId, saveBooking, startDriverSearch } from "../lifecycle";
 import { isOpenFor } from "../self-drive";
 import { priceCab, priceHourly, priceSelfDrive } from "../pricing";
-import { findRoute, roadDistanceKm } from "../routes";
+import { findRoute, loadRoads, roadDistanceKm } from "../routes";
 import { ETA_MINUTES } from "../tracking";
 import { findVisible } from "./visible";
 
@@ -70,8 +70,9 @@ const createInput = (value: unknown) => ({ schema: CreateBookingSchema, value })
 
 export function createCabGateway(backend: Backend): CabGateway {
   return {
-    getQuotes: (request) =>
-      backend.request({ schema: CabQuoteRequestSchema, value: request }, z.array(CabQuoteSchema), (input, ctx) => {
+    async getQuotes(request) {
+      await loadRoads();
+      return backend.request({ schema: CabQuoteRequestSchema, value: request }, z.array(CabQuoteSchema), (input, ctx) => {
         const distanceKm = roadDistanceKm(input.pickup, input.drop);
         const quotes = VehicleTypeSchema.options.map(
           (vehicleType): CabQuote => ({
@@ -86,10 +87,13 @@ export function createCabGateway(backend: Backend): CabGateway {
         );
         ctx.db.quotes.push(...quotes);
         return quotes;
-      }),
+      });
+    },
 
-    getRoute: (request) =>
-      backend.request({ schema: CabQuoteRequestSchema, value: request }, TripRouteSchema, ({ pickup, drop }) => findRoute(pickup, drop)),
+    async getRoute(request) {
+      await loadRoads();
+      return backend.request({ schema: CabQuoteRequestSchema, value: request }, TripRouteSchema, ({ pickup, drop }) => findRoute(pickup, drop));
+    },
 
     getQuote: (quoteId) =>
       backend.request({ schema: IdSchema, value: quoteId }, CabQuoteSchema, (id, ctx) => findQuote(ctx, id, "CAB")),

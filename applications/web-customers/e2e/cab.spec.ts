@@ -24,7 +24,7 @@ test("a cab trip from the home page to the rating", async ({ page }) => {
   await page.goto("/");
   for (const [field, place] of [["Pickup", "New Delhi Railway Station"], ["Drop", "Khan Market"]] as const) {
     await page.getByRole("combobox", { name: field }).first().fill(place);
-    await page.getByRole("option", { name: place }).click();
+    await page.getByRole("option", { name: place }).first().click();
   }
   await page.getByRole("button", { name: "See cab prices" }).click();
   await expect(page).toHaveURL("/cab?pickup=station&drop=market");
@@ -86,16 +86,18 @@ test("the map shows the way on the price page and the confirm page", async ({ pa
   await page.goto("/cab?pickup=station&drop=noida-market");
   await expect(map.locator(".maplibregl-map")).toBeVisible();
   await expect(map.locator(".maplibregl-marker")).toHaveCount(2);
-  await expect(page.getByText("Your trip is about 17.5 km.")).toBeVisible();
+  await expect(page.getByText("Your trip is about 16.2 km.")).toBeVisible();
   await expect(map.getByText(/Approximate route/)).toBeHidden();
 
   await page.getByRole("link", { name: "Choose Sedan" }).click();
   await expect(page).toHaveURL(/\/cab\/confirm/);
   await expect(map.locator(".maplibregl-map")).toBeVisible();
 
-  // The roads of this trip aren't saved, and the page says so.
-  await page.goto("/cab?pickup=airport&drop=gurugram-metro");
-  await expect(map.getByText(/Approximate route/)).toBeVisible();
+  // Any two places have a way by road, not only the well-known ones.
+  await page.goto("/cab?pickup=sector-29-gurugram&drop=dlf-mall-of-india");
+  await expect(page.getByRole("link", { name: "Choose Sedan" })).toBeVisible();
+  await expect(map.locator(".maplibregl-map")).toBeVisible();
+  await expect(map.getByText(/Approximate route/)).toBeHidden();
 });
 
 test("prices don't need the map server", async ({ page }) => {

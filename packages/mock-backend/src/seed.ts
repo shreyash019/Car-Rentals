@@ -23,7 +23,6 @@ import { toNotifications } from "./notifications";
 import { samplePlace } from "./places";
 import { sampleHandover, sampleReturn } from "./self-drive";
 import { DEFAULT_RATES, depositRefund, priceCab, priceHourly, priceSelfDrive } from "./pricing";
-import { roadDistanceKm } from "./routes";
 
 // People, businesses and street addresses here are invented. Only the areas of Delhi NCR are real. Phone numbers and number plates can't be real:
 // no Indian number starts with 00000, and no registration office has code 00.
@@ -161,6 +160,9 @@ const SEARCH = ["REQUESTED", "SEARCHING_DRIVER"] as const;
 const ASSIGNED = [...SEARCH, "DRIVER_ASSIGNED"] as const;
 const TRIP = [...ASSIGNED, "DRIVER_ARRIVED", "IN_PROGRESS"] as const;
 
+/** From the station to Cyber City by road. Fixed, because the sample data must not wait for the roads. */
+export const SAMPLE_TRIP_KM = 23.9;
+
 const CAB_BOOKINGS: CabSpec[] = [
   [2, 0, 0, 0, 1, ["REQUESTED"]],
   [3, 0, 0, 0, 1, SEARCH],
@@ -272,8 +274,7 @@ export function seedDatabase(now: Date): Database {
     const state = lastState(path);
     const hasDriver = path.includes("DRIVER_ASSIGNED");
     const base = common(customer, start, hours);
-    const distanceKm = roadDistanceKm(samplePlace("station"), samplePlace("tech-park"));
-    const price = priceCab(DEFAULT_RATES, vehicle.type, distanceKm);
+    const price = priceCab(DEFAULT_RATES, vehicle.type, SAMPLE_TRIP_KM);
     // A cab is requested when its trip starts, so an old trip runs from there. One that is still open ends at "now".
     const timeline = start < 0 ? timelineOf(path, start + (path.length - 1) * 0.2, 0.2) : timelineOf(path, 0);
     bookings.push({
@@ -285,7 +286,7 @@ export function seedDatabase(now: Date): Database {
       timeline,
       pickup: samplePlace("station"),
       drop: samplePlace("tech-park"),
-      distanceKm,
+      distanceKm: SAMPLE_TRIP_KM,
       vehicleType: vehicle.type,
       ...(hasDriver && { vehicleId: vehicle.id, driverId: byIndex(DRIVERS, driver).id, startCode: "4821" }),
       ...(state === "COMPLETED" && { paymentId: addPayment(base.id, price.totalPaise, "SUCCEEDED", 0, start + hours) }),

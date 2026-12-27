@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import {
   Button as AriaButton,
   ComboBox as AriaComboBox,
@@ -15,6 +15,7 @@ import {
 } from "react-aria-components";
 import { cn } from "../lib/cn";
 import { controlVariants, type ControlVariantProps } from "../lib/control";
+import { searchItems } from "../lib/search-items";
 import { CheckIcon, ChevronDownIcon } from "./icons";
 
 export type ComboboxItem = {
@@ -57,7 +58,10 @@ export type ComboboxProps = Omit<
     >;
   };
 
-/** Searchable select: type to filter, arrows to move, Enter to pick. */
+/** More rows make the list slow, and nobody reads them. */
+const MOST_SHOWN = 50;
+
+/** Searchable select: type to filter, arrows to move, Enter to pick. A long list shows the best matches only. */
 export function Combobox({
   items,
   label,
@@ -70,13 +74,34 @@ export function Combobox({
   isRequired,
   className,
   classNames = {},
+  onInputChange,
+  onOpenChange,
   ...props
 }: ComboboxProps) {
+  const [query, setQuery] = useState("");
+  const matches = useMemo(() => searchItems(items, query), [items, query]);
+  const selected = props.selectedKey ?? props.value ?? props.defaultSelectedKey ?? props.defaultValue;
+  const shown = useMemo(() => {
+    const first = matches.slice(0, MOST_SHOWN);
+    // The field reads the name of the chosen item from the list, so it always has to be there.
+    const chosen = query ? undefined : items.find((item) => item.id === selected);
+    return chosen && !first.includes(chosen) ? [chosen, ...first] : first;
+  }, [items, matches, query, selected]);
 
   return (
     <AriaComboBox
       {...props}
-      defaultItems={items}
+      items={shown}
+      onInputChange={(text) => {
+        // The name of the chosen item isn't a search.
+        setQuery(items.some((item) => item.id === selected && item.label === text) ? "" : text);
+        onInputChange?.(text);
+      }}
+      onOpenChange={(isOpen, trigger) => {
+        // Opened by a click or the focus: show everything, not only what matches the chosen item.
+        if (isOpen && trigger !== "input") setQuery("");
+        onOpenChange?.(isOpen, trigger);
+      }}
       disabledKeys={items.filter((i) => i.disabled).map((i) => i.id)}
       isRequired={isRequired}
       isInvalid={Boolean(error)}
@@ -166,6 +191,9 @@ export function Combobox({
             </ListBoxItem>
           )}
         </ListBox>
+        {matches.length > MOST_SHOWN && (
+          <p className="border-t border-border px-3 py-2 text-caption text-muted-foreground">Type more to find the others.</p>
+        )}
       </Popover>
     </AriaComboBox>
   );

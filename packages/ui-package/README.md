@@ -498,6 +498,15 @@ One date plus a time from a list. The value has no time zone, and is `null` unti
 > **Date pickers and `<Suspense>`:** `DateTimePicker`, `DateRangePicker` and `AvailabilityCalendar` read
 > today's date. Render them inside `<Suspense>` with a skeleton, or the production build of the page fails.
 
+### Combobox
+
+A select that people can type in. It also finds words in the `description`, in any order: "29 gurugram" finds "Sector 29". The best
+matches come first. It draws at most 50 rows, so thousands of items stay fast.
+
+```tsx
+<Combobox label="Pickup" items={places} selectedKey={value} onSelectionChange={setValue} menuTrigger="focus" />
+```
+
 ### OtpInput
 
 Login code or trip start code. Paste and phone autofill work.

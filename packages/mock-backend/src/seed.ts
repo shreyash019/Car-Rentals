@@ -1,0 +1,380 @@
+import type {
+  Booking,
+  CabBooking,
+  Centre,
+  CheckState,
+  Deposit,
+  DocumentRecord,
+  Driver,
+  HourlyBooking,
+  Partner,
+  Payment,
+  SelfDriveBooking,
+  User,
+  Vehicle,
+  VehicleType,
+} from "@car-rentals/contracts";
+import type { Database } from "./database";
+import { samplePlace } from "./places";
+import { DEFAULT_RATES, depositRefund, priceCab, priceHourly, priceSelfDrive, roadDistanceKm } from "./pricing";
+
+// Everyone and everything here is invented. Phone numbers and number plates can't be real:
+// no Indian number starts with 00000, and no registration office has code 00.
+
+const HOUR_MS = 3_600_000;
+const pad = (n: number, size = 2) => String(n).padStart(size, "0");
+const phone = (n: number) => `+91 00000 ${pad(n, 5)}`;
+
+const CENTRES: Centre[] = (
+  [
+    ["Airport Centre", "1 Terminal Road", 13.1935, 77.7012, "00:00", "23:59"],
+    ["Central Centre", "24 Station Street", 12.9765, 77.5731, "07:00", "22:00"],
+    ["Lakeside Centre", "8 Lake View Road", 12.9301, 77.6805, "08:00", "21:00"],
+    ["North Centre", "112 University Avenue", 13.0252, 77.5712, "08:00", "20:00"],
+    ["South Centre", "5 Garden Cross", 12.9081, 77.5855, "08:00", "20:00"],
+    ["East Centre", "77 Orchard Main Road", 12.9843, 77.7281, "09:00", "20:00"],
+  ] as const
+).map(([name, address, lat, lng, opensAt, closesAt], i) => ({
+  id: `centre-${i + 1}`,
+  name,
+  address,
+  phone: phone(100 + i),
+  place: { label: name, lat, lng },
+  opensAt,
+  closesAt,
+}));
+
+const PARTNERS: Partner[] = (
+  [
+    ["Blue Lotus Cars", "Asha Verma", "APPROVED"],
+    ["Hillside Rentals", "Rohan Mehta", "APPROVED"],
+    ["Sunrise Mobility", "Neha Kapoor", "APPROVED"],
+    ["Metro Wheels", "Imran Sheikh", "APPROVED"],
+    ["Coastal Drives", "Leela Nair", "IN_REVIEW"],
+    ["Green Mile Cars", "Vikram Rao", "SUBMITTED"],
+    ["Silver Oak Travels", "Farah Khan", "REJECTED"],
+    ["Northstar Fleet", "Dev Malhotra", "DRAFT"],
+  ] as const
+).map(([name, contactName, state], i) => ({
+  id: `partner-${i + 1}`,
+  name,
+  contactName,
+  email: `partner${i + 1}@example.com`,
+  phone: phone(200 + i),
+  state,
+}));
+
+const DRIVER_NAMES = [
+  "Arjun Das", "Kavita Joshi", "Manoj Pillai", "Sana Ali", "Ravi Shetty",
+  "Pooja Menon", "Harish Gowda", "Meera Iyer", "Joseph Mathew", "Anil Yadav",
+  "Divya Reddy", "Karan Gill", "Fatima Noor", "Suresh Babu", "Tara Bose",
+];
+const DRIVER_STATES: Record<number, CheckState> = { 12: "IN_REVIEW", 13: "SUBMITTED", 14: "REJECTED" };
+
+const DRIVERS: Driver[] = DRIVER_NAMES.map((name, i) => ({
+  id: `driver-${i + 1}`,
+  partnerId: `partner-${(i % 4) + 1}`,
+  name,
+  phone: phone(300 + i),
+  rating: 4 + (i % 10) / 10,
+  isOnline: i < 10,
+  state: DRIVER_STATES[i] ?? "APPROVED",
+}));
+
+type CarSpec = [name: string, type: VehicleType, seats: number, fuel: Vehicle["fuel"], transmission: Vehicle["transmission"], dailyRupees: number];
+const CARS: CarSpec[] = [
+  ["Maruti Swift", "HATCHBACK", 5, "PETROL", "MANUAL", 900],
+  ["Hyundai i20", "HATCHBACK", 5, "PETROL", "AUTOMATIC", 1100],
+  ["Tata Tiago EV", "HATCHBACK", 5, "ELECTRIC", "AUTOMATIC", 1200],
+  ["Maruti Baleno", "HATCHBACK", 5, "CNG", "MANUAL", 950],
+  ["Renault Kwid", "HATCHBACK", 5, "PETROL", "MANUAL", 850],
+  ["Honda City", "SEDAN", 5, "PETROL", "AUTOMATIC", 1700],
+  ["Hyundai Verna", "SEDAN", 5, "PETROL", "MANUAL", 1600],
+  ["Maruti Dzire", "SEDAN", 5, "CNG", "MANUAL", 1300],
+  ["Skoda Slavia", "SEDAN", 5, "PETROL", "AUTOMATIC", 1900],
+  ["Tata Tigor", "SEDAN", 5, "CNG", "MANUAL", 1250],
+  ["Hyundai Creta", "SUV", 5, "DIESEL", "AUTOMATIC", 2400],
+  ["Mahindra XUV700", "SUV", 7, "DIESEL", "AUTOMATIC", 3200],
+  ["Toyota Innova", "SUV", 7, "DIESEL", "MANUAL", 3000],
+  ["Kia Seltos", "SUV", 5, "PETROL", "MANUAL", 2300],
+  ["Tata Nexon EV", "SUV", 5, "ELECTRIC", "AUTOMATIC", 2500],
+  ["BMW 3 Series", "PREMIUM", 5, "PETROL", "AUTOMATIC", 8500],
+  ["Mercedes C-Class", "PREMIUM", 5, "DIESEL", "AUTOMATIC", 9000],
+  ["Audi A4", "PREMIUM", 5, "PETROL", "AUTOMATIC", 8800],
+  ["Maruti Ertiga", "SUV", 7, "CNG", "MANUAL", 2000],
+  ["Volkswagen Virtus", "SEDAN", 5, "PETROL", "MANUAL", 1750],
+];
+const CAR_STATES: Record<number, CheckState> = { 18: "IN_REVIEW", 19: "REJECTED" };
+
+const VEHICLES: Vehicle[] = CARS.map(([name, type, seats, fuel, transmission, dailyRupees], i) => ({
+  id: `vehicle-${i + 1}`,
+  partnerId: `partner-${(i % 4) + 1}`,
+  centreId: `centre-${(i % 6) + 1}`,
+  name,
+  type,
+  plate: `XX 00 CR ${pad(i + 1, 4)}`,
+  year: 2020 + (i % 6),
+  seats,
+  transmission,
+  fuel,
+  rating: 3.9 + (i % 11) / 10,
+  dailyRatePaise: dailyRupees * 100,
+  imageUrls: [],
+  state: CAR_STATES[i] ?? "APPROVED",
+}));
+
+const USERS: User[] = [
+  { id: "user-1", role: "CUSTOMER", name: "Priya Sharma", email: "priya@example.com", phone: phone(1), licenceState: "APPROVED" },
+  { id: "user-2", role: "CUSTOMER", name: "Aman Gupta", email: "aman@example.com", phone: phone(2), licenceState: "IN_REVIEW" },
+  { id: "user-3", role: "CUSTOMER", name: "Nisha Thomas", email: "nisha@example.com", phone: phone(3), licenceState: "REJECTED" },
+  { id: "user-4", role: "PARTNER", name: "Asha Verma", email: "partner1@example.com", phone: phone(200), partnerId: "partner-1" },
+  { id: "user-5", role: "DRIVER", name: "Arjun Das", email: "arjun@example.com", phone: phone(300), driverId: "driver-1" },
+  { id: "user-6", role: "ADMIN", name: "Maya Pinto", email: "admin@example.com", phone: phone(6) },
+  { id: "user-7", role: "CENTRE_STAFF", name: "Rahul Sen", email: "centre@example.com", phone: phone(7), centreId: "centre-1" },
+];
+
+// --- Bookings: [customer, car, driver, hours from now, length in hours, states so far] ---
+
+type Path<S> = readonly [S, ...S[]];
+type CabSpec = [customer: number, car: number, driver: number, start: number, hours: number, path: Path<CabBooking["state"]>];
+type HourlySpec = [customer: number, car: number, driver: number, start: number, hours: number, path: Path<HourlyBooking["state"]>];
+type SelfSpec = [customer: number, car: number, start: number, hours: number, path: Path<SelfDriveBooking["state"]>];
+
+const SEARCH = ["REQUESTED", "SEARCHING_DRIVER"] as const;
+const ASSIGNED = [...SEARCH, "DRIVER_ASSIGNED"] as const;
+const TRIP = [...ASSIGNED, "DRIVER_ARRIVED", "IN_PROGRESS"] as const;
+
+const CAB_BOOKINGS: CabSpec[] = [
+  [2, 0, 0, 0, 1, ["REQUESTED"]],
+  [3, 0, 0, 0, 1, SEARCH],
+  [1, 1, 1, 0, 1, ASSIGNED],
+  [2, 5, 2, 0, 1, [...ASSIGNED, "DRIVER_ARRIVED"]],
+  [3, 6, 3, 0, 1, TRIP],
+  [1, 7, 4, -50, 1, [...TRIP, "COMPLETED"]],
+  [2, 8, 5, -120, 1, [...TRIP, "COMPLETED"]],
+  [1, 9, 6, -200, 2, [...TRIP, "COMPLETED"]],
+  [1, 0, 0, -75, 1, [...SEARCH, "NO_DRIVER_FOUND"]],
+  [2, 0, 0, -99, 1, [...SEARCH, "CANCELLED"]],
+];
+
+const PAID = ["PENDING_PAYMENT", "CONFIRMED"] as const;
+
+const HOURLY_BOOKINGS: HourlySpec[] = [
+  [2, 10, 0, 30, 4, ["PENDING_PAYMENT"]],
+  [1, 11, 0, 72, 8, PAID],
+  [2, 12, 7, 5, 6, [...PAID, "DRIVER_ASSIGNED"]],
+  [3, 13, 8, -1, 5, [...PAID, "DRIVER_ASSIGNED", "IN_PROGRESS"]],
+  [1, 14, 9, -150, 4, [...PAID, "DRIVER_ASSIGNED", "IN_PROGRESS", "COMPLETED"]],
+  [2, 10, 0, -30, 3, ["PENDING_PAYMENT", "EXPIRED"]],
+  [1, 11, 0, -20, 5, [...PAID, "CANCELLED"]],
+];
+
+const HANDED_OVER = [...PAID, "READY_FOR_PICKUP", "PICKED_UP"] as const;
+
+// Car 0, 6 and 12 belong to centre 1, where the sample centre staff works.
+const SELF_DRIVE_BOOKINGS: SelfSpec[] = [
+  [1, 2, 48, 48, ["PENDING_PAYMENT"]],
+  [1, 15, 96, 72, PAID],
+  [1, 6, 26, 24, [...PAID, "READY_FOR_PICKUP"]],
+  [1, 3, -20, 48, HANDED_OVER],
+  [1, 0, -60, 48, [...HANDED_OVER, "OVERDUE"]],
+  [1, 12, -51, 48, [...HANDED_OVER, "RETURNED"]],
+  [1, 16, -75, 72, [...HANDED_OVER, "RETURNED", "INSPECTED"]],
+  [1, 4, -240, 48, [...HANDED_OVER, "RETURNED", "INSPECTED", "COMPLETED"]],
+  [1, 17, -400, 72, [...HANDED_OVER, "RETURNED", "INSPECTED", "COMPLETED"]],
+  [1, 4, -90, 24, ["PENDING_PAYMENT", "EXPIRED"]],
+  [1, 2, -140, 24, [...PAID, "CANCELLED"]],
+  [1, 3, -170, 24, [...PAID, "READY_FOR_PICKUP", "NO_SHOW"]],
+  [2, 9, -300, 24, [...HANDED_OVER, "RETURNED", "INSPECTED", "COMPLETED"]],
+];
+
+const byIndex = <T>(items: readonly T[], index: number): T => {
+  const item = items[index];
+  if (item === undefined) throw new Error(`Sample data is wrong: nothing at ${index}`);
+  return item;
+};
+
+/** Sample data. Dates are set around `now`, so "upcoming" bookings never end up in the past. */
+export function seedDatabase(now: Date): Database {
+  const base = now.getTime();
+  const at = (hours: number) => new Date(base + hours * HOUR_MS).toISOString();
+  const bookings: Booking[] = [];
+  const payments: Payment[] = [];
+  const deposits: Deposit[] = [];
+
+  /** Spreads the states over the last hours before now (or before the trip ended). */
+  const timelineOf = <S>(path: Path<S>, lastHours: number, stepHours = 0.1) =>
+    path.map((state, i) => ({ state, at: at(lastHours - (path.length - 1 - i) * stepHours) }));
+
+  const lastState = <S>(path: Path<S>): S => path[path.length - 1] ?? path[0];
+
+  function addPayment(bookingId: string, amountPaise: number, state: Payment["state"], refundedPaise: number, when: number) {
+    const id = `payment-${payments.length + 1}`;
+    payments.push({ id, bookingId, amountPaise, state, refundedPaise, createdAt: at(when), updatedAt: at(when) });
+    return id;
+  }
+
+  const common = (customer: number, start: number, hours: number) => {
+    const createdHours = Math.min(start, 0) - 1;
+    return {
+      id: `booking-${bookings.length + 1}`,
+      customerId: `user-${customer}`,
+      range: { start: at(start), end: at(start + hours) },
+      createdAt: at(createdHours),
+    };
+  };
+
+  for (const [customer, car, driver, start, hours, path] of CAB_BOOKINGS) {
+    const vehicle = byIndex(VEHICLES, car);
+    const state = lastState(path);
+    const hasDriver = path.includes("DRIVER_ASSIGNED");
+    const base = common(customer, start, hours);
+    const distanceKm = roadDistanceKm(samplePlace("station"), samplePlace("tech-park"));
+    const price = priceCab(DEFAULT_RATES, vehicle.type, distanceKm);
+    // A cab is requested when its trip starts, so an old trip runs from there. One that is still open ends at "now".
+    const timeline = start < 0 ? timelineOf(path, start + (path.length - 1) * 0.2, 0.2) : timelineOf(path, 0);
+    bookings.push({
+      ...base,
+      createdAt: timeline[0]?.at ?? base.createdAt,
+      mode: "CAB",
+      state,
+      price,
+      timeline,
+      pickup: samplePlace("station"),
+      drop: samplePlace("tech-park"),
+      distanceKm,
+      vehicleType: vehicle.type,
+      ...(hasDriver && { vehicleId: vehicle.id, driverId: byIndex(DRIVERS, driver).id, startCode: "4821" }),
+      ...(state === "COMPLETED" && { paymentId: addPayment(base.id, price.totalPaise, "SUCCEEDED", 0, start + hours) }),
+    });
+  }
+
+  for (const [customer, car, driver, start, hours, path] of HOURLY_BOOKINGS) {
+    const vehicle = byIndex(VEHICLES, car);
+    const state = lastState(path);
+    const base = common(customer, start, hours);
+    const expectedKm = hours * 10;
+    const price = priceHourly(DEFAULT_RATES, vehicle.type, expectedKm, base.range);
+    const refunded = state === "CANCELLED";
+    bookings.push({
+      ...base,
+      mode: "HOURLY",
+      state,
+      price,
+      timeline: timelineOf(path, Math.min(0, start + hours)),
+      pickup: samplePlace("airport"),
+      expectedKm,
+      vehicleType: vehicle.type,
+      vehicleId: vehicle.id,
+      holdExpiresAt: at(state === "PENDING_PAYMENT" ? 1 : Math.min(start, 0)),
+      ...(path.includes("DRIVER_ASSIGNED") && { driverId: byIndex(DRIVERS, driver).id, startCode: "7350" }),
+      ...(state === "COMPLETED" && {
+        finalBill: { usedMinutes: hours * 60, usedKm: expectedKm, price, paidPaise: price.totalPaise, differencePaise: 0 },
+      }),
+      ...(refunded && { cancelReason: "REQUESTED" as const }),
+      ...(path.includes("CONFIRMED") && {
+        paymentId: addPayment(base.id, price.totalPaise, refunded ? "REFUNDED" : "SUCCEEDED", refunded ? price.totalPaise : 0, Math.min(start, 0)),
+      }),
+    });
+  }
+
+  for (const [customer, car, start, hours, path] of SELF_DRIVE_BOOKINGS) {
+    const vehicle = byIndex(VEHICLES, car);
+    const state = lastState(path);
+    const base = common(customer, start, hours);
+    const { price, depositPaise, depositDeductionPaise } = priceSelfDrive(DEFAULT_RATES, vehicle.dailyRatePaise, base.range);
+    const paid = path.includes("CONFIRMED");
+    const depositId = `deposit-${deposits.length + 1}`;
+    const updatedAt = at(Math.min(0, start + hours));
+
+    // One completed booking has damage charges larger than the deposit.
+    const forfeited = car === 17;
+    const extraChargesPaise = forfeited ? depositPaise : 0;
+    const settled = depositRefund(depositPaise, depositDeductionPaise, extraChargesPaise);
+    const refundedPaise =
+      state === "CANCELLED" ? depositPaise : state === "COMPLETED" ? settled : 0;
+    const depositState: Deposit["state"] = !paid
+      ? "NOT_PAID"
+      : state === "CANCELLED"
+        ? "REFUNDED"
+        : state === "INSPECTED"
+          ? "REFUND_PENDING"
+          : state === "COMPLETED"
+            ? forfeited
+              ? "FORFEITED"
+              : "REFUNDED"
+            : "HELD";
+    deposits.push({
+      id: depositId,
+      bookingId: base.id,
+      state: depositState,
+      amountPaise: depositPaise,
+      deductionPaise: depositDeductionPaise,
+      extraChargesPaise,
+      refundedPaise,
+      updatedAt,
+    });
+
+    const paymentState: Payment["state"] =
+      state === "CANCELLED" ? "REFUNDED" : refundedPaise > 0 ? "PARTIALLY_REFUNDED" : "SUCCEEDED";
+    const paymentRefund = state === "CANCELLED" ? price.totalPaise : refundedPaise;
+    bookings.push({
+      ...base,
+      mode: "SELF_DRIVE",
+      state,
+      price,
+      timeline: timelineOf(path, Math.min(0, start + hours)),
+      centreId: vehicle.centreId,
+      vehicleId: vehicle.id,
+      depositId,
+      holdExpiresAt: at(state === "PENDING_PAYMENT" ? 1 : Math.min(start, 0)),
+      ...(paid && { paymentId: addPayment(base.id, price.totalPaise, paymentState, paymentRefund, Math.min(start, 0)) }),
+      ...(state === "EXPIRED" && { paymentId: addPayment(base.id, price.totalPaise, "FAILED", 0, Math.min(start, 0)) }),
+    });
+  }
+
+  const licence = (n: number, user: string, state: CheckState, rejectionReason?: string): DocumentRecord => ({
+    id: `document-${n}`,
+    ownerType: "CUSTOMER",
+    ownerId: user,
+    kind: "DRIVING_LICENCE",
+    fileName: "sample-licence.pdf",
+    state,
+    updatedAt: at(-72),
+    ...(rejectionReason && { rejectionReason }),
+  });
+
+  return {
+    version: 4,
+    revision: 0,
+    sequence: 1000,
+    settings: {
+      userId: null,
+      slowNetwork: false,
+      paymentResult: "SUCCESS",
+      noDriverFound: false,
+      carTakenDuringCheckout: false,
+      tripEnd: "ON_TIME",
+    },
+    rates: DEFAULT_RATES,
+    users: USERS,
+    verifications: [],
+    partners: PARTNERS,
+    drivers: DRIVERS,
+    centres: CENTRES,
+    vehicles: VEHICLES,
+    documents: [
+      licence(1, "user-1", "APPROVED"),
+      licence(2, "user-2", "IN_REVIEW"),
+      licence(3, "user-3", "REJECTED", "The photo is blurred. Please upload a clear one."),
+    ],
+    quotes: [],
+    bookings,
+    payments,
+    deposits,
+    ratings: [],
+    driverSearches: [],
+    unclearPaymentIds: [],
+    completedActions: {},
+  };
+}

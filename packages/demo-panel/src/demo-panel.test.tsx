@@ -1,0 +1,53 @@
+import { createMemoryStore, createMockBackend } from "@car-rentals/mock-backend";
+import { UIProvider } from "@car-rentals/ui";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import { DemoPanelView } from "./demo-panel-view";
+import { useDemoPanel } from "./use-demo-panel";
+
+function setUp() {
+  const { demo } = createMockBackend({ store: createMemoryStore() });
+  const onDataChange = vi.fn();
+  const Panel = () => <DemoPanelView panel={useDemoPanel(demo, onDataChange)} />;
+  render(<UIProvider><Panel /></UIProvider>);
+  return { demo, onDataChange };
+}
+
+describe("demo panel", () => {
+  it("shows the demo note and doesn't reload data at the start", () => {
+    const { onDataChange } = setUp();
+    expect(screen.getByText("Demo: sample data, no real bookings or payments.")).toBeTruthy();
+    expect(onDataChange).not.toHaveBeenCalled();
+  });
+
+  it("changes settings, moves a booking and reloads data each time", async () => {
+    const { demo, onDataChange } = setUp();
+    await userEvent.click(screen.getByRole("button", { name: "Demo controls" }));
+    await userEvent.selectOptions(screen.getByLabelText("Use the site as"), "Admin: Maya Pinto");
+    expect(demo.getSnapshot().settings.userId).toBe("user-6");
+    await userEvent.click(screen.getByRole("switch", { name: /Slow network/ }));
+    expect(demo.getSnapshot().settings.slowNetwork).toBe(true);
+
+    await userEvent.selectOptions(screen.getByLabelText("Hourly trips end"), "50 minutes late, 10 km more");
+    expect(demo.getSnapshot().settings.tripEnd).toBe("LATE");
+
+    await userEvent.selectOptions(screen.getByLabelText("Move a booking to its next state"), "booking-1");
+    await userEvent.click(screen.getByRole("button", { name: "Move forward" }));
+    expect(demo.getSnapshot().openBookings.find((b) => b.id === "booking-1")?.state).toBe("SEARCHING_DRIVER");
+    expect(screen.getByText("booking-1 moved to its next state")).toBeTruthy();
+    expect(onDataChange).toHaveBeenCalledTimes(4);
+  });
+
+  it("lets the driver cancel only when there is a driver", async () => {
+    const { demo } = setUp();
+    await userEvent.click(screen.getByRole("button", { name: "Demo controls" }));
+    const booking = screen.getByLabelText("Move a booking to its next state");
+    const cancel = screen.getByRole<HTMLButtonElement>("button", { name: "Driver cancels" });
+    await userEvent.selectOptions(booking, "booking-1");
+    expect(cancel.disabled).toBe(true);
+    await userEvent.selectOptions(booking, "booking-3");
+    await userEvent.click(cancel);
+    expect(demo.getSnapshot().openBookings.find((b) => b.id === "booking-3")?.state).toBe("SEARCHING_DRIVER");
+  });
+});

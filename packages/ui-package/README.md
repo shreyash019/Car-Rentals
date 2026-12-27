@@ -43,7 +43,7 @@ applications/<app>/app/layout.tsx    ← imports globals.css, BRAND metadata, th
 
 1. Use **role** colors (`bg-primary`, `text-muted-foreground`), never palette colors (`bg-blue-600`, `#1d4ed8`).
 2. Every background role has a matching `-foreground` text color. Use them together, or use the `tone-*` class that sets both.
-3. Don't write `dark:` classes for colors. The role colors already switch in dark mode.
+3. Don't write `dark:` classes for colors. The role colors already switch in dark mode. Printed pages always use the light colors.
 4. Use the type classes (`text-h1` … `text-caption`) instead of `text-3xl md:text-5xl`. They scale with the screen on their own.
 5. Wrap pages in `page-container` (not Tailwind's `container`). Use `auto-grid` for card lists. Don't set fixed pixel widths on layout boxes.
 6. Don't use Tailwind's built-in palette (`bg-gray-50`, `text-zinc-600`, `bg-sky-200`). Its greys and blues differ from the theme's.
@@ -463,6 +463,109 @@ Links to a page in **another app**. This does a full page load.
 ```
 
 Inside the same app, use `next/link`.
+
+### All other components
+
+Import them from `@car-rentals/ui`. Each prop is described in the component's file in `src/components/`.
+
+| Group | Components |
+|---|---|
+| Forms | `Input` `Textarea` `Select` `Combobox` `NumberInput` `Checkbox` `CheckboxGroup` `RadioGroup` `Switch` `FileUpload` `DateRangePicker` `DateTimePicker` `OtpInput` `RatingInput` `FormField` |
+| Data | `Price` `PriceBreakdown` `Avatar` `Rating` `Tabs` `Accordion` `Stepper` `Timeline` `StatCard` `ImageGallery` `MapView` `AvailabilityCalendar` |
+| Feedback | `Alert` `toast` `Toaster` `Spinner` `Skeleton` `TableSkeleton` `EmptyState` `Tooltip` |
+| Overlays | `Dialog` `ConfirmDialog` `Drawer` `Popover` `DropdownMenu`. Open them with a `TriggerButton`. If a focused button inside is disabled, the dialog takes the focus, so Esc keeps working. |
+| Page frame | `AppHeader` `AppFooter` `ConsoleLayout` `SideNav` `Breadcrumbs` `Pagination` `UIProvider` |
+| Other | icons such as `CalendarIcon`, `StarField`, `formatPrice`, and date helpers such as `today` and `parseDate` |
+
+### DateTimePicker
+
+One date plus a time from a list. The value has no time zone, and is `null` until both parts are chosen.
+
+```tsx
+<DateTimePicker label="Pick-up" value={start} onChange={setStart} minValue={earliest} minuteStep={30} />
+```
+
+> **Date pickers and `<Suspense>`:** `DateTimePicker`, `DateRangePicker` and `AvailabilityCalendar` read
+> today's date. Render them inside `<Suspense>` with a skeleton, or the production build of the page fails.
+
+### OtpInput
+
+Login code or trip start code. Paste and phone autofill work.
+
+```tsx
+<OtpInput label="Start code" length={4} value={code} onChange={setCode} onComplete={startTrip} error={error} />
+```
+
+### RatingInput
+
+Lets someone give stars. The value is `null` until they choose. To show a score, use `Rating`.
+
+```tsx
+<RatingInput label="How was your driver?" value={stars} onChange={setStars} error={error} required />
+```
+
+### PriceBreakdown
+
+Amounts are in **rupees**. `total` is shown as given; the component never adds it up.
+
+```tsx
+<PriceBreakdown
+  lines={[{ id: "rental", label: "Rental", detail: "2 days × ₹900", amount: 1800 }]}
+  total={6800}
+  note="₹4,900 of the deposit is refunded after the car is returned."
+/>
+```
+
+### Timeline
+
+What happened and when. `status` is `complete` (default), `current`, `upcoming` or `failed`.
+For steps the user works through, use `Stepper`.
+
+```tsx
+<Timeline items={[{ id: "1", title: "Confirmed", time: "27 Dec, 10:00 am" }, { id: "2", title: "Driver assigned", status: "current" }]} />
+```
+
+### StatCard
+
+One number for a dashboard. `trend.tone` (`good`, `bad`, `neutral`) says if the change is good.
+
+```tsx
+<StatCard label="Trips today" value="18" trend={{ direction: "up", label: "4 more than yesterday", tone: "good" }} />
+```
+
+### AvailabilityCalendar
+
+Always-open calendar. Taken days are crossed out. Both ends of a range are included.
+
+```tsx
+<AvailabilityCalendar label="Availability of Honda City" blockedRanges={taken} value={range} onChange={setRange} minValue={today(getLocalTimeZone())} />
+```
+
+### ImageGallery
+
+```tsx
+<ImageGallery label="Photos of Honda City" images={[{ src: "/city-front.jpg", alt: "Front of the car" }]} />
+```
+
+### MapView
+
+A simple drawing for the demo, not a real map. Marker `kind`: `place`, `pickup`, `drop` or `car`.
+A `car` slides to its new place when its position changes.
+
+```tsx
+<MapView label="Trip to the airport" markers={[{ id: "a", label: "Station", kind: "pickup", lat: 12.98, lng: 77.57 }]} route={points} />
+```
+
+### ConsoleLayout and SideNav
+
+Page frame for the partner and admin apps: a sidebar on large screens, a menu drawer on small ones.
+Paths don't include the app's basePath; `UIProvider` adds it.
+
+```tsx
+<ConsoleLayout badge={<Badge>Admin</Badge>} sections={sections} currentHref={usePathname()}>
+  {children}
+</ConsoleLayout>
+```
 
 ### cn()
 

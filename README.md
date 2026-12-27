@@ -6,7 +6,7 @@ One website to get a car in three ways:
 - **Hourly:** a car and driver for a few hours or days
 - **Self-drive:** pick a car at a centre and drive it yourself
 
-> The frontend is in progress and will run on sample data. There are no real bookings or payments.
+> The frontend is in progress and runs on sample data. There are no real bookings or payments.
 
 ## Apps
 
@@ -18,7 +18,17 @@ Three Next.js apps that work as one website. Always open them through the custom
 | `applications/web-providers` | Partners and drivers | http://localhost:3001/providers |
 | `applications/web-admin` | Admins and centre staff | http://localhost:3001/admin |
 
-Shared components and the theme live in [`packages/ui-package`](packages/ui-package/README.md).
+## Packages
+
+| Package | What it holds |
+|---|---|
+| [`packages/ui-package`](packages/ui-package/README.md) | Theme and shared components |
+| `packages/contracts` | Shapes of all API data, written with Zod |
+| `packages/core` | Business steps and gateway interfaces, without React |
+| `packages/mock-backend` | Sample data and a pretend backend, saved in your browser |
+| `packages/demo-panel` | "Demo controls" at the top of every page |
+
+Each app picks its data source in `lib/gateways.ts`. Replacing the mock with a real backend happens there.
 
 ## Run it
 
@@ -32,6 +42,12 @@ task dev
 
 Open http://localhost:3001. Changes to an app or to the shared package show up without a restart.
 
+**Sample login:** the login page has a "Fill in a sample login" button, and the code page shows the code
+to use. Never type a real password.
+
+**Demo controls** let you switch user, make payments fail, move a booking forward and reset the
+sample data. Hide them with `DEMO=false task dev`.
+
 To use Docker instead, run `task docker:up`.
 
 ## Check your work
@@ -39,7 +55,11 @@ To use Docker instead, run `task docker:up`.
 ```bash
 task lint
 task typecheck
+task test
 task build
+task test:e2e
 ```
+
+`task test:e2e` builds the customer app and goes through full trips in a real browser. The first run downloads the browser.
 
 GitHub Actions runs the same checks on every pull request. Run `task` to list all commands.

@@ -2,7 +2,21 @@
   "name": "car-rentals",
   "private": true,
   "packageManager": "pnpm@10.29.3",
+  "type": "module",
   "devDependencies": {
-    "typescript": "catalog:"
+    "@playwright/test": "^1.66.1",
+    "@testing-library/dom": "^10.4.0",
+    "@testing-library/react": "^16.3.0",
+    "@testing-library/user-event": "^14.6.0",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "eslint": "^9",
+    "eslint-config-next": "16.4.6",
+    "jsdom": "^27.0.0",
+    "next": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "^4.0.0"
   }
 }

@@ -1,0 +1,106 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import { CabOffers } from "@/features/cab-booking";
+import { HourlyOffers } from "@/features/hourly-booking";
+import { CarList } from "@/features/self-drive";
+import { services } from "@/lib/services";
+import { address } from "@/test/navigation";
+import { renderAt } from "@/test/render";
+import { CabSearchForm, HomeSearch, HourlySearchForm, SelfDriveSearchForm } from ".";
+
+// Far enough away that no sample booking is in the way.
+const DAY = "2099-03-10";
+const button = (name: string) => screen.getByRole("button", { name });
+
+async function choosePlace(label: RegExp, text: string) {
+  const field = await screen.findByRole("combobox", { name: label });
+  await userEvent.type(field, text);
+  await userEvent.click(await screen.findByRole("option", { name: new RegExp(text) }));
+}
+
+describe("search forms", () => {
+  it("cab: puts the two places in the link", async () => {
+    renderAt("/", <CabSearchForm />);
+    await choosePlace(/^Pickup/, "Central Railway");
+    await choosePlace(/^Drop/, "Old Market");
+    await userEvent.click(button("See cab prices"));
+    await waitFor(() => expect(address()).toBe("/cab?pickup=station&drop=market"));
+  });
+
+  it("cab: explains what is missing and moves focus there", async () => {
+    renderAt("/", <CabSearchForm />);
+    const pickup = await screen.findByRole("combobox", { name: /^Pickup/ });
+    await userEvent.click(button("See cab prices"));
+    expect(await screen.findByText("Choose a pickup place")).toBeTruthy();
+    expect(screen.getByText("Choose a drop place")).toBeTruthy();
+    expect(document.activeElement).toBe(pickup);
+    expect(address()).toBe("/");
+  });
+
+  it("hourly: fills the form from the link and keeps it when one thing changes", async () => {
+    renderAt(`/hourly?pickup=airport&start=${DAY}T10%3A00&minutes=120&km=30`, <HourlySearchForm />);
+    await userEvent.selectOptions(await screen.findByLabelText(/^Length/), "4 hours");
+    await userEvent.click(button("See hourly prices"));
+    await waitFor(() => expect(address()).toBe(`/hourly?pickup=airport&start=${DAY}T10%3A00&minutes=240&km=30`));
+  });
+
+  it("self-drive: refuses a start in the past", async () => {
+    renderAt("/self-drive?start=2020-01-01T10%3A00&end=2020-01-02T10%3A00", <SelfDriveSearchForm />);
+    await userEvent.click(await screen.findByRole("button", { name: "Find free cars" }));
+    expect(await screen.findByText("This is too soon. Choose a later time")).toBeTruthy();
+    expect(address()).toContain("2020-01-01");
+  });
+
+  it("home: keeps what was typed after changing tabs", async () => {
+    renderAt("/", <HomeSearch />);
+    await choosePlace(/^Pickup/, "Central Railway");
+    await userEvent.click(screen.getByRole("tab", { name: "Hourly" }));
+    expect(button("See hourly prices")).toBeTruthy();
+    await userEvent.click(screen.getByRole("tab", { name: "Cab" }));
+    expect(screen.getByRole<HTMLInputElement>("combobox", { name: /^Pickup/ }).value).toBe("Central Railway Station");
+  });
+});
+
+describe("results", () => {
+  it("cab: asks for a search first, then shows prices", async () => {
+    const prompt = renderAt("/cab", <CabOffers />);
+    expect(screen.getByText("Where to?")).toBeTruthy();
+    prompt.unmount();
+
+    renderAt("/cab?pickup=station&drop=market", <CabOffers />);
+    expect(screen.getByText("Loading…")).toBeTruthy();
+    const sedan = (await screen.findByRole("heading", { name: "Sedan" })).closest("li");
+    expect(within(sedan!).getByText("Base fare")).toBeTruthy();
+    expect(screen.getAllByText("Fare")).toHaveLength(4);
+  });
+
+  it.each(["/cab?pickup=station", "/cab?pickup=station&drop=moon"])("cab: explains a link that can't be used: %s", async (href) => {
+    renderAt(href, <CabOffers />);
+    expect(await screen.findByText("Check your search")).toBeTruthy();
+  });
+
+  it("hourly: shows an estimate for the chosen time", async () => {
+    renderAt(`/hourly?pickup=airport&start=${DAY}T10%3A00&minutes=240&km=40`, <HourlyOffers />);
+    expect(await screen.findByText(/10 Mar 2099, 10:00 am – 2:00 pm/)).toBeTruthy();
+    expect(screen.getAllByText("₹1,480").length).toBeGreaterThan(0);
+  });
+
+  it("self-drive: shows every car first, then free cars for a time", async () => {
+    const all = renderAt("/self-drive", <CarList />);
+    expect(await screen.findByRole("heading", { name: "All cars" })).toBeTruthy();
+    all.unmount();
+    renderAt(`/self-drive?start=${DAY}T10%3A00&end=${DAY}T18%3A00`, <CarList />);
+    // 18 cars, but one is overdue: it isn't back yet, so nobody else can have it.
+    expect(await screen.findByText(/17 free: 10 Mar 2099/)).toBeTruthy();
+  });
+
+  it("shows an error with a retry that works", async () => {
+    const load = vi.spyOn(services.search, "findCabOffers").mockRejectedValueOnce(new Error("offline"));
+    renderAt("/cab?pickup=station&drop=market", <CabOffers />);
+    expect(await screen.findByText("We couldn't load the results")).toBeTruthy();
+    await userEvent.click(button("Try again"));
+    expect(await screen.findByRole("heading", { name: "Sedan" })).toBeTruthy();
+    load.mockRestore();
+  });
+});

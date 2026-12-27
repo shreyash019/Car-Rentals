@@ -3,6 +3,8 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   /* config options here */
   basePath: "/providers",
+  // Dev only: lets other devices on the same Wi-Fi use the dev server.
+  allowedDevOrigins: process.env.DEV_ORIGINS?.split(",") ?? [],
   cacheComponents: true,
   partialPrefetching: true,
   experimental: {

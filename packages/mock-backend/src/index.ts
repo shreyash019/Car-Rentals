@@ -1,0 +1,36 @@
+import type { Gateways } from "@car-rentals/core";
+import { createBackend, type Backend, type MockOptions } from "./backend";
+import { createDemoControls, type DemoControls } from "./demo";
+import { createCabGateway, createHourlyGateway, createSelfDriveGateway } from "./gateways/quoting";
+import { createBookingGateway, createFleetGateway, createPaymentGateway, createPlaceGateway, createTrackingGateway } from "./gateways/records";
+import { createSessionGateway } from "./gateways/session";
+
+export type { MockOptions } from "./backend";
+export type { DemoControls, DemoSnapshot } from "./demo";
+export type { DemoSettings } from "./database";
+export { createMemoryStore } from "./database";
+export { SAMPLE_LOGIN } from "./gateways/session";
+
+function createGateways(backend: Backend): Gateways {
+  return {
+    session: createSessionGateway(backend),
+    places: createPlaceGateway(backend),
+    fleet: createFleetGateway(backend),
+    cab: createCabGateway(backend),
+    hourly: createHourlyGateway(backend),
+    selfDrive: createSelfDriveGateway(backend),
+    bookings: createBookingGateway(backend),
+    tracking: createTrackingGateway(backend),
+    payments: createPaymentGateway(backend),
+  };
+}
+
+export function createMockBackend(options?: MockOptions): { gateways: Gateways; demo: DemoControls } {
+  const backend = createBackend(options);
+  return { gateways: createGateways(backend), demo: createDemoControls(backend) };
+}
+
+/** Shared by the gateways and the demo panel, so both use the same data. */
+const shared = createMockBackend();
+export const mockGateways: Gateways = shared.gateways;
+export const demoControls: DemoControls = shared.demo;

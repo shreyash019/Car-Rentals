@@ -50,6 +50,20 @@ function render(content: Content | undefined, close: () => void) {
   return typeof content === "function" ? content({ close }) : content;
 }
 
+/**
+ * A button that turns itself off loses the focus, and then Esc and Tab stop working.
+ * This gives the focus back to the dialog. Browsers send no event for it, so we watch the page instead.
+ */
+function keepFocus(dialog: HTMLElement | null) {
+  if (!dialog) return;
+  const observer = new MutationObserver(() => {
+    const focused = document.activeElement;
+    if (!focused || focused === document.body || focused.matches(":disabled")) dialog.focus();
+  });
+  observer.observe(dialog, { subtree: true, childList: true, attributeFilter: ["disabled"] });
+  return () => observer.disconnect();
+}
+
 function ModalShell({
   trigger,
   title,
@@ -92,6 +106,7 @@ function ModalShell({
         )}
       >
         <AriaDialog
+          ref={keepFocus}
           role={role}
           aria-describedby={description ? descriptionId : undefined}
           className="flex max-h-full w-full flex-col outline-none"

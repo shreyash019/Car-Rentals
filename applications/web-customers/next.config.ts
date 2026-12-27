@@ -24,6 +24,8 @@ const ZONES = [
 
 const nextConfig: NextConfig = {
   /* config options here */
+  // Dev only: lets other devices on the same Wi-Fi use the dev server.
+  allowedDevOrigins: process.env.DEV_ORIGINS?.split(",") ?? [],
   cacheComponents: true,
   partialPrefetching: true,
   experimental: {

@@ -30,9 +30,9 @@ function blocks(booking: Booking, range: TimeRange): boolean {
   return booking.state === "OVERDUE" ? Date.parse(range.end) > Date.parse(booking.range.start) : clashes(booking.range, range);
 }
 
-/** Customers see a car only when it and its partner are approved. */
+/** Customers see a car only when it and its partner are approved, and the partner isn't blocked. */
 export const isListed = (db: Database, vehicle: Vehicle) =>
-  vehicle.state === "APPROVED" && db.partners.some((p) => p.id === vehicle.partnerId && p.state === "APPROVED");
+  vehicle.state === "APPROVED" && db.partners.some((p) => p.id === vehicle.partnerId && p.state === "APPROVED" && !p.blockedReason);
 
 export const overlaps = (a: TimeRange, b: TimeRange) => Date.parse(a.start) < Date.parse(b.end) && Date.parse(b.start) < Date.parse(a.end);
 

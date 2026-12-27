@@ -9,7 +9,10 @@ import { useNotifications } from "./use-notifications";
 
 const PAGE_SIZE = 8;
 
-const toHref = ({ about }: NotificationView) => (about.type === "LICENCE" ? "/account/documents" : `/bookings/${about.bookingId}`);
+function toHref({ about }: NotificationView): string {
+  if (about.type === "LICENCE") return "/account/documents";
+  return about.type === "SUPPORT" ? `/account/problems/${about.requestId}` : `/bookings/${about.bookingId}`;
+}
 
 export function useNotificationList() {
   const queryClient = useQueryClient();

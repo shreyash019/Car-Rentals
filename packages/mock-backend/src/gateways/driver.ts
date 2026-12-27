@@ -25,7 +25,7 @@ import { documentsOf, saveDocument, submitForCheck } from "../checks";
 import type { Database } from "../database";
 import { findFinishedAt, toDriverShare, toPayouts } from "../earnings";
 import { fail } from "../errors";
-import { acceptRequest, cancelByDriver, findBooking, findRequest, finishHourly, refuseRequest, saveBooking, type TripWithDriver } from "../lifecycle";
+import { DRIVER_DEADLINE_MS, acceptRequest, cancelByDriver, findBooking, findRequest, finishHourly, refuseRequest, saveBooking, setOffline, type TripWithDriver } from "../lifecycle";
 import { ETA_MINUTES } from "../tracking";
 import { moveBooking } from "../transitions";
 
@@ -51,6 +51,7 @@ const ownTrips = (db: Database, driver: Driver) =>
 
 const OPEN: ReadonlySet<Booking["state"]> = new Set(["DRIVER_ASSIGNED", "DRIVER_ARRIVED", "IN_PROGRESS"]);
 const startOf = (booking: Booking) => Date.parse(booking.range.start);
+const startFrom = (booking: Booking) => new Date(startOf(booking) - DRIVER_DEADLINE_MS);
 
 // The schema leaves out everything else, e.g. the start code, the price and the ID of the customer.
 function toTrip(db: Database, booking: TripWithDriver): DriverTrip {
@@ -61,6 +62,7 @@ function toTrip(db: Database, booking: TripWithDriver): DriverTrip {
     customerName: customer?.name.split(" ")[0] ?? "Customer",
     customerPhone: OPEN.has(booking.state) ? customer?.phone : undefined,
     vehicle: db.vehicles.find((v) => v.id === booking.vehicleId),
+    startFrom: booking.mode === "HOURLY" ? startFrom(booking).toISOString() : undefined,
     used: bill && { minutes: bill.usedMinutes, km: bill.usedKm },
   });
 }
@@ -113,9 +115,9 @@ export function createDriverGateway(backend: Backend): DriverGateway {
         const { db, now } = ctx;
         const driver = requireDriver(ctx);
         if (isOnline && driver.state !== "APPROVED") fail("INVALID_STATE", "This driver isn't approved");
-        driver.isOnline = isOnline;
-        const open = isOnline ? undefined : findRequest(db, driver.id);
-        if (open) refuseRequest(db, open.bookingId, driver.id, now);
+        if (isOnline && driver.blockedReason) fail("ACCOUNT_BLOCKED", "This driver is blocked");
+        if (isOnline) driver.isOnline = true;
+        else setOffline(db, driver.id, now);
         return toAccount(db, driver);
       }),
     saveLicence: (input) =>
@@ -178,6 +180,7 @@ export function createDriverTripGateway(backend: Backend): DriverTripGateway {
         const booking = ownTrip(ctx, bookingId);
         if (booking.state === "IN_PROGRESS") return toDetails(ctx, bookingId);
         if (booking.state !== (booking.mode === "CAB" ? "DRIVER_ARRIVED" : "DRIVER_ASSIGNED")) fail("INVALID_STATE", "This trip can't start now");
+        if (booking.mode === "HOURLY" && ctx.now < startFrom(booking)) fail("INVALID_STATE", "It is too early to start this trip");
         if (booking.startCode !== startCode) fail("INVALID_CODE", "The start code is wrong");
         saveBooking(ctx.db, moveBooking(booking, "IN_PROGRESS", ctx.at));
         return toDetails(ctx, bookingId);

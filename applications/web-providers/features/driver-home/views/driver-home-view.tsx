@@ -11,7 +11,7 @@ type DriverHomeViewProps = Omit<DriverHomeState, "status"> & {
 };
 
 export function DriverHomeView({ home, request, current, next, isOnline, canSwitch, onSwitch, switchNote, isWaiting }: DriverHomeViewProps) {
-  const { isApproved, today } = home;
+  const { isApproved, blockedReason, today } = home;
   return (
     <div className="flex max-w-2xl flex-col gap-gutter">
       {/* Always there, so screen readers say when a request comes in. */}
@@ -19,7 +19,12 @@ export function DriverHomeView({ home, request, current, next, isOnline, canSwit
         {request ? "New trip request" : ""}
       </p>
       {request}
-      {!isApproved && (
+      {blockedReason && (
+        <Alert tone="danger" title="You're blocked, so you get no new trips">
+          {blockedReason}
+        </Alert>
+      )}
+      {!isApproved && !blockedReason && (
         <Alert
           tone="warning"
           title="You can't go online yet"
@@ -52,7 +57,7 @@ export function DriverHomeView({ home, request, current, next, isOnline, canSwit
       {isWaiting && (
         <EmptyState
           title={isOnline ? "Waiting for a trip" : "You're offline"}
-          description={isOnline ? "Keep this page open. A request shows up here, and you have 60 seconds to answer." : "Go online when you're ready to drive."}
+          description={isOnline ? "Keep this page open. A request shows up here, and you have 60 seconds to answer." : canSwitch ? "Go online when you're ready to drive." : "You can't get trips right now."}
         />
       )}
       {next && (

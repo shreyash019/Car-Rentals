@@ -133,6 +133,14 @@ function toHourlyText(booking: HourlyBooking, driverName: string, status: Checko
 
 /** What is going on, in simple words. */
 export function toTripText(details: BookingDetails): { title: string; message: string } {
+  const text = toStateText(details);
+  const { state, cancelNote } = details.booking;
+  // Written by an admin, so it may end without a full stop.
+  if (state === "CANCELLED" && cancelNote) return { title: "We cancelled this booking", message: `${cancelNote.replace(/\.$/, "")}. ${text.message}` };
+  return text;
+}
+
+function toStateText(details: BookingDetails): { title: string; message: string } {
   const { booking, payment, driver } = details;
   if (booking.mode === "SELF_DRIVE") return toSelfDriveText(booking, details);
   const status = toCheckoutStatus(details);

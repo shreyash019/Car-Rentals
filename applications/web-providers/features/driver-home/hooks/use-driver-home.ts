@@ -27,13 +27,13 @@ export function useDriverHome() {
     },
   });
   if (home.status !== "READY") return home;
-  const { isOnline, isApproved, request, current } = home.data;
+  const { isOnline, isApproved, blockedReason, request, current } = home.data;
   return {
     status: "READY",
     home: home.data,
     // Shows the choice at once, before the answer is there.
     isOnline: online.isPending ? online.variables : isOnline,
-    canSwitch: isApproved && !online.isPending,
+    canSwitch: isApproved && !blockedReason && !online.isPending,
     onSwitch: (value: boolean) => online.mutate(value),
     switchNote: !isOnline ? "You get no new requests. Your trips stay." : current ? "You get new requests again after this trip." : "You get requests for trips near you.",
     isWaiting: !request && !current,

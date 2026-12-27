@@ -7,8 +7,14 @@ export type Role = z.infer<typeof RoleSchema>;
 
 const UserBase = { id: IdSchema, name: z.string(), email: z.email(), phone: z.string() };
 
+/** Set while an admin blocks someone. They can still log in, and what is already booked stays. */
+const blockedReason = z.string().optional();
+
+export const CustomerSchema = z.object({ ...UserBase, role: z.literal("CUSTOMER"), licenceState: CheckStateSchema, blockedReason });
+export type Customer = z.infer<typeof CustomerSchema>;
+
 export const UserSchema = z.discriminatedUnion("role", [
-  z.object({ ...UserBase, role: z.literal("CUSTOMER"), licenceState: CheckStateSchema }),
+  CustomerSchema,
   z.object({ ...UserBase, role: z.literal("PARTNER"), partnerId: IdSchema }),
   z.object({ ...UserBase, role: z.literal("DRIVER"), driverId: IdSchema }),
   z.object({ ...UserBase, role: z.literal("ADMIN") }),
@@ -26,6 +32,7 @@ export const PartnerSchema = z.object({
   address: z.string(),
   state: CheckStateSchema,
   rejectionReason: z.string().optional(),
+  blockedReason,
 });
 export type Partner = z.infer<typeof PartnerSchema>;
 
@@ -40,6 +47,7 @@ export const DriverSchema = z.object({
   isOnline: z.boolean(),
   state: CheckStateSchema,
   rejectionReason: z.string().optional(),
+  blockedReason,
 });
 export type Driver = z.infer<typeof DriverSchema>;
 

@@ -25,6 +25,8 @@ function bookingShape<S extends z.ZodType>(state: S) {
     /** Latest payment attempt. */
     paymentId: IdSchema.optional(),
     createdAt: UtcDateTimeSchema,
+    /** Written by an admin who cancelled the booking. The customer sees it. */
+    cancelNote: z.string().optional(),
   };
 }
 
@@ -77,7 +79,7 @@ export const HourlyBookingSchema = z.object({
   finalBill: FinalBillSchema.optional(),
   /** Latest attempt to pay the difference after the trip. */
   extraPaymentId: IdSchema.optional(),
-  /** REQUESTED: the customer or an admin cancelled. NO_DRIVER: nobody was free before the start, or the driver cancelled and nobody else was free. */
+  /** REQUESTED: the customer or an admin cancelled, see `cancelNote`. NO_DRIVER: nobody was free before the start, or the driver cancelled and nobody else was free. */
   cancelReason: z.enum(["REQUESTED", "NO_DRIVER"]).optional(),
 });
 export type HourlyBooking = z.infer<typeof HourlyBookingSchema>;

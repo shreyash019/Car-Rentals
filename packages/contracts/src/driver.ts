@@ -57,6 +57,8 @@ export const DriverTripSchema = z.discriminatedUnion("mode", [
   z.object({
     ...HourlyBookingSchema.pick({ id: true, mode: true, state: true, range: true, timeline: true, pickup: true, expectedKm: true }).shape,
     ...about,
+    /** The driver can't start the trip before this time. */
+    startFrom: UtcDateTimeSchema,
     /** Set when the trip is finished. */
     used: z.object({ minutes: z.int().positive(), km: z.int().positive() }).optional(),
   }),

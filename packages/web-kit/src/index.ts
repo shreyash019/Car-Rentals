@@ -6,6 +6,7 @@ export * from "./hooks/use-code-form";
 export * from "./hooks/use-focus-first-error";
 export * from "./hooks/use-login-form";
 export * from "./hooks/use-on-leave";
+export * from "./hooks/use-reply-form";
 export * from "./hooks/use-resend-code";
 export * from "./hooks/use-scroll-to-list";
 export * from "./hooks/use-sign-up-form";

@@ -13,8 +13,8 @@ const DAY_MS = 24 * 3_600_000;
 const DRIVER_SEARCH_MS = 6000;
 /** How long one driver can think about a request. */
 const REQUEST_MS = 60_000;
-/** An hourly booking has a driver this long before the start, or it is cancelled. */
-const DRIVER_DEADLINE_MS = 30 * 60_000;
+/** An hourly booking gets its driver this long before the start. The driver can start the trip from then on. */
+export const DRIVER_DEADLINE_MS = 30 * 60_000;
 
 // Changes to a booking together with its payment, deposit, car and driver.
 // Every function edits the working copy of the database. It is saved only if the whole request succeeds.
@@ -72,6 +72,7 @@ export function pickDriver(db: Database, booking: TripWithDriver, onlyDriverId?:
       (!onlyDriverId || driver.id === onlyDriverId) &&
       driver.state === "APPROVED" &&
       driver.isOnline &&
+      !driver.blockedReason &&
       !hasRefused(db, booking.id, driver.id) &&
       !requests.some((r) => r.driverId === driver.id) &&
       !(booking.mode === "CAB" && isDriving(db, driver.id)) &&
@@ -196,6 +197,14 @@ export function createPayment(db: Database, booking: Booking, at: string): Payme
   const isExtra = booking.mode === "HOURLY" && booking.finalBill !== undefined;
   saveBooking(db, isExtra ? { ...booking, extraPaymentId: payment.id } : { ...booking, paymentId: payment.id });
   return savePayment(db, movePayment(payment, "PROCESSING", at));
+}
+
+/** A driver stops getting requests, and says no to an open one. Trips stay. */
+export function setOffline(db: Database, driverId: string, now: Date) {
+  const driver = db.drivers.find((d) => d.id === driverId);
+  if (driver) driver.isOnline = false;
+  const open = findRequest(db, driverId);
+  if (open) refuseRequest(db, open.bookingId, driverId, now);
 }
 
 /** Cancels and gives everything back. */

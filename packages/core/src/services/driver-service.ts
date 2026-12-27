@@ -19,7 +19,7 @@ export type DriverAccountView = { check: CheckView; facts: Fact[] };
 
 export function toDriverAccountView({ driver, partnerName, documents }: DriverAccount): DriverAccountView {
   const check = toCheckView({ type: "DRIVER", id: driver.id }, driver, documents);
-  const [title, message] = TEXTS[driver.state] ?? [check.title, check.message];
+  const [title, message] = driver.blockedReason ? ["You're blocked", driver.blockedReason] : (TEXTS[driver.state] ?? [check.title, check.message]);
   return {
     check: { ...check, title, message },
     facts: [

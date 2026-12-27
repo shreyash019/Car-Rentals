@@ -32,6 +32,7 @@ export function useProfile() {
   return {
     status: "READY",
     email: user.email,
+    blockedReason: user.blockedReason,
     countryCodes: COUNTRY_OPTIONS,
     fields: { name: register("name"), countryCode: register("countryCode"), phone: register("phone") },
     errors: { name: errors.name?.message, phone: errors.phone?.message },

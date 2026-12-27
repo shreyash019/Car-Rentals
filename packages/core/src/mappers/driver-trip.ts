@@ -41,6 +41,8 @@ export type DriverHomeView = {
   firstName: string;
   isOnline: boolean;
   isApproved: boolean;
+  /** Set while an admin blocks the driver. */
+  blockedReason?: string;
   request?: TripRequestView;
   /** The trip that is going on. */
   current?: DriverTripView;
@@ -54,7 +56,7 @@ export type DriverTripDetailsView = DriverTripView &
     title: string;
     message: string;
     /** What the driver does next. Missing when the trip is over. */
-    step?: "ARRIVE" | "START" | "FINISH";
+    step?: "ARRIVE" | "WAIT" | "START" | "FINISH";
     /** The driver has to report the km at the end. */
     needsKm: boolean;
     /** Another driver can still take over. */
@@ -111,6 +113,7 @@ export function toDriverHomeView({ driver, request, trips, today }: DriverHome):
     firstName: driver.name.split(" ")[0] ?? driver.name,
     isOnline: driver.isOnline,
     isApproved: driver.state === "APPROVED",
+    blockedReason: driver.blockedReason,
     request: request && toTripRequestView(request),
     current,
     next: views.filter((t) => t !== current),
@@ -118,8 +121,12 @@ export function toDriverHomeView({ driver, request, trips, today }: DriverHome):
   };
 }
 
-function toStep({ mode, state }: DriverTrip): DriverTripDetailsView["step"] {
-  if (state === "DRIVER_ASSIGNED") return mode === "CAB" ? "ARRIVE" : "START";
+function toStep(trip: DriverTrip, now: Date): DriverTripDetailsView["step"] {
+  const { state } = trip;
+  if (state === "DRIVER_ASSIGNED") {
+    if (trip.mode === "CAB") return "ARRIVE";
+    return now < new Date(trip.startFrom) ? "WAIT" : "START";
+  }
   if (state === "DRIVER_ARRIVED") return "START";
   return state === "IN_PROGRESS" ? "FINISH" : undefined;
 }
@@ -130,7 +137,7 @@ function toText(trip: DriverTrip): [title: string, message: string] {
     case "DRIVER_ASSIGNED":
       return trip.mode === "CAB"
         ? [`Pick up ${customer}`, `Drive to ${pickup.label}, then say that you're there.`]
-        : [`Pick up ${customer}`, `Be at ${pickup.label} on ${formatDateTime(range.start)}. Ask for the start code there.`];
+        : [`Pick up ${customer}`, `Be at ${pickup.label} on ${formatDateTime(range.start)}. Ask for the start code there. You can start the trip from ${formatDateTime(trip.startFrom)}.`];
     case "DRIVER_ARRIVED":
       return [`Wait for ${customer}`, "Ask for the start code when they are at the car."];
     case "IN_PROGRESS":
@@ -170,8 +177,8 @@ function toFacts(trip: DriverTrip): Fact[] {
   ];
 }
 
-export function toDriverTripDetailsView({ trip, earnPaise }: DriverTripDetails): DriverTripDetailsView {
-  const step = toStep(trip);
+export function toDriverTripDetailsView({ trip, earnPaise }: DriverTripDetails, now: Date): DriverTripDetailsView {
+  const step = toStep(trip, now);
   const [title, message] = toText(trip);
   return {
     ...toDriverTripView(trip),
@@ -180,7 +187,7 @@ export function toDriverTripDetailsView({ trip, earnPaise }: DriverTripDetails):
     message,
     step,
     needsKm: trip.mode === "HOURLY",
-    canCancel: step === "ARRIVE" || step === "START",
+    canCancel: step !== undefined && step !== "FINISH",
     cancelNote: trip.mode === "CAB" ? "We ask another driver." : "We ask another driver of your partner. If nobody is free, the booking is cancelled.",
     hasCar: step !== undefined,
     driverId: trip.driverId,

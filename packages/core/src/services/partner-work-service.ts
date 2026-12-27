@@ -66,10 +66,10 @@ export function createPartnerWorkService({ fleet, partner, partnerVehicles, part
         ...drivers.map(({ driver, documents }) => ({ name: driver.name, view: toCheckView({ type: "DRIVER", id: driver.id }, driver, documents) })),
       ];
       const checkAlerts = checks.flatMap(({ name, view }): PartnerAlert[] => {
-        const { subject, title, message, canEdit, isBeingChecked, state } = view;
+        const { subject, title, message, canEdit, isBeingChecked, isBlocked, state } = view;
         // The partner can do nothing while a car or a driver is checked. Only the check of the business is news.
-        if (!canEdit && !(subject.type === "PARTNER" && isBeingChecked)) return [];
-        const tone = isBeingChecked ? "info" : state.tone === "danger" ? "danger" : "warning";
+        if (!canEdit && !isBlocked && !(subject.type === "PARTNER" && isBeingChecked)) return [];
+        const tone = isBeingChecked && !isBlocked ? "info" : state.tone === "danger" ? "danger" : "warning";
         return [{ id: subject.id, tone, title: `${name}: ${title}`, message, about: subject }];
       });
       const missing: PartnerAlert[] = [
@@ -83,7 +83,7 @@ export function createPartnerWorkService({ fleet, partner, partnerVehicles, part
 
       const day = utcToLocal(now().toISOString()).slice(0, 10);
       const runsToday = ({ range }: PartnerBooking) => utcToLocal(range.start).slice(0, 10) <= day && utcToLocal(range.end).slice(0, 10) >= day;
-      const isPartnerApproved = account.partner.state === "APPROVED";
+      const canBeBooked = account.partner.state === "APPROVED" && !account.partner.blockedReason;
       return {
         alerts: [...bookings.flatMap(toLateAlert), ...checkAlerts, ...missing],
         today: bookings
@@ -91,7 +91,7 @@ export function createPartnerWorkService({ fleet, partner, partnerVehicles, part
           .map((b) => toPartnerBookingView(b, centres))
           .filter((b) => b.tab !== "past")
           .sort((a, b) => a.startsAt.localeCompare(b.startsAt)),
-        cars: { listed: isPartnerApproved ? cars.filter(({ vehicle }) => vehicle.state === "APPROVED").length : 0, all: cars.length },
+        cars: { listed: canBeBooked ? cars.filter(({ vehicle }) => vehicle.state === "APPROVED").length : 0, all: cars.length },
         drivers: { online: drivers.filter(({ driver }) => driver.isOnline).length, all: drivers.length },
         nextPayout: toEarningsView(earnings).next,
       };

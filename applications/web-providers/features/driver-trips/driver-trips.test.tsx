@@ -56,6 +56,14 @@ describe("trips of a driver", () => {
     expect(screen.getByText("You earned")).toBeTruthy();
   });
 
+  it("asks for no code before the trip can start", async () => {
+    vi.spyOn(services.driverTrips, "get").mockResolvedValue({ ...planned, step: "WAIT" });
+    showTrip();
+    expect(await screen.findByText(/You can start the trip from/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Start trip" })).toBeNull();
+    expect(screen.getByRole("button", { name: "I can't do this trip" })).toBeTruthy();
+  });
+
   it("gives a trip away after a question", async () => {
     vi.spyOn(services.driverTrips, "get").mockResolvedValue(planned);
     const cancel = vi.spyOn(services.driverTrips, "cancel").mockResolvedValue(undefined);

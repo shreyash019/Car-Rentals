@@ -35,6 +35,8 @@ export const NotificationSchema = z.discriminatedUnion("type", [
   z.object({ ...notificationBase, ...aboutBooking, type: z.literal("BOOKING"), state: NotifiedBookingStateSchema }),
   z.object({ ...notificationBase, ...aboutBooking, type: z.literal("PAYMENT"), result: z.enum(["PAID", "FAILED", "REFUNDED"]), amountPaise: PaiseSchema }),
   z.object({ ...notificationBase, type: z.literal("LICENCE"), result: z.enum(["APPROVED", "REJECTED"]) }),
+  /** Someone answered a problem that the customer reported. */
+  z.object({ ...notificationBase, type: z.literal("SUPPORT"), requestId: IdSchema }),
 ]);
 export type Notification = z.infer<typeof NotificationSchema>;
 

@@ -1,4 +1,5 @@
 import {
+  AuditEntrySchema,
   BlockedTimeSchema,
   BookingSchema,
   CentreSchema,
@@ -12,6 +13,7 @@ import {
   PaymentSchema,
   QuoteSchema,
   RatesSchema,
+  SupportRequestSchema,
   TripRatingSchema,
   UserSchema,
   UtcDateTimeSchema,
@@ -21,7 +23,7 @@ import { z } from "zod";
 import { seedDatabase } from "./seed";
 
 /** Raise this when the stored shape changes. Older data is then replaced with fresh sample data. */
-export const DATABASE_VERSION = 8;
+export const DATABASE_VERSION = 10;
 export const STORAGE_KEY = "car-rentals:mock-db";
 
 export const DemoSettingsSchema = z.object({
@@ -75,6 +77,9 @@ export const DatabaseSchema = z.object({
   deposits: z.array(DepositSchema),
   ratings: z.array(TripRatingSchema),
   offers: z.array(OfferSchema),
+  supportRequests: z.array(z.object({ ...SupportRequestSchema.shape, customerId: IdSchema })),
+  /** What admins did, oldest first. */
+  audit: z.array(AuditEntrySchema),
   /** By customer. Missing = the first choice was never changed. */
   preferences: z.record(IdSchema, NotificationPreferencesSchema),
   readNotificationIds: z.array(IdSchema),

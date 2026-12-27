@@ -49,6 +49,9 @@ export const CHECK_STATE_VIEWS: Record<CheckState, StateView> = {
   REJECTED: { label: "Not approved", tone: "danger" },
 };
 
+/** Shown instead of the check state while an admin blocks someone. */
+export const BLOCKED_VIEW: StateView = { label: "Blocked", tone: "danger" };
+
 export const MODE_LABELS: Record<RentalMode, string> = {
   CAB: "Cab",
   HOURLY: "Hourly with driver",

@@ -44,7 +44,8 @@ const quoteBase = ({ db, now }: RequestContext) => ({ id: nextId(db, "quote"), e
 
 function requireCustomer(ctx: RequestContext) {
   const user = requireUser(ctx);
-  if (user.role !== "CUSTOMER") fail("FORBIDDEN", "Only customers can book");
+  if (user.role !== "CUSTOMER") return fail("FORBIDDEN", "Only customers can book");
+  if (user.blockedReason) fail("ACCOUNT_BLOCKED", "This customer is blocked");
   return user;
 }
 

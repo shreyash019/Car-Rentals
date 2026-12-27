@@ -2,12 +2,20 @@ import type { Gateways } from "@car-rentals/core";
 import { createBackend, type Backend, type MockOptions } from "./backend";
 import { createDemoControls, type DemoControls } from "./demo";
 import { createInfoGateway, createNotificationGateway } from "./gateways/account";
+import {
+  createAdminAuditGateway,
+  createAdminBookingGateway,
+  createAdminCheckGateway,
+  createAdminPeopleGateway,
+  createAdminSettingsGateway,
+} from "./gateways/admin";
 import { createDocumentGateway } from "./gateways/documents";
 import { createDriverGateway, createDriverTripGateway } from "./gateways/driver";
 import { createPartnerDriverGateway, createPartnerGateway, createPartnerVehicleGateway, createPartnerWorkGateway } from "./gateways/partner";
 import { createCabGateway, createHourlyGateway, createSelfDriveGateway } from "./gateways/quoting";
 import { createBookingGateway, createFleetGateway, createPaymentGateway, createPlaceGateway, createTrackingGateway } from "./gateways/records";
 import { createSessionGateway } from "./gateways/session";
+import { createAdminSupportGateway, createSupportGateway } from "./gateways/support";
 
 export type { MockOptions } from "./backend";
 export type { DemoControls, DemoSnapshot } from "./demo";
@@ -35,6 +43,13 @@ function createGateways(backend: Backend): Gateways {
     partnerWork: createPartnerWorkGateway(backend),
     driver: createDriverGateway(backend),
     driverTrips: createDriverTripGateway(backend),
+    support: createSupportGateway(backend),
+    adminChecks: createAdminCheckGateway(backend),
+    adminPeople: createAdminPeopleGateway(backend),
+    adminBookings: createAdminBookingGateway(backend),
+    adminSettings: createAdminSettingsGateway(backend),
+    adminSupport: createAdminSupportGateway(backend),
+    adminAudit: createAdminAuditGateway(backend),
   };
 }
 

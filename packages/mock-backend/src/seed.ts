@@ -1,4 +1,5 @@
 import {
+  type AuditEntry,
   REQUIRED_DOCUMENTS,
   type Booking,
   type CabBooking,
@@ -88,6 +89,7 @@ const DRIVERS: Driver[] = DRIVER_NAMES.map((name, i) => ({
   isOnline: i < 10,
   state: DRIVER_STATES[i] ?? "APPROVED",
   ...(DRIVER_STATES[i] === "REJECTED" && { rejectionReason: "The licence has expired." }),
+  ...(i === 11 && { blockedReason: "Three customers complained about unsafe driving. Please call us." }),
 }));
 
 type CarSpec = [name: string, type: VehicleType, seats: number, fuel: Vehicle["fuel"], transmission: Vehicle["transmission"], dailyRupees: number];
@@ -175,7 +177,7 @@ const PAID = ["PENDING_PAYMENT", "CONFIRMED"] as const;
 const HOURLY_BOOKINGS: HourlySpec[] = [
   [2, 10, 0, 30, 4, ["PENDING_PAYMENT"]],
   [1, 11, 0, 72, 8, PAID],
-  [2, 12, 4, 5, 6, [...PAID, "DRIVER_ASSIGNED"]],
+  [2, 12, 4, 0.25, 6, [...PAID, "DRIVER_ASSIGNED"]],
   [3, 13, 9, -1, 5, [...PAID, "DRIVER_ASSIGNED", "IN_PROGRESS"]],
   [1, 14, 6, -150, 4, [...PAID, "DRIVER_ASSIGNED", "IN_PROGRESS", "COMPLETED"]],
   [2, 10, 0, -30, 3, ["PENDING_PAYMENT", "EXPIRED"]],
@@ -378,8 +380,19 @@ export function seedDatabase(now: Date): Database {
           updatedAt: at(state === "SUBMITTED" ? 0 : -72),
         }));
 
+  const audit = (n: number, hours: number, action: AuditEntry["action"], subject: AuditEntry["subject"], reason?: string): AuditEntry => ({
+    id: `audit-${n}`,
+    at: at(hours),
+    adminId: "user-6",
+    adminName: "Maya Pinto",
+    action,
+    subject,
+    changes: [],
+    ...(reason && { reason }),
+  });
+
   const db: Omit<Database, "readNotificationIds"> = {
-    version: 8,
+    version: 10,
     revision: 0,
     sequence: 1000,
     settings: {
@@ -419,6 +432,49 @@ export function seedDatabase(now: Date): Database {
       { id: "offer-1", code: "SAMPLE10", mode: "CAB", discountBps: 1000, maxDiscountPaise: 100_00, endsAt: at(24 * 30) },
       { id: "offer-2", code: "SAMPLE15", mode: "HOURLY", discountBps: 1500, maxDiscountPaise: 500_00, endsAt: at(24 * 45) },
       { id: "offer-3", code: "SAMPLE5", mode: "SELF_DRIVE", discountBps: 500, maxDiscountPaise: 300_00, endsAt: at(24 * 60) },
+    ],
+    supportRequests: [
+      {
+        id: "problem-1",
+        customerId: "user-1",
+        topic: "DRIVER",
+        bookingId: "booking-6",
+        state: "ANSWERED",
+        messages: [
+          { from: "CUSTOMER", text: "I think I left my umbrella in the car. Can you ask the driver?", at: at(-48) },
+          { from: "SUPPORT", text: "The driver has found it. You can collect it at Central Centre from 8 am.", at: at(-46) },
+        ],
+        createdAt: at(-48),
+        updatedAt: at(-46),
+      },
+      {
+        id: "problem-2",
+        customerId: "user-2",
+        topic: "ACCOUNT",
+        state: "OPEN",
+        messages: [{ from: "CUSTOMER", text: "I sent my driving licence three days ago. When will it be checked?", at: at(-5) }],
+        createdAt: at(-5),
+        updatedAt: at(-5),
+      },
+      {
+        id: "problem-3",
+        customerId: "user-3",
+        topic: "PAYMENT",
+        state: "CLOSED",
+        messages: [
+          { from: "CUSTOMER", text: "Do I pay the driver, or in the app?", at: at(-90) },
+          { from: "SUPPORT", text: "Always in the app, after the trip. The driver takes no money.", at: at(-89) },
+        ],
+        createdAt: at(-90),
+        updatedAt: at(-88),
+      },
+    ],
+    audit: [
+      audit(1, -89, "PROBLEM_ANSWERED", { type: "PROBLEM", id: "problem-3", name: "Nisha Thomas" }),
+      audit(2, -72, "CHECK_REJECTED", { type: "CUSTOMER", id: "user-3", name: "Nisha Thomas" }, "The photo is blurred. Please upload a clear one."),
+      audit(3, -72, "CHECK_APPROVED", { type: "CUSTOMER", id: "user-1", name: "Priya Sharma" }),
+      audit(4, -60, "BLOCKED", { type: "DRIVER", id: "driver-12", name: "Karan Gill" }, "Three customers complained about unsafe driving. Please call us."),
+      audit(5, -46, "PROBLEM_ANSWERED", { type: "PROBLEM", id: "problem-1", name: "Priya Sharma" }),
     ],
     preferences: {},
     driverSearches: [],

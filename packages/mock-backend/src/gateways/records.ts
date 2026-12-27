@@ -42,11 +42,11 @@ import { canSee, findVisible } from "./visible";
 const nothing = { schema: z.undefined(), value: undefined };
 const id = (value: string) => ({ schema: IdSchema, value });
 
-/** Only the customer (and an admin) may see the start code. A driver has to ask for it. */
-const withoutCode = (booking: Booking, role: Role): Booking =>
-  booking.mode === "SELF_DRIVE" || role === "CUSTOMER" || role === "ADMIN" ? booking : { ...booking, startCode: undefined };
+/** Only the customer may see the start code. A driver has to ask for it. */
+export const withoutCode = (booking: Booking, role: Role): Booking =>
+  booking.mode === "SELF_DRIVE" || role === "CUSTOMER" ? booking : { ...booking, startCode: undefined };
 
-const toDetails = (db: Database, booking: Booking): BookingDetails => ({
+export const toDetails = (db: Database, booking: Booking): BookingDetails => ({
   booking,
   driver: booking.mode === "SELF_DRIVE" ? undefined : db.drivers.find((d) => d.id === booking.driverId),
   vehicle: db.vehicles.find((v) => v.id === booking.vehicleId),
@@ -105,8 +105,8 @@ export function createBookingGateway(backend: Backend): BookingGateway {
       backend.request(id(bookingId), BookingDetailsSchema, (input, ctx) => {
         const { db, at } = ctx;
         const booking = findVisible(ctx, input);
-        const { role } = requireUser(ctx);
-        if (role !== "CUSTOMER" && role !== "ADMIN") fail("FORBIDDEN", "Only the customer or an admin can cancel");
+        // Admins cancel with a reason, see AdminBookingGateway.
+        if (requireUser(ctx).role !== "CUSTOMER") fail("FORBIDDEN", "Only the customer can cancel");
         once(db, key, `cancel:${input}`, () => cancelBooking(db, booking, at).id);
         return toDetails(db, findBooking(db, input));
       }),

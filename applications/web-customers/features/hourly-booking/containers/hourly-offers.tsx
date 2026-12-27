@@ -3,7 +3,7 @@
 import { LoadError } from "@/components";
 import { OfferList, OfferListSkeleton, SearchStatus } from "@/features/search";
 import { useHourlyOffers } from "../hooks/use-hourly-offers";
-import { HourlyOffersView } from "../views/hourly-offers-view";
+import { HourlyOffersView, NoCarFreeView } from "../views/hourly-offers-view";
 
 export function HourlyOffers() {
   const results = useHourlyOffers();
@@ -11,10 +11,14 @@ export function HourlyOffers() {
   if (results.status !== "READY") {
     return <SearchStatus {...results} prompt="Choose a pickup and a start time to see prices." skeleton={<OfferListSkeleton />} />;
   }
-  const { offers, ...booking } = results.data;
+  const { search, problem, offers, busyId, onChoose } = results;
   return (
-    <HourlyOffersView {...booking}>
-      <OfferList offers={offers} totalLabel="Estimate" />
+    <HourlyOffersView {...search} problem={problem}>
+      {offers.length > 0 ? (
+        <OfferList offers={offers} totalLabel="Estimate" linkLabel="Log in to book" busyId={busyId} onChoose={onChoose} />
+      ) : (
+        <NoCarFreeView />
+      )}
     </HourlyOffersView>
   );
 }

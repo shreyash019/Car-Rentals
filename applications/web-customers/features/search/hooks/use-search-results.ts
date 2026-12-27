@@ -20,6 +20,9 @@ type Find<Search, Result> = {
   isUsedOnce?: boolean;
 };
 
+/** All results of one search page. */
+export const searchKey = (path: string) => ["search", path];
+
 /** The link is the search: results always belong to what is in the address bar. */
 export function useSearchResults<Form extends Record<string, string>, Search, Result>(
   { path, empty, parse }: SearchMode<Form, Search>,
@@ -30,7 +33,7 @@ export function useSearchResults<Form extends Record<string, string>, Search, Re
   const search = hasSearch ? parse(readForm(params, empty)) : undefined;
   const load = search ? () => find(search) : hasSearch ? undefined : findAll;
   const result = toLoadable(
-    useQuery({ queryKey: ["search", path, search ?? null], queryFn: load ?? skipToken, ...(isUsedOnce && { gcTime: 0 }) }),
+    useQuery({ queryKey: [...searchKey(path), search ?? null], queryFn: load ?? skipToken, ...(isUsedOnce && { gcTime: 0 }) }),
   );
 
   if (!load) return { status: hasSearch ? "CHECK" : "PROMPT" };

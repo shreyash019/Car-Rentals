@@ -11,6 +11,7 @@ export * from "./services/search-service";
 export * from "./forms/auth";
 export * from "./forms/search";
 export * from "./services/cab-service";
+export * from "./services/hourly-service";
 export * from "./services/payment-service";
 export * from "./mappers/checkout";
 export * from "./mappers/facts";

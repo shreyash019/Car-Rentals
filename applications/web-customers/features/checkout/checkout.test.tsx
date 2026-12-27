@@ -1,21 +1,29 @@
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { CheckoutStatus, CheckoutView } from "@car-rentals/core";
+import { GatewayError, type CheckoutStatus, type CheckoutView } from "@car-rentals/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { services } from "@/lib/services";
 import { address } from "@/test/navigation";
 import { renderAt } from "@/test/render";
 import { Checkout, PaymentResult } from ".";
 
-const view = (status: CheckoutStatus): CheckoutView => ({
+const view = (status: CheckoutStatus, more?: Partial<CheckoutView>): CheckoutView => ({
   bookingId: "b1",
   status,
+  mode: "CAB",
   modeLabel: "Cab",
   facts: [{ label: "From", value: "Station" }],
   price: { lines: [{ id: "BASE_FARE", label: "Base fare", amount: 95 }], total: 95 },
   total: "₹95",
+  ...more,
 });
-const status = (value: CheckoutStatus) => vi.spyOn(services.payments, "getCheckout").mockResolvedValue(view(value));
+const status = (value: CheckoutStatus, more?: Partial<CheckoutView>) =>
+  vi.spyOn(services.payments, "getCheckout").mockResolvedValue(view(value, more));
+const HOURLY: Partial<CheckoutView> = {
+  mode: "HOURLY",
+  searchAgain: { pickup: "airport", start: "2099-03-10T10:00", minutes: "240", km: "40" },
+};
+const SEARCH_AGAIN = "/hourly?pickup=airport&start=2099-03-10T10%3A00&minutes=240&km=40";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -50,6 +58,26 @@ describe("checkout", () => {
     expect(screen.queryByRole("button", { name: /Pay/ })).toBeNull();
     expect(screen.getByRole("link").getAttribute("href")).toBe(href);
   });
+
+  it("says how long the car is kept, and that an hourly price is an estimate", async () => {
+    status("READY", { ...HOURLY, payBy: "10:42 am" });
+    renderAt("/checkout/b1", <Checkout bookingId="b1" />);
+    expect(await screen.findByText("We keep this car for you until 10:42 am.")).toBeTruthy();
+    expect(screen.getByText(/This is an estimate/)).toBeTruthy();
+  });
+
+  it("stops offering to pay when the car is gone", async () => {
+    const getCheckout = status("READY", { ...HOURLY, payBy: "10:42 am" });
+    vi.spyOn(services.payments, "pay").mockImplementation(async () => {
+      getCheckout.mockResolvedValue(view("EXPIRED", HOURLY));
+      throw new GatewayError({ code: "VEHICLE_UNAVAILABLE", message: "raw", fieldErrors: {}, retryable: false, requestId: "r-1" });
+    });
+    renderAt("/checkout/b1", <Checkout bookingId="b1" />);
+    await userEvent.click(await screen.findByRole("button", { name: "Pay ₹95" }));
+    expect(await screen.findByText("We couldn't keep this car")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Search again" }).getAttribute("href")).toBe(SEARCH_AGAIN);
+    expect(screen.queryByRole("button", { name: /Pay/ })).toBeNull();
+  });
 });
 
 describe("payment result", () => {
@@ -67,5 +95,13 @@ describe("payment result", () => {
     status("FAILED");
     renderAt("/checkout/b1/result", <PaymentResult bookingId="b1" />);
     expect((await screen.findByRole("link", { name: "Try again" })).getAttribute("href")).toBe("/checkout/b1");
+  });
+
+  it("leads to the booking when the trip is still to come", async () => {
+    status("PAID", HOURLY);
+    renderAt("/checkout/b1/result", <PaymentResult bookingId="b1" />);
+    expect(await screen.findByText(/Your booking is confirmed/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "See the booking" }).getAttribute("href")).toBe("/bookings/b1");
+    expect(screen.queryByText(/rate your driver/)).toBeNull();
   });
 });

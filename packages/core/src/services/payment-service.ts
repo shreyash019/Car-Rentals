@@ -1,6 +1,8 @@
-import type { BookingDetails, Payment } from "@car-rentals/contracts";
+import type { Booking, BookingDetails, Payment, RentalMode } from "@car-rentals/contracts";
+import type { HourlySearchForm } from "../forms/search";
 import type { BookingGateway, PaymentGateway } from "../gateways";
 import { toCheckoutStatus, type CheckoutStatus } from "../mappers/checkout";
+import { formatTime, utcToLocal } from "../mappers/date";
 import { toFacts, type Fact } from "../mappers/facts";
 import { formatRupees, paiseToRupees } from "../mappers/money";
 import { toPriceView, type PriceView } from "../mappers/price";
@@ -9,22 +11,45 @@ import { MODE_LABELS } from "../mappers/state";
 export type CheckoutView = {
   bookingId: string;
   status: CheckoutStatus;
+  mode: RentalMode;
   modeLabel: string;
   facts: Fact[];
   price: PriceView;
   /** e.g. "₹95". */
   total: string;
+  /** e.g. "10:42 am". The car is kept until then. Missing when nothing is kept. */
+  payBy?: string;
+  /** The same search again, for when the car couldn't be kept. */
+  searchAgain?: HourlySearchForm;
 };
+
+const MINUTE_MS = 60_000;
+
+function toSearchAgain(booking: Booking): HourlySearchForm | undefined {
+  if (booking.mode !== "HOURLY") return undefined;
+  const { pickup, range, expectedKm } = booking;
+  return {
+    pickup: pickup.id ?? "",
+    start: utcToLocal(range.start),
+    minutes: String((Date.parse(range.end) - Date.parse(range.start)) / MINUTE_MS),
+    km: String(expectedKm),
+  };
+}
 
 function toCheckoutView(details: BookingDetails): CheckoutView {
   const { booking } = details;
+  const status = toCheckoutStatus(details);
+  const isKept = booking.mode !== "CAB" && (status === "READY" || status === "FAILED");
   return {
     bookingId: booking.id,
-    status: toCheckoutStatus(details),
+    status,
+    mode: booking.mode,
     modeLabel: MODE_LABELS[booking.mode],
     facts: toFacts(details),
     price: toPriceView(booking.price),
     total: formatRupees(paiseToRupees(booking.price.totalPaise)),
+    payBy: isKept ? formatTime(booking.holdExpiresAt) : undefined,
+    searchAgain: toSearchAgain(booking),
   };
 }
 

@@ -5,6 +5,7 @@ import {
   CentreSchema,
   DepositSchema,
   DocumentRecordSchema,
+  DriverPositionSchema,
   DriverSchema,
   IdSchema,
   NotificationPreferencesSchema,
@@ -51,6 +52,21 @@ const PendingVerificationSchema = z.object({
 });
 export type PendingVerification = z.infer<typeof PendingVerificationSchema>;
 
+/** How the demo plays one cab trip. Without it, the car drives, but only a person moves the trip to its next state. */
+const TripPlaybackSchema = z.object({
+  bookingId: IdSchema,
+  /** The trip goes through its states by itself. */
+  isAutomatic: z.boolean(),
+  isPaused: z.boolean(),
+  speed: z.union([z.literal(1), z.literal(5)]),
+  /** Trip time already passed in the current state at `since`. */
+  elapsedMs: z.number().nonnegative(),
+  since: UtcDateTimeSchema,
+  /** The signal is lost, and this is the last position that arrived. */
+  lastPosition: DriverPositionSchema.optional(),
+});
+export type TripPlayback = z.infer<typeof TripPlaybackSchema>;
+
 export const DatabaseSchema = z.object({
   version: z.literal(DATABASE_VERSION),
   /** Goes up when anything except quotes changes, so screens know when to reload. */
@@ -89,6 +105,7 @@ export const DatabaseSchema = z.object({
   ),
   /** Drivers who said no, didn't answer or cancelled. They aren't asked again for the same trip. */
   refusals: z.array(z.object({ bookingId: IdSchema, driverId: IdSchema })),
+  tripPlaybacks: z.array(TripPlaybackSchema).default([]),
   /** Payments the demo panel left unclear. */
   unclearPaymentIds: z.array(IdSchema),
   /** Actions already done, by idempotency key. */

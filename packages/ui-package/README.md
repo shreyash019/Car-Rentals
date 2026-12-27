@@ -559,20 +559,25 @@ Always-open calendar. Taken days are crossed out. Both ends of a range are inclu
 
 ### MapView
 
-Places on a map, with their names as text below it. Marker `kind`: `place`, `pickup`, `drop` or `car`.
+Places on a map, with their names as text below it. Marker `kind`: `place`, `pickup` or `drop`.
 
-- **Without `styleUrl`:** a simple drawing with the markers and the `route`. A `car` slides to its new place.
-- **With `styleUrl`:** a real street map (MapLibre), loaded only in the browser. It shows the markers and the `route`.
+- **Without `styleUrl`:** a simple drawing with the markers, the `route` and the `car`.
+- **With `styleUrl`:** a real street map (MapLibre), loaded only in the browser. It shows the markers, the `route` and the `car`.
   If it can't load within 15 seconds, or the browser has no WebGL2, the drawing appears with a message.
 
 `MapView` doesn't work out routes. Pass the points of the road. If you only have the two ends, set `isRouteApproximate`:
 the line is dashed and a note says that it doesn't follow the roads.
 
 Keep the `markers` and `route` lists stable between renders: a new list moves the real map back to them.
+
+**A moving car:** pass `car` and change only its place. It slides to each new place, on a street map along the `route`, and the driven part
+of the line fades. It jumps when the visitor prefers less motion. When someone moves the map, a "Centre on car" button appears; the map then
+follows the car. Set `isStale` when the place is old. Say in text what the car does: the map is hidden from screen readers.
 The map is 16:9. For several places, use a taller shape on phones: `classNames={{ map: "aspect-square sm:aspect-video" }}`.
 
 ```tsx
 <MapView label="Trip to the airport" markers={[{ id: "a", label: "Station", kind: "pickup", lat: 12.98, lng: 77.57 }]} route={points} />
+<MapView label="Your trip" markers={places} route={road} car={{ label: "Your car", lat: 28.63, lng: 77.21, heading: 90 }} styleUrl={style} />
 <MapView label="Our centres" markers={centres} styleUrl="https://tiles.openfreemap.org/styles/liberty" />
 ```
 

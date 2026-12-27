@@ -512,6 +512,7 @@ export function seedDatabase(now: Date): Database {
     preferences: {},
     driverSearches: [],
     refusals: [],
+    tripPlaybacks: [],
     unclearPaymentIds: [],
     completedActions: {},
   };

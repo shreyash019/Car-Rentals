@@ -27,7 +27,7 @@ export function useDriverTrip(tripId: string) {
   return {
     status: "READY",
     trip: trip.data,
-    map: car ? { markers: [...markers, car.marker], route: car.route } : { markers, route },
+    map: car ? { markers, car: car.marker, route: car.route } : { markers, route },
     eta: car?.eta,
   } as const;
 }

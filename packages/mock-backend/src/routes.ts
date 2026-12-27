@@ -1,6 +1,6 @@
 import type { Place, Point, TripRoute } from "@car-rentals/contracts";
 
-// Sample data: three trips that follow real roads. They were traced once from OpenStreetMap
+// Sample data: three trips and one way to a pickup place that follow real roads. They were traced once from OpenStreetMap
 // (© OpenStreetMap contributors, ODbL). The app never asks a routing service.
 
 type SavedRoute = { from: string; to: string; points: readonly (readonly [lat: number, lng: number])[] };
@@ -81,6 +81,21 @@ const SAVED_ROUTES: SavedRoute[] = [
   },
 ];
 
+/** How a driver comes to a pickup place, by place ID. */
+const SAVED_APPROACHES: Record<string, SavedRoute["points"]> = {
+  // From Gol Dak Khana, along the Outer Circle of Connaught Place.
+  station: [
+    [28.62924, 77.20528], [28.62784, 77.20518], [28.62745, 77.20582], [28.62743, 77.20589], [28.62742, 77.20597], [28.62750, 77.20627],
+    [28.62757, 77.20646], [28.62759, 77.20662], [28.62758, 77.20677], [28.62752, 77.20697], [28.62747, 77.20706], [28.62734, 77.20721],
+    [28.62737, 77.20738], [28.62744, 77.20765], [28.62877, 77.21056], [28.63054, 77.21459], [28.63127, 77.21612], [28.63150, 77.21655],
+    [28.63167, 77.21666], [28.63238, 77.21649], [28.63279, 77.21642], [28.63305, 77.21644], [28.63329, 77.21651], [28.63392, 77.21681],
+    [28.63443, 77.21713], [28.63526, 77.21801], [28.63543, 77.21836], [28.63553, 77.21862], [28.63559, 77.21887], [28.63564, 77.21917],
+    [28.63571, 77.21976], [28.63572, 77.21993], [28.63528, 77.22144], [28.63800, 77.22343], [28.64101, 77.22570], [28.64251, 77.22681],
+    [28.64258, 77.22675], [28.64271, 77.22673], [28.64393, 77.22433], [28.64395, 77.22424], [28.64394, 77.22415], [28.64389, 77.22397],
+    [28.64384, 77.22390], [28.64373, 77.22380], [28.64351, 77.22375], [28.64282, 77.22369], [28.64351, 77.22375],
+  ],
+};
+
 const EARTH_RADIUS_KM = 6371;
 /** Roads are longer than a straight line. */
 const ROAD_FACTOR = 1.3;
@@ -93,6 +108,8 @@ function straightKm(a: Point, b: Point): number {
   return 2 * EARTH_RADIUS_KM * Math.asin(Math.sqrt(h));
 }
 
+/** Length by road, also when only the straight line is known. */
+export const roadMetres = ({ points, isApproximate }: TripRoute) => lengthKm(points) * (isApproximate ? ROAD_FACTOR : 1) * 1000;
 const lengthKm = (points: Point[]) => points.slice(1).reduce((km, point, i) => km + straightKm(points[i] ?? point, point), 0);
 const toPoint = ({ lat, lng }: Point): Point => ({ lat, lng });
 
@@ -105,7 +122,38 @@ export function findRoute(pickup: Place, drop: Place): TripRoute {
 
 /** Road distance for the fare, to one decimal and at least 1 km. An estimate when the roads aren't saved. */
 export function roadDistanceKm(pickup: Place, drop: Place): number {
-  const { points, isApproximate } = findRoute(pickup, drop);
-  const km = lengthKm(points) * (isApproximate ? ROAD_FACTOR : 1);
-  return Math.max(1, Math.round(km * 10) / 10);
+  return Math.max(1, Math.round(roadMetres(findRoute(pickup, drop)) / 100) / 10);
+}
+
+const round = (n: number) => Math.round(n * 100_000) / 100_000;
+
+/** The way a driver takes to the pickup place: saved roads, or a straight line from nearby. */
+export function findApproach(pickup: Place): TripRoute {
+  const saved = SAVED_APPROACHES[pickup.id ?? ""];
+  if (saved) return { points: saved.map(([lat, lng]) => ({ lat, lng })), isApproximate: false };
+  return { points: [{ lat: round(pickup.lat + 0.012), lng: round(pickup.lng - 0.016) }, toPoint(pickup)], isApproximate: true };
+}
+
+/** Degrees from north, clockwise. */
+function headingFrom(a: Point, b: Point): number {
+  const east = (b.lng - a.lng) * Math.cos((a.lat * Math.PI) / 180);
+  return (Math.round((Math.atan2(east, b.lat - a.lat) * 180) / Math.PI) + 360) % 360;
+}
+
+/** The place after a part of the way (0 to 1), and the direction of the road there. */
+export function pointAlong(points: Point[], part: number): { point: Point; heading: number } {
+  let leftKm = lengthKm(points) * Math.min(1, Math.max(0, part));
+  let heading = 0;
+  for (const [i, to] of points.slice(1).entries()) {
+    const from = points[i] ?? to;
+    const km = straightKm(from, to);
+    if (km === 0) continue;
+    heading = headingFrom(from, to);
+    if (leftKm < km) {
+      const share = leftKm / km;
+      return { point: { lat: round(from.lat + (to.lat - from.lat) * share), lng: round(from.lng + (to.lng - from.lng) * share) }, heading };
+    }
+    leftKm -= km;
+  }
+  return { point: points.at(-1) ?? { lat: 0, lng: 0 }, heading };
 }

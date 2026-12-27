@@ -16,19 +16,37 @@ import {
 
 type TripViewProps = {
   trip: Trip;
-  map: Pick<ComponentProps<typeof MapView>, "markers" | "route">;
-  /** e.g. "Arrives in about 5 min". */
-  eta?: string;
+  map: Pick<ComponentProps<typeof MapView>, "markers" | "route" | "isRouteApproximate" | "car">;
+  /** Without it, the map is a simple drawing. */
+  mapStyleUrl?: string;
+  progress: {
+    /** e.g. "Arrives in about 5 min". */
+    eta?: string;
+    /** e.g. "3.4 km to go". */
+    remaining?: string;
+    /** e.g. "Last seen 25 seconds ago". */
+    lastSeen?: string;
+    /** Nobody knows where the car is right now. */
+    isLost: boolean;
+  };
   nextLink?: { href: string; label: string };
   /** Buttons for an hourly trip, when that is possible. */
   extend?: ReactNode;
   cancel?: ReactNode;
+  /** Only in the demo. */
+  demoControls?: ReactNode;
 };
 
-export function TripView({ trip, map, eta, nextLink, extend, cancel }: TripViewProps) {
+/** The map comes first, so it is at the top on a phone. */
+export function TripView({ trip, map, mapStyleUrl, progress, nextLink, extend, cancel, demoControls }: TripViewProps) {
   return (
-    <div className="grid items-start gap-gutter lg:grid-cols-2">
-      <div className="flex min-w-0 flex-col gap-gutter">
+    <div className="grid items-start gap-gutter lg:grid-cols-5">
+      <div className="flex min-w-0 flex-col gap-gutter lg:sticky lg:top-24 lg:col-span-3">
+        <MapView {...map} label={trip.mapLabel} styleUrl={mapStyleUrl} classNames={{ map: "aspect-square sm:aspect-video lg:aspect-4/3" }} />
+        {demoControls}
+      </div>
+
+      <div className="flex min-w-0 flex-col gap-gutter lg:col-span-2">
         <Card>
           <div role="status" className="flex flex-col items-start gap-2">
             <Badge tone={trip.state.tone}>{trip.state.label}</Badge>
@@ -37,8 +55,8 @@ export function TripView({ trip, map, eta, nextLink, extend, cancel }: TripViewP
               {trip.title}
             </h2>
             <p className="text-muted-foreground">{trip.message}</p>
-            {eta && <p className="font-medium">{eta}</p>}
           </div>
+          <TripProgress {...progress} />
           {trip.startCode && (
             <div className="rounded-control bg-muted p-4 text-center">
               <p className="text-small text-muted-foreground">Start code</p>
@@ -76,10 +94,7 @@ export function TripView({ trip, map, eta, nextLink, extend, cancel }: TripViewP
             </div>
           </Card>
         )}
-      </div>
 
-      <div className="flex min-w-0 flex-col gap-gutter">
-        <MapView {...map} label={trip.mapLabel} />
         <Card as="section" aria-labelledby="trip-history">
           <h3 id="trip-history" className="text-h4">
             What has happened
@@ -89,6 +104,18 @@ export function TripView({ trip, map, eta, nextLink, extend, cancel }: TripViewP
           />
         </Card>
       </div>
+    </div>
+  );
+}
+
+/** The numbers change all the time, so only a lost signal is announced. */
+function TripProgress({ eta, remaining, lastSeen, isLost }: TripViewProps["progress"]) {
+  return (
+    <div>
+      {eta && <p className="text-h4">{eta}</p>}
+      {remaining && <p className="text-muted-foreground">{remaining}</p>}
+      <div role="status">{isLost && <p className="font-medium">We can&apos;t see the car right now. Your trip goes on as normal.</p>}</div>
+      {lastSeen && <p className="text-muted-foreground">{lastSeen}</p>}
     </div>
   );
 }

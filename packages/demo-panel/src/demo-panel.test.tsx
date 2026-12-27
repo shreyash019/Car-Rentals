@@ -4,6 +4,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { DemoPanelView } from "./demo-panel-view";
+import { EnabledTripDemoControls } from "./trip-demo-controls";
 import { useDemoPanel } from "./use-demo-panel";
 
 function setUp() {
@@ -95,5 +96,35 @@ describe("demo panel", () => {
     while (demo.getSnapshot().openChecks.length > 0) await userEvent.click(screen.getByRole("button", { name: "Check failed" }));
     expect(screen.getByRole<HTMLButtonElement>("button", { name: "Check failed" }).disabled).toBe(true);
     expect(screen.getByText("Nothing waits for a check.")).toBeTruthy();
+  });
+});
+
+describe("demo trip", () => {
+  const button = (name: string) => screen.getByRole("button", { name });
+
+  it("starts, pauses, speeds up and restarts a trip, and loses its signal", async () => {
+    const { demo } = createMockBackend({ store: createMemoryStore() });
+    const trip = () => demo.getSnapshot().trips.find((t) => t.id === "booking-3");
+    render(<UIProvider><EnabledTripDemoControls bookingId="booking-3" controls={demo} /></UIProvider>);
+
+    await userEvent.click(button("Start"));
+    expect(trip()).toMatchObject({ isStarted: true, isPaused: false });
+    await userEvent.click(button("Pause"));
+    expect(trip()?.isPaused).toBe(true);
+    await userEvent.click(button("Continue"));
+    await userEvent.click(screen.getByRole("switch", { name: "5 times as fast" }));
+    await userEvent.click(screen.getByRole("switch", { name: "Lose the signal" }));
+    expect(trip()).toMatchObject({ isPaused: false, isFast: true, hasSignal: false });
+    await userEvent.click(screen.getByRole("switch", { name: "Lose the signal" }));
+    expect(trip()?.hasSignal).toBe(true);
+    await userEvent.click(button("Restart trip"));
+    expect(trip()).toMatchObject({ isStarted: false, isFast: false });
+  });
+
+  it("shows nothing for a trip without a driver", () => {
+    const { demo } = createMockBackend({ store: createMemoryStore() });
+    render(<UIProvider><EnabledTripDemoControls bookingId="booking-1" controls={demo} /></UIProvider>);
+    expect(demo.getSnapshot().openBookings.some((b) => b.id === "booking-1")).toBe(true);
+    expect(screen.queryByRole("region", { name: "Demo trip" })).toBeNull();
   });
 });

@@ -90,6 +90,8 @@ export function describeGatewayContract(setUp: () => ContractSetup) {
     expect(booking.price).toEqual(quote.price);
     expect(await gateways.tracking.getLocation(booking.id)).toBeNull();
     expect(await errorCode(gateways.tracking.getLocation("missing"))).toBe("NOT_FOUND");
+    const failed = new Promise<never>((_, reject) => void gateways.tracking.subscribe("missing", () => {}, reject));
+    expect(await errorCode(failed)).toBe("NOT_FOUND");
     expect(await errorCode(gateways.bookings.rateTrip(booking.id, { stars: 5 }, "rate-1"))).toBe("INVALID_STATE");
   });
 

@@ -5,6 +5,7 @@ import { fail } from "./errors";
 import { owedPaise, toFinalBill } from "./hourly";
 import { startChecks } from "./checks";
 import { startReviews } from "./licence";
+import { isPlayable, movesOnAt, removePlayback } from "./playback";
 import { depositRefund } from "./pricing";
 import { sampleDamage, sampleHandover, sampleReturn, toExtraCharges } from "./self-drive";
 import { moveBooking, moveDeposit, movePayment, nextBookingStates } from "./transitions";
@@ -282,6 +283,36 @@ export function finishHourly(db: Database, booking: HourlyBooking, at: string, r
   return saveBooking(db, moveBooking({ ...booking, finalBill }, "COMPLETED", at));
 }
 
+/** A finished cab trip can go back only while nothing was paid, and the driver and the car are still free. */
+export function canRestart(db: Database, booking: Booking): boolean {
+  if (booking.mode !== "CAB" || booking.paymentId || !(isPlayable(booking) || booking.state === "COMPLETED")) return false;
+  return !db.bookings.some(
+    (b) => b.id !== booking.id && b.mode === "CAB" && ON_THE_ROAD.has(b.state) && (b.driverId === booking.driverId || b.vehicleId === booking.vehicleId),
+  );
+}
+
+/** Only for the demo: the trip begins again, with the same driver on the way to the customer. A real trip never goes back. */
+export function restartTrip(db: Database, bookingId: string, at: string): Booking {
+  const booking = findBooking(db, bookingId);
+  if (booking.mode !== "CAB" || !canRestart(db, booking)) return fail("INVALID_STATE", "This trip can't start again");
+  removePlayback(db, bookingId);
+  const assigned = booking.timeline.map((entry) => entry.state).lastIndexOf("DRIVER_ASSIGNED");
+  const timeline = [...booking.timeline.slice(0, assigned), { state: "DRIVER_ASSIGNED" as const, at }];
+  return saveBooking(db, { ...booking, state: "DRIVER_ASSIGNED", timeline });
+}
+
+/** Moves the trips that the demo plays by itself. */
+function playTrips(db: Database, now: Date) {
+  for (const playback of [...db.tripPlaybacks]) {
+    let booking = findBooking(db, playback.bookingId);
+    for (let next = movesOnAt(booking, playback); next && next <= now; next = movesOnAt(booking, playback)) {
+      booking = advanceBooking(db, booking.id, next.toISOString());
+      Object.assign(playback, { since: next.toISOString(), elapsedMs: 0 });
+    }
+    if (!isPlayable(booking)) removePlayback(db, booking.id);
+  }
+}
+
 /** Moves a booking one normal step forward, with everything that belongs to it. Used by the demo panel. */
 export function advanceBooking(db: Database, bookingId: string, at: string): Booking {
   const booking = findBooking(db, bookingId);
@@ -354,6 +385,8 @@ export function catchUp(db: Database, now: Date) {
       if (inspectedAt + DEPOSIT_REFUND_MS <= now.getTime()) finishRental(db, booking, at);
     }
   }
+
+  playTrips(db, now);
 
   const finished = db.driverSearches.filter((s) => passed(s.endsAt));
   db.driverSearches = db.driverSearches.filter((s) => !passed(s.endsAt));

@@ -33,6 +33,7 @@ import type {
   DriverEarnings,
   DriverHome,
   DriverInput,
+  DriverPosition,
   DriverTrip,
   DriverTripDetails,
   Earnings,
@@ -92,6 +93,7 @@ import type {
   Verification,
   VerifyCode,
 } from "@car-rentals/contracts";
+import type { GatewayError } from "../error";
 
 // Rules for every gateway:
 // - It fails only with a GatewayError.
@@ -176,6 +178,11 @@ export interface BookingGateway {
 export interface TrackingGateway {
   /** null when no car is on its way. */
   getLocation(bookingId: string): Promise<TripLocation | null>;
+  /**
+   * Sends the last known position at once, then new ones as they come. Nothing comes while no car is on its way.
+   * After a retryable error it keeps trying. Returns a function that stops everything.
+   */
+  subscribe(bookingId: string, onUpdate: (position: DriverPosition) => void, onError: (error: GatewayError) => void): () => void;
 }
 
 export interface PaymentGateway {

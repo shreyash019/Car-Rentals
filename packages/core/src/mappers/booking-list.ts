@@ -1,4 +1,4 @@
-import type { Booking, Centre, RentalMode } from "@car-rentals/contracts";
+import type { Booking, Centre, PartnerBooking, RentalMode } from "@car-rentals/contracts";
 import type { BookingFilters, BookingTab } from "../forms/bookings";
 import type { CheckoutStatus } from "./checkout";
 import { formatRange } from "./date";
@@ -24,7 +24,7 @@ export type BookingSummaryView = {
   startsAt: string;
 };
 
-function toTab({ mode, state }: Booking, needsPayment: boolean): BookingTab {
+export function toTab({ mode, state }: Pick<Booking, "mode" | "state">, needsPayment = false): BookingTab {
   switch (state) {
     case "PENDING_PAYMENT":
     case "CONFIRMED":
@@ -45,7 +45,7 @@ function toTab({ mode, state }: Booking, needsPayment: boolean): BookingTab {
   }
 }
 
-function toWhere(booking: Booking, centres: Centre[]): string {
+export function toWhere(booking: Booking | PartnerBooking, centres: Centre[]): string {
   if (booking.mode === "CAB") return `${booking.pickup.label} → ${booking.drop.label}`;
   if (booking.mode === "HOURLY") return `From ${booking.pickup.label}`;
   return centres.find((c) => c.id === booking.centreId)?.name ?? "";
@@ -79,10 +79,12 @@ const TABS: { value: BookingTab; label: string }[] = [
 ];
 const PAGE_SIZE = 6;
 
-export type BookingPageView = PageView<BookingSummaryView> & { tabs: { value: BookingTab; label: string }[] };
+export type BookingPageView<T> = PageView<T> & { tabs: { value: BookingTab; label: string }[] };
+
+type Listed = Pick<BookingSummaryView, "mode" | "tab" | "startsAt">;
 
 /** The chosen part of the list. What comes next is first, and what is over starts with the newest. */
-export function toBookingPage(bookings: BookingSummaryView[], { tab, mode, page }: BookingFilters): BookingPageView {
+export function toBookingPage<T extends Listed>(bookings: T[], { tab, mode, page }: BookingFilters): BookingPageView<T> {
   const matching = bookings.filter((b) => !mode || b.mode === mode);
   const direction = tab === "past" ? -1 : 1;
   const chosen = matching.filter((b) => b.tab === tab).sort((a, b) => direction * a.startsAt.localeCompare(b.startsAt));

@@ -18,11 +18,14 @@ export type User = z.infer<typeof UserSchema>;
 
 export const PartnerSchema = z.object({
   id: IdSchema,
+  /** Empty until the business details are filled in. */
   name: z.string(),
   contactName: z.string(),
   email: z.email(),
   phone: z.string(),
+  address: z.string(),
   state: CheckStateSchema,
+  rejectionReason: z.string().optional(),
 });
 export type Partner = z.infer<typeof PartnerSchema>;
 
@@ -30,10 +33,13 @@ export const DriverSchema = z.object({
   id: IdSchema,
   partnerId: IdSchema,
   name: z.string(),
+  email: z.email(),
   phone: z.string(),
+  /** 0 = no ratings yet. */
   rating: z.number().min(0).max(5),
   isOnline: z.boolean(),
   state: CheckStateSchema,
+  rejectionReason: z.string().optional(),
 });
 export type Driver = z.infer<typeof DriverSchema>;
 

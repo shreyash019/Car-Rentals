@@ -6,6 +6,10 @@ import { createHourlyService } from "./hourly-service";
 import { createInfoService } from "./info-service";
 import { createLicenceService } from "./licence-service";
 import { createNotificationService } from "./notification-service";
+import { createPartnerCarService } from "./partner-car-service";
+import { createPartnerDriverService } from "./partner-driver-service";
+import { createPartnerService } from "./partner-service";
+import { createPartnerWorkService } from "./partner-work-service";
 import { createPaymentService } from "./payment-service";
 import { createSearchService } from "./search-service";
 import { createSelfDriveService } from "./self-drive-service";
@@ -22,6 +26,10 @@ export function createServices(gateways: Gateways, now: () => Date = () => new D
     info: createInfoService(gateways.info, gateways.fleet),
     licence: createLicenceService(gateways.documents),
     notifications: createNotificationService(gateways.notifications),
+    partner: createPartnerService(gateways.partner),
+    partnerCars: createPartnerCarService(gateways.partnerVehicles, gateways.fleet, now),
+    partnerDrivers: createPartnerDriverService(gateways.partnerDrivers),
+    partnerWork: createPartnerWorkService(gateways, now),
     payments: createPaymentService(gateways.bookings, gateways.payments),
     search: createSearchService(gateways, now),
     selfDrive: createSelfDriveService(gateways.fleet, gateways.selfDrive, now),

@@ -1,8 +1,8 @@
-import type { Role, User, Verification } from "@car-rentals/contracts";
+import type { Register, Role, User, Verification } from "@car-rentals/contracts";
 import type { ProfileForm } from "../forms/account";
-import { COUNTRY_CODES } from "../forms/auth";
 import type { ForgotPasswordForm, LoginForm, RegisterForm, ResetPasswordForm, VerifyForm } from "../forms/auth";
 import type { SessionGateway } from "../gateways";
+import { toPhoneFields } from "../mappers/phone";
 
 export type SessionUserView = { id: string; name: string; firstName: string; email: string; phone: string; role: Role; roleLabel: string };
 
@@ -18,11 +18,9 @@ export function toSessionUserView({ id, name, email, phone, role }: User): Sessi
   return { id, name, firstName: name.split(" ")[0] ?? name, email, phone, role, roleLabel: ROLE_LABELS[role] };
 }
 
-/** Fills the profile form. "+91 55500 01234" → "+91" and "5550001234". */
+/** Fills the profile form. */
 export function toProfileForm({ name, phone }: SessionUserView): ProfileForm {
-  const number = phone.replace(/\s/g, "");
-  const countryCode = COUNTRY_CODES.find((code) => number.startsWith(code)) ?? COUNTRY_CODES[0];
-  return { name, countryCode, phone: number.startsWith(countryCode) ? number.slice(countryCode.length) : "" };
+  return { name, ...toPhoneFields(phone) };
 }
 
 export function createSessionService(gateway: SessionGateway) {
@@ -38,8 +36,9 @@ export function createSessionService(gateway: SessionGateway) {
       return toSessionUserView(await gateway.updateProfile({ name, phone: `${countryCode}${phone}` }));
     },
     logout: (): Promise<void> => gateway.logout(),
-    register: ({ name, email, countryCode, phone, password }: RegisterForm): Promise<Verification> =>
-      gateway.register({ name, email, phone: `${countryCode}${phone}`, password }),
+    /** A customer, unless the app says something else. */
+    register: ({ name, email, countryCode, phone, password }: RegisterForm, accountType?: Register["accountType"]): Promise<Verification> =>
+      gateway.register({ name, email, phone: `${countryCode}${phone}`, password, accountType }),
     async verifyRegistration(verificationId: string, { code }: VerifyForm): Promise<SessionUserView> {
       return toSessionUserView(await gateway.verifyRegistration({ verificationId, code }));
     },

@@ -1,6 +1,7 @@
-import type { BookingState, CheckState, Role } from "@car-rentals/contracts";
+import type { BookingState, CheckState, CheckSubject, Role } from "@car-rentals/contracts";
 import { isActive } from "./availability";
 import type { Backend } from "./backend";
+import { findOpenChecks, reviewCheck, type OpenCheck } from "./checks";
 import type { DemoSettings } from "./database";
 import { findLicence, reviewLicence } from "./licence";
 import { advanceBooking, cancelByDriver, markNoShow } from "./lifecycle";
@@ -15,6 +16,8 @@ export type DemoSnapshot = {
   openBookings: { id: string; state: BookingState; nextState: BookingState; driverCanCancel: boolean; customerCanMiss: boolean }[];
   /** Driving licence of the current customer. */
   licence?: { state: CheckState; canReview: boolean };
+  /** Partners, drivers and cars that wait for an admin, newest first. */
+  openChecks: OpenCheck[];
 };
 
 /** What the demo panel can do. This is not part of the real backend. */
@@ -29,6 +32,8 @@ export type DemoControls = {
   markNoShow(bookingId: string): void;
   /** An admin checks the licence of the current customer. */
   reviewLicence(isApproved: boolean): void;
+  /** An admin checks a partner, a driver or a car. */
+  reviewCheck(subject: CheckSubject, isApproved: boolean): void;
   reset(): void;
 };
 
@@ -51,6 +56,7 @@ export function createDemoControls({ database, now }: Backend): DemoControls {
         })
         .reverse(),
       licence: licence && { state: licence.state, canReview: licence.state === "SUBMITTED" || licence.state === "IN_REVIEW" },
+      openChecks: findOpenChecks(db),
     };
   }
 
@@ -85,6 +91,11 @@ export function createDemoControls({ database, now }: Backend): DemoControls {
       const db = database.read();
       if (db.settings.userId === null) return;
       reviewLicence(db, db.settings.userId, isApproved, now().toISOString());
+      database.write(db);
+    },
+    reviewCheck(subject, isApproved) {
+      const db = database.read();
+      reviewCheck(db, subject, isApproved, now().toISOString());
       database.write(db);
     },
     reset: () => database.reset(),

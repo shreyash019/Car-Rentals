@@ -61,7 +61,7 @@ export function TripView({ trip, map, eta, nextLink, extend, cancel }: TripViewP
               <Avatar name={trip.driver.name} />
               <div className="min-w-0 flex-1">
                 <h3 className="text-h4">{trip.driver.name}</h3>
-                <Rating value={trip.driver.rating} size="sm" />
+                {trip.driver.rating > 0 ? <Rating value={trip.driver.rating} size="sm" /> : <Badge>New</Badge>}
               </div>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">

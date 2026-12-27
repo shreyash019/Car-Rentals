@@ -3,6 +3,7 @@ import { createBackend, type Backend, type MockOptions } from "./backend";
 import { createDemoControls, type DemoControls } from "./demo";
 import { createInfoGateway, createNotificationGateway } from "./gateways/account";
 import { createDocumentGateway } from "./gateways/documents";
+import { createPartnerDriverGateway, createPartnerGateway, createPartnerVehicleGateway, createPartnerWorkGateway } from "./gateways/partner";
 import { createCabGateway, createHourlyGateway, createSelfDriveGateway } from "./gateways/quoting";
 import { createBookingGateway, createFleetGateway, createPaymentGateway, createPlaceGateway, createTrackingGateway } from "./gateways/records";
 import { createSessionGateway } from "./gateways/session";
@@ -27,6 +28,10 @@ function createGateways(backend: Backend): Gateways {
     payments: createPaymentGateway(backend),
     notifications: createNotificationGateway(backend),
     info: createInfoGateway(backend),
+    partner: createPartnerGateway(backend),
+    partnerVehicles: createPartnerVehicleGateway(backend),
+    partnerDrivers: createPartnerDriverGateway(backend),
+    partnerWork: createPartnerWorkGateway(backend),
   };
 }
 

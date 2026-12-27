@@ -1,8 +1,9 @@
 import type { Booking, HourlyBooking, Payment, SelfDriveBooking } from "@car-rentals/contracts";
-import { isDriverFree, isVehicleFree } from "./availability";
+import { isDriverFree, isListed, isVehicleFree } from "./availability";
 import type { Database } from "./database";
 import { fail } from "./errors";
 import { owedPaise, toFinalBill } from "./hourly";
+import { startChecks } from "./checks";
 import { startReviews } from "./licence";
 import { depositRefund } from "./pricing";
 import { toExtraCharges } from "./self-drive";
@@ -41,20 +42,19 @@ export const findDeposit = (db: Database, booking: Booking) => db.deposits.find(
 /** Four digits from the ID sequence. A real backend must use a random code. */
 const startCode = (db: Database) => String(1000 + ((db.sequence * 7919) % 9000));
 
-/** Picks a free driver (and for a cab, a free car). Returns undefined if there is none. */
+/** Picks a free driver and a car of the same partner. Returns undefined if there is none. */
 function pickDriver(db: Database, booking: Exclude<Booking, { mode: "SELF_DRIVE" }>, exceptDriverId?: string) {
-  const driver = db.drivers.find(
-    (d) => d.id !== exceptDriverId && d.state === "APPROVED" && d.isOnline && isDriverFree(db.bookings, d.id, booking.range, booking.id),
-  );
-  if (!driver) return undefined;
-  if (booking.mode === "HOURLY") return { driverId: driver.id, vehicleId: booking.vehicleId };
-  const vehicle = db.vehicles.find(
-    (v) =>
-      v.state === "APPROVED" &&
-      v.type === booking.vehicleType &&
-      isVehicleFree(db.bookings, v.id, booking.range, booking.id),
-  );
-  return vehicle && { driverId: driver.id, vehicleId: vehicle.id };
+  const vehicles =
+    booking.mode === "HOURLY"
+      ? db.vehicles.filter((v) => v.id === booking.vehicleId)
+      : db.vehicles.filter((v) => v.type === booking.vehicleType && isListed(db, v) && isVehicleFree(db, v.id, booking.range, booking.id));
+  for (const driver of db.drivers) {
+    const isFree =
+      driver.id !== exceptDriverId && driver.state === "APPROVED" && driver.isOnline && isDriverFree(db.bookings, driver.id, booking.range, booking.id);
+    const vehicle = isFree && vehicles.find((v) => v.partnerId === driver.partnerId);
+    if (vehicle) return { driverId: driver.id, vehicleId: vehicle.id };
+  }
+  return undefined;
 }
 
 function assignDriver(db: Database, booking: Exclude<Booking, { mode: "SELF_DRIVE" }>, at: string, exceptDriverId?: string): Booking {
@@ -224,6 +224,7 @@ export function catchUp(db: Database, now: Date) {
   }
 
   startReviews(db, now);
+  startChecks(db, now);
 
   for (const booking of [...db.bookings]) {
     if (booking.state === "PENDING_PAYMENT" && passed(booking.holdExpiresAt)) {

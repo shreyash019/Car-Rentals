@@ -1,4 +1,5 @@
 import {
+  BlockedTimeSchema,
   BookingSchema,
   CentreSchema,
   DepositSchema,
@@ -20,7 +21,7 @@ import { z } from "zod";
 import { seedDatabase } from "./seed";
 
 /** Raise this when the stored shape changes. Older data is then replaced with fresh sample data. */
-export const DATABASE_VERSION = 6;
+export const DATABASE_VERSION = 7;
 export const STORAGE_KEY = "car-rentals:mock-db";
 
 export const DemoSettingsSchema = z.object({
@@ -42,7 +43,7 @@ const PendingVerificationSchema = z.object({
   id: IdSchema,
   email: z.email(),
   expiresAt: UtcDateTimeSchema,
-  newUser: z.object({ name: z.string(), phone: z.string() }).optional(),
+  newUser: z.object({ name: z.string(), phone: z.string(), isPartner: z.boolean() }).optional(),
 });
 export type PendingVerification = z.infer<typeof PendingVerificationSchema>;
 
@@ -54,12 +55,15 @@ export const DatabaseSchema = z.object({
   sequence: z.int().nonnegative(),
   settings: DemoSettingsSchema,
   rates: RatesSchema,
+  /** Part of a price that partners don't get. 100 basis points = 1%. */
+  platformFeeBps: z.int().min(0).max(10_000),
   users: z.array(UserSchema),
   verifications: z.array(PendingVerificationSchema),
   partners: z.array(PartnerSchema),
   drivers: z.array(DriverSchema),
   centres: z.array(CentreSchema),
   vehicles: z.array(VehicleSchema),
+  blockedTimes: z.array(BlockedTimeSchema),
   documents: z.array(DocumentRecordSchema),
   quotes: z.array(QuoteSchema),
   bookings: z.array(BookingSchema),
@@ -151,7 +155,8 @@ export function createDatabaseStore(store: KeyValueStore, now: () => Date): Data
     read() {
       const saved = parse(store.getItem(STORAGE_KEY));
       if (saved) return saved;
-      const fresh = seedDatabase(now());
+      // A copy, because callers change what they get.
+      const fresh = structuredClone(seedDatabase(now()));
       store.setItem(STORAGE_KEY, JSON.stringify(fresh));
       return fresh;
     },

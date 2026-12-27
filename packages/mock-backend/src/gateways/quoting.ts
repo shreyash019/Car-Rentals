@@ -22,7 +22,7 @@ import {
 } from "@car-rentals/contracts";
 import type { CabGateway, HourlyGateway, SelfDriveGateway } from "@car-rentals/core";
 import { z } from "zod";
-import { isVehicleFree } from "../availability";
+import { isListed, isVehicleFree } from "../availability";
 import { once, requireUser, type Backend, type RequestContext } from "../backend";
 import type { Database } from "../database";
 import { fail } from "../errors";
@@ -59,8 +59,9 @@ function findQuote<M extends Quote["mode"]>({ db, now }: RequestContext, quoteId
   return quote;
 }
 
+/** For a trip with a driver. Partners use only their own drivers, so a car without one is no help. */
 const freeVehicle = (db: Database, type: VehicleType, range: TimeRange) =>
-  db.vehicles.find((v) => v.state === "APPROVED" && v.type === type && isVehicleFree(db.bookings, v.id, range));
+  db.vehicles.find((v) => v.type === type && db.drivers.some((d) => d.partnerId === v.partnerId && d.state === "APPROVED") && isListed(db, v) && isVehicleFree(db, v.id, range));
 
 const createInput = (value: unknown) => ({ schema: CreateBookingSchema, value });
 
@@ -195,8 +196,8 @@ export function createHourlyGateway(backend: Backend): HourlyGateway {
 
 export function createSelfDriveGateway(backend: Backend): SelfDriveGateway {
   const bookableVehicle = (db: Database, vehicleId: string, range: TimeRange) => {
-    const vehicle = db.vehicles.find((v) => v.id === vehicleId && v.state === "APPROVED") ?? fail("NOT_FOUND", `No vehicle ${vehicleId}`);
-    if (!isVehicleFree(db.bookings, vehicle.id, range)) fail("VEHICLE_UNAVAILABLE", "This car is taken for these dates");
+    const vehicle = db.vehicles.find((v) => v.id === vehicleId && isListed(db, v)) ?? fail("NOT_FOUND", `No vehicle ${vehicleId}`);
+    if (!isVehicleFree(db, vehicle.id, range)) fail("VEHICLE_UNAVAILABLE", "This car is taken for these dates");
     const centre = db.centres.find((c) => c.id === vehicle.centreId) ?? fail("NOT_FOUND", `No centre ${vehicle.centreId}`);
     if (!isOpenFor(centre, range)) fail("CENTRE_CLOSED", "The centre is closed at the start or at the end");
     return vehicle;

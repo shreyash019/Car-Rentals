@@ -6,8 +6,8 @@ import { paiseToRupees } from "./money";
 import { toPage, type PageView } from "./page";
 import { VEHICLE_TYPE_LABELS } from "./state";
 
-const TRANSMISSION_LABELS: Record<Vehicle["transmission"], string> = { MANUAL: "Manual", AUTOMATIC: "Automatic" };
-const FUEL_LABELS: Record<Vehicle["fuel"], string> = { PETROL: "Petrol", DIESEL: "Diesel", CNG: "CNG", ELECTRIC: "Electric" };
+export const TRANSMISSION_LABELS: Record<Vehicle["transmission"], string> = { MANUAL: "Manual", AUTOMATIC: "Automatic" };
+export const FUEL_LABELS: Record<Vehicle["fuel"], string> = { PETROL: "Petrol", DIESEL: "Diesel", CNG: "CNG", ELECTRIC: "Electric" };
 
 export type CarView = Pick<Vehicle, "id" | "name" | "type" | "seats" | "transmission" | "fuel" | "rating"> & {
   /** e.g. "SUV · 5 seats · Automatic · Diesel". */
@@ -41,10 +41,8 @@ export const toCarFacts = ({ type, seats, transmission, fuel, year }: Vehicle): 
   { label: "Year", value: `${year}` },
 ];
 
-const toOptions = (labels: Record<string, string>, anyLabel: string) => [
-  { value: "", label: anyLabel },
-  ...Object.entries(labels).map(([value, label]) => ({ value, label })),
-];
+export const toChoices = (labels: Record<string, string>) => Object.entries(labels).map(([value, label]) => ({ value, label }));
+const toOptions = (labels: Record<string, string>, anyLabel: string) => [{ value: "", label: anyLabel }, ...toChoices(labels)];
 
 export const CAR_FILTER_OPTIONS: Record<CarFilterName, { value: string; label: string }[]> = {
   type: toOptions(VEHICLE_TYPE_LABELS, "Any type"),

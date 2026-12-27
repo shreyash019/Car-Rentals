@@ -3,7 +3,7 @@ import { z } from "zod";
 
 // What people type, with messages they can act on. The backend checks everything again.
 
-const email = z.string().trim().min(1, "Enter your email").pipe(z.email("Enter a full email address, like you@example.com"));
+export const emailField = z.string().trim().min(1, "Enter your email").pipe(z.email("Enter a full email address, like you@example.com"));
 
 export const COUNTRY_CODES = ["+91", "+1"] as const;
 
@@ -26,13 +26,13 @@ const passwordsMatch = {
   error: { message: "The passwords don't match", path: ["confirmPassword"] },
 };
 
-export const loginFormSchema = z.object({ email, password: z.string().min(1, "Enter your password") });
+export const loginFormSchema = z.object({ email: emailField, password: z.string().min(1, "Enter your password") });
 export type LoginForm = z.infer<typeof loginFormSchema>;
 
 export const registerFormSchema = z
   .object({
     name: fullName,
-    email,
+    email: emailField,
     ...phoneFields,
     password: newPassword,
     confirmPassword: z.string(),
@@ -44,7 +44,7 @@ export type RegisterForm = z.infer<typeof registerFormSchema>;
 export const verifyFormSchema = z.object({ code: z.string().regex(/^\d{6}$/, "Enter the 6-digit code") });
 export type VerifyForm = z.infer<typeof verifyFormSchema>;
 
-export const forgotPasswordFormSchema = z.object({ email });
+export const forgotPasswordFormSchema = z.object({ email: emailField });
 export type ForgotPasswordForm = z.infer<typeof forgotPasswordFormSchema>;
 
 export const resetPasswordFormSchema = z

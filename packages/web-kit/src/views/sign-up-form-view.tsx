@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
-import { Alert, Button, Checkbox, Input, PhoneIcon, Select } from "@car-rentals/ui";
+import { Alert, Button, Checkbox, Input } from "@car-rentals/ui";
 import type { SignUpFormState } from "../hooks/use-sign-up-form";
 import { PasswordField } from "./password-field";
+import { PhoneFields } from "./phone-fields";
 
 type SignUpFormViewProps = SignUpFormState & {
   submitLabel: string;
@@ -27,20 +28,7 @@ export function SignUpFormView({
       {formError && <Alert tone="danger">{formError}</Alert>}
       <Input {...fields.name} label="Full name" autoComplete="name" error={errors.name} required />
       <Input {...fields.email} label="Email" type="email" autoComplete="email" placeholder="you@example.com" error={errors.email} required />
-      <div className="grid grid-cols-[6.5rem_1fr] gap-2">
-        <Select {...fields.countryCode} label="Country" autoComplete="tel-country-code" options={countryCodes} required />
-        <Input
-          {...fields.phone}
-          label="Phone number"
-          type="tel"
-          inputMode="numeric"
-          autoComplete="tel-national"
-          startIcon={<PhoneIcon />}
-          placeholder="5550001234"
-          error={errors.phone}
-          required
-        />
-      </div>
+      <PhoneFields countryCodes={countryCodes} fields={fields} error={errors.phone} placeholder="5550001234" />
       <PasswordField
         label="Password"
         field={fields.password}

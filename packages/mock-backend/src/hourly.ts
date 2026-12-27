@@ -17,7 +17,7 @@ export function planExtension(db: Database, booking: HourlyBooking, end: string)
     fail("VALIDATION_FAILED", "Choose a later end in 30-minute steps, up to 30 days in total");
   }
   const isFree =
-    isVehicleFree(db.bookings, booking.vehicleId, range, booking.id) &&
+    isVehicleFree(db, booking.vehicleId, range, booking.id) &&
     (!booking.driverId || isDriverFree(db.bookings, booking.driverId, range, booking.id));
   if (!isFree) fail("EXTENSION_UNAVAILABLE", "The car or the driver has another booking");
   const price = repriceHourly(booking.price, booking.expectedKm, hoursOf(range));

@@ -52,7 +52,7 @@ describe("a cab request", () => {
     expect(await t.trips.get(t.id)).toMatchObject({ title: "Finding a driver" });
     t.as(ARJUN);
     const { request } = await t.driverTrips.getHome();
-    expect(request).toMatchObject({ bookingId: t.id, pickup: "Central Railway Station", drop: "Old Market Square", toPickup: "About 4 min to the pickup" });
+    expect(request).toMatchObject({ bookingId: t.id, pickup: "New Delhi Railway Station", drop: "Khan Market", toPickup: "About 4 min to the pickup" });
     await t.driverTrips.accept(t.id);
     expect((await t.driverTrips.getHome()).current).toMatchObject({ id: t.id, customer: "Priya", tab: "active" });
     expect(await t.driverTrips.getCar(t.id)).toMatchObject({ eta: "You arrive in about 4 min" });

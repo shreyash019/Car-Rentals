@@ -1,12 +1,12 @@
 import type { Gateways } from "@car-rentals/core";
 import { GatewayError } from "@car-rentals/core";
-import { CabQuoteSchema, CentreSchema, DocumentRecordSchema, HourlyQuoteSchema, NotificationSchema, OfferSchema, PaymentRecordSchema, PlaceOptionSchema, RatesSchema, SelfDriveQuoteSchema, UserSchema, VehicleSchema, type TimeRange } from "@car-rentals/contracts";
+import { CabQuoteSchema, CentreSchema, DocumentRecordSchema, HourlyQuoteSchema, NotificationSchema, OfferSchema, PaymentRecordSchema, PlaceOptionSchema, RatesSchema, SelfDriveQuoteSchema, TripRouteSchema, UserSchema, VehicleSchema, type TimeRange } from "@car-rentals/contracts";
 import { expect, it } from "vitest";
 
 export type ContractSetup = { gateways: Gateways; range: (startInHours: number, hours: number) => TimeRange };
 
-const PICKUP = { label: "Pickup", lat: 12.97, lng: 77.57 };
-const DROP = { label: "Drop", lat: 12.93, lng: 77.68 };
+const PICKUP = { label: "Pickup", lat: 28.64, lng: 77.22 };
+const DROP = { label: "Drop", lat: 28.57, lng: 77.32 };
 
 export async function errorCode(action: Promise<unknown>) {
   const error = await action.then(() => undefined, (e: unknown) => e);
@@ -28,6 +28,7 @@ export function describeGatewayContract(setUp: () => ContractSetup) {
     if (!centre || !vehicle) throw new Error("No sample data");
     expect(await gateways.fleet.getCentre(centre.id)).toEqual(centre);
     CabQuoteSchema.array().min(1).parse(await gateways.cab.getQuotes({ pickup: PICKUP, drop: DROP }));
+    TripRouteSchema.parse(await gateways.cab.getRoute({ pickup: PICKUP, drop: DROP }));
     HourlyQuoteSchema.array().min(1).parse(await gateways.hourly.getQuotes({ pickup: PICKUP, range: range(500, 4), expectedKm: 40 }));
     SelfDriveQuoteSchema.parse(await gateways.selfDrive.getQuote({ vehicleId: vehicle.id, range: range(500, 24) }));
   });

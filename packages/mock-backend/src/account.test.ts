@@ -78,7 +78,7 @@ describe("booking list", () => {
 
   it("keeps a cab that isn't paid under Active, and moves it when it is", async () => {
     const t = start();
-    const [quote] = await t.gateways.cab.getQuotes({ pickup: { label: "A", lat: 12.97, lng: 77.57 }, drop: { label: "B", lat: 12.93, lng: 77.68 } });
+    const [quote] = await t.gateways.cab.getQuotes({ pickup: { label: "A", lat: 28.64, lng: 77.22 }, drop: { label: "B", lat: 28.57, lng: 77.32 } });
     if (!quote) throw new Error("No quote");
     const { id } = await t.gateways.cab.createBooking({ quoteId: quote.id }, "cab-1");
     for (let i = 0; i < 4; i++) t.demo.advanceBooking(id);

@@ -134,8 +134,8 @@ export function describeAdminContract(setUp: () => ContractSetup & { logIn: (rol
   it("uses new rates for new prices only, and writes down each change", async () => {
     const t = start();
     const { adminSettings, info, cab } = t.gateways;
-    const place = (lat: number) => ({ label: "Place", lat, lng: 77.6 });
-    const getPrice = async () => (await cab.getQuotes({ pickup: place(12.93), drop: place(12.98) })).find((q) => q.vehicleType === "SEDAN")?.price.totalPaise ?? 0;
+    const place = (lat: number) => ({ label: "Place", lat, lng: 77.2 });
+    const getPrice = async () => (await cab.getQuotes({ pickup: place(28.57), drop: place(28.64) })).find((q) => q.vehicleType === "SEDAN")?.price.totalPaise ?? 0;
     const bookingsBefore = await t.gateways.adminBookings.listBookings();
     const priceBefore = await getPrice();
     const rates = await info.getRates();

@@ -48,7 +48,7 @@ test("a cab trip with a customer and a driver, from the request to the payment",
   await expect(page.getByText("This isn't the right code. Ask the customer again.")).toBeVisible();
   await expect(page.getByRole("textbox", { name: /Start code/ })).toHaveValue("");
   await startWithCode(page, code);
-  await expect(heading(page, "Drive Priya to Old Market Square")).toBeVisible();
+  await expect(heading(page, "Drive Priya to Khan Market")).toBeVisible();
   await page.getByRole("button", { name: "Finish trip" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Finish trip" }).click();
   await expect(heading(page, "Trip finished")).toBeVisible();

@@ -2,6 +2,7 @@
 
 import { LoadError } from "@car-rentals/web-kit/views";
 import { OfferList, OfferListSkeleton, SearchStatus } from "@/features/search";
+import { MAP_STYLE_URL } from "@/lib/map";
 import { useCabOffers } from "../hooks/use-cab-offers";
 import { CabOffersView } from "../views/cab-offers-view";
 
@@ -13,7 +14,7 @@ export function CabOffers() {
   }
   const { offers, ...trip } = results.data;
   return (
-    <CabOffersView {...trip}>
+    <CabOffersView {...trip} mapStyleUrl={MAP_STYLE_URL}>
       <OfferList offers={offers} totalLabel="Fare" />
     </CabOffersView>
   );

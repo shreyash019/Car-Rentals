@@ -56,7 +56,7 @@ describe("follow an hourly booking", () => {
     expect(await screen.findByRole("heading", { name: "Your driver is ready" })).toBeTruthy();
     expect(screen.getByText("7350")).toBeTruthy();
     expect(screen.getByRole("region", { name: "Driver and car" })).toBeTruthy();
-    expect(screen.getByRole("figure", { name: "Pickup at City Airport" })).toBeTruthy();
+    expect(screen.getByRole("figure", { name: "Pickup at Delhi Airport, Terminal 3" })).toBeTruthy();
     expect(screen.queryByText("Your car")).toBeNull();
   });
 

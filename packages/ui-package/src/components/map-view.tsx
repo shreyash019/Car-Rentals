@@ -1,5 +1,8 @@
-import type { ReactNode } from "react";
+"use client";
+
+import { useMemo, type ReactNode } from "react";
 import { cn } from "../lib/cn";
+import { LiveMap } from "./live-map";
 
 export type MapPoint = { lat: number; lng: number };
 export type MapMarker = MapPoint & {
@@ -16,15 +19,24 @@ const PIN = {
   car: "tone-accent",
 } as const;
 
+const PIN_SHAPE = "grid size-7 place-items-center rounded-full border-2 border-surface text-caption font-semibold shadow-card";
+
 export type MapViewProps = {
   /** Read by screen readers, e.g. "Trip from Station to Airport". */
   label: string;
   markers: MapMarker[];
   /** Line on the map, start to end. */
   route?: MapPoint[];
+  /** The route is a straight line, because the roads aren't known. It gets dashes and a note. */
+  isRouteApproximate?: boolean;
+  /** Address of a MapLibre style. It turns the drawing into a real map with streets. */
+  styleUrl?: string;
   className?: string;
   classNames?: Partial<Record<"root" | "map" | "legend", string>>;
 };
+
+/** One list for every render, so the real map doesn't start again. */
+const NO_ROUTE: MapPoint[] = [];
 
 /** Keeps pins away from the edges, in percent. */
 const EDGE = 12;
@@ -42,48 +54,73 @@ function createProjection(points: MapPoint[]) {
   return (p: MapPoint) => ({ x: x(p.lng), y: 100 - y(p.lat) });
 }
 
-/** A simple drawing of places and a route. It is not a real map: no streets, and distances are not to scale. */
-export function MapView({ label, markers, route = [], className, classNames = {} }: MapViewProps) {
+type MapDrawingProps = { markers: MapMarker[]; route: MapPoint[]; isRouteApproximate: boolean; className?: string };
+
+/** A simple drawing of places and a route: no streets, and distances are not to scale. */
+function MapDrawing({ markers, route, isRouteApproximate, className }: MapDrawingProps) {
   const project = createProjection([...markers, ...route]);
   const line = route.map(project).map(({ x, y }) => `${x},${y}`).join(" ");
 
   return (
+    <div
+      aria-hidden="true"
+      className={cn("tone-sky fx-bg-grid relative aspect-video w-full overflow-hidden rounded-card border border-border [--fx-size:32px]", className)}
+    >
+      {line && (
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full">
+          <polyline
+            points={line}
+            fill="none"
+            strokeWidth={4}
+            strokeDasharray={isRouteApproximate ? "2 10" : undefined}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            vectorEffect="non-scaling-stroke"
+            className="stroke-primary"
+          />
+        </svg>
+      )}
+      {markers.map((marker, i) => {
+        const { x, y } = project(marker);
+        return (
+          <span
+            key={marker.id}
+            style={{ left: `${x}%`, top: `${y}%` }}
+            className={cn(
+              PIN_SHAPE,
+              "absolute -translate-1/2",
+              PIN[marker.kind ?? "place"],
+              // Slides to its next position instead of jumping.
+              marker.kind === "car" && "z-1 transition-[left,top] duration-2000 ease-linear motion-reduce:transition-none",
+            )}
+          >
+            {i + 1}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Places on a real map when `styleUrl` is set, or else on a simple drawing. The names are always listed below as text. */
+export function MapView({ label, markers, route = NO_ROUTE, isRouteApproximate = false, styleUrl, className, classNames = {} }: MapViewProps) {
+  const drawing = <MapDrawing markers={markers} route={route} isRouteApproximate={isRouteApproximate} className={classNames.map} />;
+  const content = useMemo(
+    () => ({
+      pins: markers.map(({ id, lat, lng, kind }, i) => ({ id, lat, lng, text: String(i + 1), className: cn(PIN_SHAPE, PIN[kind ?? "place"]) })),
+      route,
+      isRouteApproximate,
+    }),
+    [markers, route, isRouteApproximate],
+  );
+
+  return (
     <figure aria-label={label} className={cn("m-0 flex min-w-0 flex-col gap-3", className, classNames.root)}>
-      <div
-        aria-hidden="true"
-        className={cn("tone-sky fx-bg-grid relative aspect-video w-full overflow-hidden rounded-card border border-border [--fx-size:32px]", classNames.map)}
-      >
-        {line && (
-          <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full">
-            <polyline
-              points={line}
-              fill="none"
-              strokeWidth={4}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              vectorEffect="non-scaling-stroke"
-              className="stroke-primary"
-            />
-          </svg>
-        )}
-        {markers.map((marker, i) => {
-          const { x, y } = project(marker);
-          return (
-            <span
-              key={marker.id}
-              style={{ left: `${x}%`, top: `${y}%` }}
-              className={cn(
-                "absolute grid size-7 -translate-1/2 place-items-center rounded-full border-2 border-surface text-caption font-semibold shadow-card",
-                PIN[marker.kind ?? "place"],
-                // Slides to its next position instead of jumping.
-                marker.kind === "car" && "z-1 transition-[left,top] duration-2000 ease-linear motion-reduce:transition-none",
-              )}
-            >
-              {i + 1}
-            </span>
-          );
-        })}
-      </div>
+      {styleUrl ? (
+        <LiveMap label={label} styleUrl={styleUrl} content={content} className={cn("aspect-video", classNames.map)} fallback={drawing} />
+      ) : (
+        drawing
+      )}
       <figcaption>
         <ol className={cn("flex flex-wrap gap-x-4 gap-y-2 text-small", classNames.legend)}>
           {markers.map((marker, i) => (
@@ -95,6 +132,7 @@ export function MapView({ label, markers, route = [], className, classNames = {}
             </li>
           ))}
         </ol>
+        {isRouteApproximate && <p className="mt-2 text-small text-muted-foreground">Approximate route: the line doesn&apos;t follow the roads.</p>}
       </figcaption>
     </figure>
   );

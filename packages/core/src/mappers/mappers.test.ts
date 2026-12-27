@@ -93,7 +93,7 @@ describe("a longer hourly booking", () => {
     price: { lines: [{ code: "TIME", amountPaise: 100 }], totalPaise: 100 },
     range: { start: "2027-02-01T04:30:00.000Z", end },
     timeline: [{ state: "CONFIRMED", at: "2027-01-10T06:00:00.000Z" }],
-    pickup: { id: "airport", label: "City Airport", lat: 13, lng: 77 },
+    pickup: { id: "airport", label: "Delhi Airport, Terminal 3", lat: 13, lng: 77 },
     expectedKm: 40,
     vehicleType: "SEDAN",
     vehicleId: "vehicle-1",

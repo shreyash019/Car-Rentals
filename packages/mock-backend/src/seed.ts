@@ -22,9 +22,10 @@ import type { Database } from "./database";
 import { toNotifications } from "./notifications";
 import { samplePlace } from "./places";
 import { sampleHandover, sampleReturn } from "./self-drive";
-import { DEFAULT_RATES, depositRefund, priceCab, priceHourly, priceSelfDrive, roadDistanceKm } from "./pricing";
+import { DEFAULT_RATES, depositRefund, priceCab, priceHourly, priceSelfDrive } from "./pricing";
+import { roadDistanceKm } from "./routes";
 
-// Everyone and everything here is invented. Phone numbers and number plates can't be real:
+// People, businesses and street addresses here are invented. Only the areas of Delhi NCR are real. Phone numbers and number plates can't be real:
 // no Indian number starts with 00000, and no registration office has code 00.
 
 const HOUR_MS = 3_600_000;
@@ -33,12 +34,12 @@ const phone = (n: number) => `+91 00000 ${pad(n, 5)}`;
 
 const CENTRES: Centre[] = (
   [
-    ["Airport Centre", "1 Terminal Road", 13.1935, 77.7012, "00:00", "23:59"],
-    ["Central Centre", "24 Station Street", 12.9765, 77.5731, "07:00", "22:00"],
-    ["Lakeside Centre", "8 Lake View Road", 12.9301, 77.6805, "08:00", "21:00"],
-    ["North Centre", "112 University Avenue", 13.0252, 77.5712, "08:00", "20:00"],
-    ["South Centre", "5 Garden Cross", 12.9081, 77.5855, "08:00", "20:00"],
-    ["East Centre", "77 Orchard Main Road", 12.9843, 77.7281, "09:00", "20:00"],
+    ["Airport Centre", "1 Terminal Road, Aerocity, New Delhi", 28.5488, 77.1208, "00:00", "23:59"],
+    ["Connaught Place Centre", "24 Station Street, Connaught Place, New Delhi", 28.6318, 77.2194, "07:00", "22:00"],
+    ["Gurugram Centre", "8 Metro Road, Sector 29, Gurugram", 28.4669, 77.0671, "08:00", "21:00"],
+    ["Noida Centre", "112 Park Avenue, Sector 18, Noida", 28.5708, 77.3261, "08:00", "20:00"],
+    ["Ghaziabad Centre", "5 Garden Cross, Vaishali, Ghaziabad", 28.6472, 77.3347, "08:00", "20:00"],
+    ["Faridabad Centre", "77 Orchard Main Road, Old Faridabad", 28.4235, 77.324, "09:00", "20:00"],
   ] as const
 ).map(([name, address, lat, lng, opensAt, closesAt], i) => ({
   id: `centre-${i + 1}`,
@@ -68,7 +69,7 @@ const PARTNERS: Partner[] = (
   email: `partner${i + 1}@example.com`,
   phone: phone(200 + i),
   // The last one has only just made an account.
-  address: state === "DRAFT" ? "" : `${10 + i} Market Street`,
+  address: state === "DRAFT" ? "" : `${10 + i} Market Street, New Delhi`,
   state,
   ...(state === "REJECTED" && { rejectionReason: "The registration number can't be read." }),
 }));
@@ -424,7 +425,7 @@ export function seedDatabase(now: Date): Database {
   });
 
   const db: Omit<Database, "readNotificationIds"> = {
-    version: 11,
+    version: 12,
     revision: 0,
     sequence: 1000,
     settings: {
@@ -474,7 +475,7 @@ export function seedDatabase(now: Date): Database {
         state: "ANSWERED",
         messages: [
           { from: "CUSTOMER", text: "I think I left my umbrella in the car. Can you ask the driver?", at: at(-48) },
-          { from: "SUPPORT", text: "The driver has found it. You can collect it at Central Centre from 8 am.", at: at(-46) },
+          { from: "SUPPORT", text: "The driver has found it. You can collect it at the Connaught Place Centre from 8 am.", at: at(-46) },
         ],
         createdAt: at(-48),
         updatedAt: at(-46),

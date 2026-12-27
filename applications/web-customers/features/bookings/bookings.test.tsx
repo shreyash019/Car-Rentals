@@ -44,7 +44,7 @@ describe("booking details", () => {
     open.unmount();
     renderAt("/bookings/booking-8", <BookingDetails bookingId="booking-8" />);
     expect((await screen.findByRole("link", { name: "See the receipt" })).getAttribute("href")).toBe("/bookings/booking-8/receipt");
-    expect(screen.queryByRole("link", { name: "Pay now" })).toBeNull();
+    expect(screen.queryByRole("link", { name: /^Pay / })).toBeNull();
   });
 
   it("cancels an hourly booking and shows the refund", async () => {
@@ -58,6 +58,32 @@ describe("booking details", () => {
     await userEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Cancel booking" }));
     expect(await screen.findByText("Refunded")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Cancel booking" })).toBeNull();
+  });
+
+  it("extends an hourly booking and shows the new estimate", async () => {
+    const result = await services.search.findHourlyOffers({ pickup: "airport", start: "2099-06-10T10:00", minutes: 240, km: 40 });
+    const { bookingId } = await services.hourly.book(result?.offers.find((o) => o.id === "SEDAN")?.quoteId ?? "");
+    await services.payments.pay(bookingId);
+    renderAt(`/bookings/${bookingId}`, <BookingDetails bookingId={bookingId} />);
+    await userEvent.click(await screen.findByRole("button", { name: "Extend booking" }));
+    const dialog = within(await screen.findByRole("dialog", { name: "Extend your booking" }));
+    await userEvent.selectOptions(dialog.getByLabelText("Extra time"), "2 hours");
+    expect(await dialog.findByText("10 Jun 2099, 4:00 pm")).toBeTruthy();
+    await userEvent.click(dialog.getByRole("button", { name: "Extend booking" }));
+    expect((await screen.findAllByText(/10:00 am – 4:00 pm/)).length).toBeGreaterThan(0);
+    expect(screen.getByText(/You paid ₹1,480\. After the trip/)).toBeTruthy();
+    expect(screen.getByText("6 hours × ₹250")).toBeTruthy();
+  });
+
+  it("offers no extra time for a cab or a finished trip", async () => {
+    const cab = renderAt("/bookings/booking-3", <BookingDetails bookingId="booking-3" />);
+    await screen.findByRole("link", { name: "Follow your trip" });
+    expect(screen.queryByRole("button", { name: "Extend booking" })).toBeNull();
+    cab.unmount();
+    // Sample hourly trip of this customer: finished and paid.
+    renderAt("/bookings/booking-15", <BookingDetails bookingId="booking-15" />);
+    expect(await screen.findByText("Time used")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Extend booking" })).toBeNull();
   });
 
   it("asks people to log in, and never loads the booking before that", async () => {

@@ -1,17 +1,17 @@
 import Link from "next/link";
-import type { CheckoutView } from "@car-rentals/core";
+import type { CheckoutView, PaymentStage } from "@car-rentals/core";
 import { AlertTriangleIcon, CheckCircleIcon, EmptyState, Spinner, buttonVariants } from "@car-rentals/ui";
 
-type PaymentResultViewProps = Pick<CheckoutView, "bookingId" | "status" | "mode" | "total" | "payBy">;
+type PaymentResultViewProps = Pick<CheckoutView, "bookingId" | "status" | "stage" | "total" | "payBy">;
 
-/** A cab is paid after the trip, the other modes before it. */
-const PAID: Record<CheckoutView["mode"], string> = {
-  CAB: "Thank you. Your receipt is ready, and you can rate your driver there.",
-  HOURLY: "Your booking is confirmed. Open it before the trip starts to see your driver.",
-  SELF_DRIVE: "Your booking is confirmed.",
+const TRIP_PAID = "Thank you. Your receipt is ready, and you can rate your driver there.";
+const PAID: Record<PaymentStage, string> = {
+  BEFORE_TRIP: "Your booking is confirmed. Open it to see what comes next.",
+  AFTER_TRIP: TRIP_PAID,
+  DIFFERENCE: TRIP_PAID,
 };
 
-export function PaymentResultView({ bookingId, status, mode, total, payBy }: PaymentResultViewProps) {
+export function PaymentResultView({ bookingId, status, stage, total, payBy }: PaymentResultViewProps) {
   const details = (
     <Link href={`/bookings/${bookingId}`} className={buttonVariants({ variant: "outline" })}>
       See the booking
@@ -25,15 +25,15 @@ export function PaymentResultView({ bookingId, status, mode, total, payBy }: Pay
           icon={<CheckCircleIcon className="size-8" />}
           classNames={{ icon: "bg-success-subtle text-success-subtle-foreground" }}
           title={`You paid ${total}`}
-          description={PAID[mode]}
+          description={PAID[stage]}
           action={
             <>
-              {mode !== "CAB" && (
+              {stage === "BEFORE_TRIP" && (
                 <Link href={`/bookings/${bookingId}`} className={buttonVariants()}>
                   See the booking
                 </Link>
               )}
-              <Link href={`/bookings/${bookingId}/receipt`} className={buttonVariants({ variant: mode === "CAB" ? "primary" : "outline" })}>
+              <Link href={`/bookings/${bookingId}/receipt`} className={buttonVariants({ variant: stage === "BEFORE_TRIP" ? "outline" : "primary" })}>
                 See the receipt
               </Link>
             </>

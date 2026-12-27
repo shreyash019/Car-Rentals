@@ -56,6 +56,28 @@ export function describeGatewayContract(setUp: () => ContractSetup) {
     expect(await errorCode(gateways.bookings.cancelBooking(first.id, "pay-1"))).toBe("IDEMPOTENCY_MISMATCH");
   });
 
+  it("extends a paid hourly booking once per new end, and takes no money for it", async () => {
+    const { gateways, range } = setUp();
+    const [quote] = await gateways.hourly.getQuotes({ pickup: PICKUP, range: range(500, 4), expectedKm: 40 });
+    if (!quote) throw new Error("No quote");
+    const { id, range: booked } = await gateways.hourly.createBooking({ quoteId: quote.id }, "book-1");
+    const later = { end: range(500, 6).end };
+    expect(await errorCode(gateways.hourly.previewExtension(id, later))).toBe("INVALID_STATE");
+    await gateways.payments.pay(id, "pay-1");
+
+    const extension = await gateways.hourly.previewExtension(id, later);
+    expect(extension.price.totalPaise - extension.extraPaise).toBe(quote.price.totalPaise);
+    expect((await gateways.bookings.getBooking(id)).booking.range).toEqual(booked);
+
+    const first = await gateways.hourly.extendBooking(id, later, "extend-1");
+    expect(first).toMatchObject({ range: { start: booked.start, end: later.end }, price: extension.price });
+    expect(await gateways.hourly.extendBooking(id, later, "extend-1")).toEqual(first);
+    expect((await gateways.bookings.getBooking(id)).payment?.amountPaise).toBe(quote.price.totalPaise);
+
+    expect(await errorCode(gateways.hourly.extendBooking(id, later, "extend-2"))).toBe("VALIDATION_FAILED");
+    expect(await errorCode(gateways.hourly.previewExtension("missing", later))).toBe("NOT_FOUND");
+  });
+
   it("returns the same cab quote again, and books it once", async () => {
     const { gateways } = setUp();
     const [quote] = await gateways.cab.getQuotes({ pickup: PICKUP, drop: DROP });

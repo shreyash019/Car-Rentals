@@ -268,6 +268,10 @@ export function seedDatabase(now: Date): Database {
       vehicleId: vehicle.id,
       holdExpiresAt: at(state === "PENDING_PAYMENT" ? 1 : Math.min(start, 0)),
       ...(path.includes("DRIVER_ASSIGNED") && { driverId: byIndex(DRIVERS, driver).id, startCode: "7350" }),
+      ...(state === "COMPLETED" && {
+        finalBill: { usedMinutes: hours * 60, usedKm: expectedKm, price, paidPaise: price.totalPaise, differencePaise: 0 },
+      }),
+      ...(refunded && { cancelReason: "REQUESTED" as const }),
       ...(path.includes("CONFIRMED") && {
         paymentId: addPayment(base.id, price.totalPaise, refunded ? "REFUNDED" : "SUCCEEDED", refunded ? price.totalPaise : 0, Math.min(start, 0)),
       }),
@@ -341,7 +345,7 @@ export function seedDatabase(now: Date): Database {
   });
 
   return {
-    version: 3,
+    version: 4,
     revision: 0,
     sequence: 1000,
     settings: {
@@ -350,6 +354,7 @@ export function seedDatabase(now: Date): Database {
       paymentResult: "SUCCESS",
       noDriverFound: false,
       carTakenDuringCheckout: false,
+      tripEnd: "ON_TIME",
     },
     rates: DEFAULT_RATES,
     users: USERS,

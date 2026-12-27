@@ -2,6 +2,7 @@ import type { Place, PlaceOption, Price, Vehicle, VehicleType } from "@car-renta
 import type { CabSearch, HourlySearch, SelfDriveSearch } from "../forms/search";
 import type { CabGateway, FleetGateway, HourlyGateway, PlaceGateway } from "../gateways";
 import { formatRange, formatTime, localToUtc, utcToLocal } from "../mappers/date";
+import { LENGTHS, toLengthLabel } from "../mappers/length";
 import { paiseToRupees } from "../mappers/money";
 import { toPriceView, type PriceView } from "../mappers/price";
 import { VEHICLE_TYPE_LABELS } from "../mappers/state";
@@ -53,18 +54,8 @@ export type CarView = {
 /** `when` is missing when no dates were given. The list then shows every car, free or not. */
 export type CarsView = { when?: string; cars: CarView[] };
 
-function toLengthOption(minutes: number): Option {
-  const hours = minutes / 60;
-  const days = hours / 24;
-  const label = hours > 24 ? `${days} days` : hours === 24 ? "24 hours (1 day)" : `${hours} ${hours === 1 ? "hour" : "hours"}`;
-  return { id: String(minutes), label };
-}
-
-/** 1 to 24 hours in half-hour steps, then whole days up to 30. */
-const LENGTHS: Option[] = [
-  ...Array.from({ length: 47 }, (_, i) => 60 + i * 30),
-  ...Array.from({ length: 29 }, (_, i) => (i + 2) * 24 * 60),
-].map(toLengthOption);
+/** The shortest booking is one hour. */
+const LENGTH_OPTIONS: Option[] = LENGTHS.filter((minutes) => minutes >= 60).map((minutes) => ({ id: String(minutes), label: toLengthLabel(minutes) }));
 
 const sentenceCase = (text: string) => text.charAt(0) + text.slice(1).toLowerCase();
 
@@ -103,7 +94,7 @@ export function createSearchService({ places, fleet, cab, hourly }: SearchGatewa
       return {
         places: placeOptions.map(({ id, label, area }) => ({ id, label, description: area })),
         centres: centres.map(({ id, name, address }) => ({ id, label: name, description: address })),
-        lengths: LENGTHS,
+        lengths: LENGTH_OPTIONS,
         earliestStart: utcToLocal(new Date(earliest).toISOString()),
       };
     },

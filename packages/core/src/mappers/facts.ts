@@ -1,10 +1,11 @@
 import type { BookingDetails } from "@car-rentals/contracts";
 import { formatRange } from "./date";
+import { toUsedTime } from "./final-bill";
 import { VEHICLE_TYPE_LABELS } from "./state";
 
 export type Fact = { label: string; value: string };
 
-/** What was booked, ready for a list of labels and values. */
+/** What was booked and what was used, ready for a list of labels and values. */
 export function toFacts({ booking, driver, vehicle }: BookingDetails): Fact[] {
   const car: Fact[] = vehicle
     ? [{ label: "Car", value: `${vehicle.name}, ${vehicle.plate}` }]
@@ -26,7 +27,12 @@ export function toFacts({ booking, driver, vehicle }: BookingDetails): Fact[] {
       return [
         { label: "Pickup", value: booking.pickup.label },
         { label: "When", value: formatRange(booking.range) },
-        { label: "Expected distance", value: `${booking.expectedKm} km` },
+        ...(booking.finalBill
+          ? [
+              { label: "Time used", value: toUsedTime(booking.finalBill) },
+              { label: "Distance driven", value: `${booking.finalBill.usedKm} km` },
+            ]
+          : [{ label: "Expected distance", value: `${booking.expectedKm} km` }]),
         ...car,
         ...who,
       ];

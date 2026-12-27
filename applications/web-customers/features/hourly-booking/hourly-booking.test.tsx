@@ -1,17 +1,17 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { GatewayError } from "@car-rentals/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { services } from "@/lib/services";
 import { address } from "@/test/navigation";
 import { renderAt } from "@/test/render";
-import { HourlyOffers } from ".";
+import { ExtendBooking, HourlyOffers } from ".";
 
 const SAMPLE = { email: "priya@example.com", password: "Demo@1234" };
 // Far enough away that no sample booking is in the way.
 const HREF = "/hourly?pickup=airport&start=2099-03-10T10%3A00&minutes=240&km=40";
 
-const failure = (code: "QUOTE_EXPIRED" | "VEHICLE_UNAVAILABLE" | "INTERNAL_ERROR") =>
+const failure = (code: "EXTENSION_UNAVAILABLE" | "QUOTE_EXPIRED" | "VEHICLE_UNAVAILABLE" | "INTERNAL_ERROR") =>
   new GatewayError({ code, message: "raw", fieldErrors: {}, retryable: false, requestId: "r-1" });
 
 beforeEach(async () => {
@@ -64,5 +64,64 @@ describe("choose a car", () => {
     vi.spyOn(services.search, "findHourlyOffers").mockResolvedValue({ pickup: "Airport", when: "10 Mar 2099", offers: [] });
     renderAt(HREF, <HourlyOffers />);
     expect(await screen.findByText("No car is free at that time")).toBeTruthy();
+  });
+});
+
+describe("extend a booking", () => {
+  const OPTIONS = [
+    { id: "2099-03-10T09:00:00.000Z", label: "30 minutes" },
+    { id: "2099-03-10T10:30:00.000Z", label: "2 hours" },
+  ];
+  const price = { lines: [{ id: "TIME", label: "Car and driver", amount: 1500 }], total: 1980 };
+
+  async function open() {
+    renderAt("/bookings/b1", <ExtendBooking bookingId="b1" options={OPTIONS} />);
+    await userEvent.click(screen.getByRole("button", { name: "Extend booking" }));
+    return within(await screen.findByRole("dialog", { name: "Extend your booking" }));
+  }
+
+  it("shows the cost of each choice, then extends once", async () => {
+    const preview = vi
+      .spyOn(services.hourly, "previewExtension")
+      .mockImplementation(async (_, end) => ({ end: end === OPTIONS[1]?.id ? "10 Mar 2099, 4:00 pm" : "10 Mar 2099, 2:30 pm", extra: "₹500", price }));
+    const extend = vi.spyOn(services.hourly, "extend").mockResolvedValue({ end: "10 Mar 2099, 4:00 pm" });
+    const dialog = await open();
+    expect(await dialog.findByText("10 Mar 2099, 2:30 pm")).toBeTruthy();
+    await userEvent.selectOptions(dialog.getByLabelText("Extra time"), "2 hours");
+    expect(await dialog.findByText("10 Mar 2099, 4:00 pm")).toBeTruthy();
+    expect(dialog.getByText("New estimate")).toBeTruthy();
+    expect(preview).toHaveBeenLastCalledWith("b1", OPTIONS[1]?.id);
+    expect(extend).not.toHaveBeenCalled();
+
+    await userEvent.dblClick(dialog.getByRole("button", { name: "Extend booking" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(extend).toHaveBeenCalledTimes(1);
+    expect(extend).toHaveBeenCalledWith("b1", OPTIONS[1]?.id);
+    expect(await screen.findByText("Your booking is longer now")).toBeTruthy();
+  });
+
+  it("says when more time isn't possible, and lets people choose less", async () => {
+    vi.spyOn(services.hourly, "previewExtension").mockImplementation(async (_, end) => {
+      if (end === OPTIONS[1]?.id) throw failure("EXTENSION_UNAVAILABLE");
+      return { end: "10 Mar 2099, 2:30 pm", extra: "₹125", price };
+    });
+    const dialog = await open();
+    const confirm = dialog.getByRole<HTMLButtonElement>("button", { name: "Extend booking" });
+    await userEvent.selectOptions(dialog.getByLabelText("Extra time"), "2 hours");
+    expect(await dialog.findByText(/has another booking soon after yours/)).toBeTruthy();
+    expect(confirm.disabled).toBe(true);
+    await userEvent.selectOptions(dialog.getByLabelText("Extra time"), "30 minutes");
+    expect(await dialog.findByText("10 Mar 2099, 2:30 pm")).toBeTruthy();
+    expect(confirm.disabled).toBe(false);
+  });
+
+  it("stays open and explains when it doesn't work", async () => {
+    vi.spyOn(services.hourly, "previewExtension").mockResolvedValue({ end: "10 Mar 2099, 2:30 pm", extra: "₹125", price });
+    vi.spyOn(services.hourly, "extend").mockRejectedValue(failure("INTERNAL_ERROR"));
+    const dialog = await open();
+    await dialog.findByText("10 Mar 2099, 2:30 pm");
+    await userEvent.click(dialog.getByRole("button", { name: "Extend booking" }));
+    expect(await dialog.findByText(/Something went wrong on our side/)).toBeTruthy();
+    expect(dialog.getByRole<HTMLButtonElement>("button", { name: "Extend booking" }).disabled).toBe(false);
   });
 });

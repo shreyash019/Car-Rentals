@@ -21,13 +21,14 @@ export function createTripService(bookings: BookingGateway, tracking: TrackingGa
       const location = await tracking.getLocation(bookingId);
       return location && toCarView(location);
     },
-    /** What the customer should do first: pay for a trip, or else follow the newest one. */
+    /** What the customer should do first: pay for a trip, or what is left of one, or else follow the newest one. */
     async getCurrent(): Promise<CurrentTripView | null> {
       const trips = await bookings.listBookings({});
       const unpaidHourly = trips.find((b) => b.mode === "HOURLY" && b.state === "PENDING_PAYMENT");
       const lastCab = trips.find((b) => b.mode === "CAB" && (isOpenCabState(b.state) || b.state === "COMPLETED"));
       const finishedCab = lastCab?.state === "COMPLETED" ? lastCab : undefined;
-      for (const booking of [unpaidHourly, finishedCab]) {
+      const withDifference = trips.filter((b) => b.mode === "HOURLY" && (b.finalBill?.differencePaise ?? 0) > 0);
+      for (const booking of [unpaidHourly, finishedCab, ...withDifference]) {
         if (booking && (await isUnpaid(booking.id))) return { bookingId: booking.id, needsPayment: true };
       }
       const open = trips.find(canFollow);

@@ -7,6 +7,8 @@ import type {
   CabQuoteRequest,
   Centre,
   CreateBooking,
+  ExtendBooking,
+  Extension,
   HourlyBooking,
   HourlyQuote,
   HourlyQuoteRequest,
@@ -73,6 +75,10 @@ export interface HourlyGateway {
   /** One quote for each vehicle type that has a free car. */
   getQuotes(request: HourlyQuoteRequest): Promise<HourlyQuote[]>;
   createBooking(input: CreateBooking, idempotencyKey: string): Promise<HourlyBooking>;
+  /** Fails with EXTENSION_UNAVAILABLE when the car or the driver isn't free. */
+  previewExtension(bookingId: string, input: ExtendBooking): Promise<Extension>;
+  /** From the payment until the trip ends. The extra time is paid with the final bill. */
+  extendBooking(bookingId: string, input: ExtendBooking, idempotencyKey: string): Promise<HourlyBooking>;
 }
 
 export interface SelfDriveGateway {
@@ -95,7 +101,10 @@ export interface TrackingGateway {
 }
 
 export interface PaymentGateway {
-  /** A declined payment is returned as FAILED, not thrown. An unclear one is PROCESSING. */
+  /**
+   * Pays what is open now: the booking, or the difference after an hourly trip.
+   * A declined payment is returned as FAILED, not thrown. An unclear one is PROCESSING.
+   */
   pay(bookingId: string, idempotencyKey: string): Promise<Payment>;
   getPayment(paymentId: string): Promise<Payment>;
 }

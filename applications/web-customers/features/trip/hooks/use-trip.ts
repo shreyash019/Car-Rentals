@@ -9,10 +9,12 @@ const LIVE_MS = 3000;
 const LATER_MS = 15_000;
 const CAR_MS = 2000;
 
-function toNextLink({ id, next, total, searchAgain }: TripView) {
+function toNextLink({ id, next, toPay, searchAgain }: TripView) {
   switch (next) {
     case "PAY":
-      return { href: `/checkout/${id}`, label: `Pay ${total}` };
+      return { href: `/checkout/${id}`, label: `Pay ${toPay}` };
+    case "SEE_PAYMENT":
+      return { href: `/checkout/${id}/result`, label: "See the payment" };
     case "RECEIPT":
       return { href: `/bookings/${id}/receipt`, label: "Rate your driver and see the receipt" };
     case "SEARCH_AGAIN":

@@ -29,11 +29,14 @@ describe("demo panel", () => {
     await userEvent.click(screen.getByRole("switch", { name: /Slow network/ }));
     expect(demo.getSnapshot().settings.slowNetwork).toBe(true);
 
+    await userEvent.selectOptions(screen.getByLabelText("Hourly trips end"), "50 minutes late, 10 km more");
+    expect(demo.getSnapshot().settings.tripEnd).toBe("LATE");
+
     await userEvent.selectOptions(screen.getByLabelText("Move a booking to its next state"), "booking-1");
     await userEvent.click(screen.getByRole("button", { name: "Move forward" }));
     expect(demo.getSnapshot().openBookings.find((b) => b.id === "booking-1")?.state).toBe("SEARCHING_DRIVER");
     expect(screen.getByText("booking-1 moved to its next state")).toBeTruthy();
-    expect(onDataChange).toHaveBeenCalledTimes(3);
+    expect(onDataChange).toHaveBeenCalledTimes(4);
   });
 
   it("lets the driver cancel only when there is a driver", async () => {

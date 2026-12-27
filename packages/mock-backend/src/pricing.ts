@@ -48,12 +48,29 @@ export function priceCab(rates: Rates, type: VehicleType, distanceKm: number): P
   );
 }
 
+export const hoursOf = (range: TimeRange) => (Date.parse(range.end) - Date.parse(range.start)) / HOUR_MS;
+
+type HourlyTerms = { perKmPaise: number; perHourPaise: number; taxBps: number };
+
+function hourlyPrice({ perKmPaise, perHourPaise, taxBps }: HourlyTerms, km: number, hours: number): Price {
+  return toPrice(withTax([perUnit("DISTANCE", km, "KM", perKmPaise), perUnit("TIME", hours, "HOUR", perHourPaise)], taxBps));
+}
+
 export function priceHourly(rates: Rates, type: VehicleType, km: number, range: TimeRange): Price {
-  const hours = (Date.parse(range.end) - Date.parse(range.start)) / HOUR_MS;
-  const { perKmPaise, perHourPaise } = rates.hourly[type];
-  return toPrice(
-    withTax([perUnit("DISTANCE", km, "KM", perKmPaise), perUnit("TIME", hours, "HOUR", perHourPaise)], rates.taxBps),
-  );
+  return hourlyPrice({ ...rates.hourly[type], taxBps: rates.taxBps }, km, hoursOf(range));
+}
+
+/** The same rates as a price the customer accepted, even when the rates have changed since. */
+export function repriceHourly(accepted: Price, km: number, hours: number): Price {
+  const line = (code: PriceLine["code"]) => accepted.lines.find((l) => l.code === code);
+  const tax = line("TAX")?.amountPaise ?? 0;
+  const terms = {
+    perKmPaise: line("DISTANCE")?.unitPricePaise ?? 0,
+    perHourPaise: line("TIME")?.unitPricePaise ?? 0,
+    // Exact for every amount above ₹100, and an hourly booking always costs more.
+    taxBps: Math.round((tax * 10_000) / (accepted.totalPaise - tax)),
+  };
+  return hourlyPrice(terms, km, hours);
 }
 
 /** Part of a day counts as a full day, with a minimum of one. */

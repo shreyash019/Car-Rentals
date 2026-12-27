@@ -1,12 +1,15 @@
-import type { Booking, Payment } from "@car-rentals/contracts";
+import type { Booking, HourlyBooking, Payment } from "@car-rentals/contracts";
 import { isDriverFree, isVehicleFree } from "./availability";
 import type { Database } from "./database";
 import { fail } from "./errors";
+import { owedPaise, toFinalBill } from "./hourly";
 import { depositRefund } from "./pricing";
 import { moveBooking, moveDeposit, movePayment, nextBookingStates } from "./transitions";
 
 const DAY_MS = 24 * 3_600_000;
 const DRIVER_SEARCH_MS = 6000;
+/** An hourly booking has a driver this long before the start, or it is cancelled. */
+const DRIVER_DEADLINE_MS = 30 * 60_000;
 
 // Changes to a booking together with its payment, deposit, car and driver.
 // Every function edits the working copy of the database. It is saved only if the whole request succeeds.
@@ -53,10 +56,12 @@ function pickDriver(db: Database, booking: Exclude<Booking, { mode: "SELF_DRIVE"
 }
 
 function assignDriver(db: Database, booking: Exclude<Booking, { mode: "SELF_DRIVE" }>, at: string, exceptDriverId?: string): Booking {
-  const pick = pickDriver(db, booking, exceptDriverId);
+  // For a cab, the demo setting decides when the search ends (see catchUp).
+  const isNobodyFree = booking.mode === "HOURLY" && db.settings.noDriverFound;
+  const pick = isNobodyFree ? undefined : pickDriver(db, booking, exceptDriverId);
   if (!pick) {
     if (booking.mode === "CAB") return saveBooking(db, moveBooking(booking, "NO_DRIVER_FOUND", at));
-    return fail("INVALID_STATE", "No driver is free for this time");
+    return cancelBooking(db, booking, at, "NO_DRIVER");
   }
   return saveBooking(db, moveBooking({ ...booking, ...pick, startCode: startCode(db) }, "DRIVER_ASSIGNED", at));
 }
@@ -86,26 +91,43 @@ export function settlePayment(db: Database, payment: Payment, at: string): Payme
   return paid;
 }
 
+/** What can be paid now, and the last attempt. A cab is paid after the trip, the other modes before it. */
+export function findOpenPayment(db: Database, booking: Booking): { amountPaise: number; last?: Payment } | undefined {
+  if (booking.mode === "HOURLY" && owedPaise(booking) > 0) {
+    return { amountPaise: owedPaise(booking), last: db.payments.find((p) => p.id === booking.extraPaymentId) };
+  }
+  const isPayable = booking.state === (booking.mode === "CAB" ? "COMPLETED" : "PENDING_PAYMENT");
+  return isPayable ? { amountPaise: booking.price.totalPaise, last: findPayment(db, booking) } : undefined;
+}
+
 export function createPayment(db: Database, booking: Booking, at: string): Payment {
+  const { amountPaise } = findOpenPayment(db, booking) ?? fail("INVALID_STATE", "There is nothing to pay");
   const payment: Payment = {
     id: nextId(db, "payment"),
     bookingId: booking.id,
     state: "CREATED",
-    amountPaise: booking.price.totalPaise,
+    amountPaise,
     refundedPaise: 0,
     createdAt: at,
     updatedAt: at,
   };
   db.payments.push(payment);
-  saveBooking(db, { ...booking, paymentId: payment.id });
+  const isExtra = booking.mode === "HOURLY" && booking.finalBill !== undefined;
+  saveBooking(db, isExtra ? { ...booking, extraPaymentId: payment.id } : { ...booking, paymentId: payment.id });
   return savePayment(db, movePayment(payment, "PROCESSING", at));
 }
 
 /** Cancels and gives everything back. */
-export function cancelBooking(db: Database, booking: Booking, at: string): Booking {
+export function cancelBooking(
+  db: Database,
+  booking: Booking,
+  at: string,
+  cancelReason: NonNullable<HourlyBooking["cancelReason"]> = "REQUESTED",
+): Booking {
   const payment = findPayment(db, booking);
   if (payment?.state === "PROCESSING") fail("INVALID_STATE", "A payment is still processing");
-  const cancelled = saveBooking(db, moveBooking(booking, "CANCELLED", at));
+  const withReason = booking.mode === "HOURLY" ? { ...booking, cancelReason } : booking;
+  const cancelled = saveBooking(db, moveBooking(withReason, "CANCELLED", at));
   if (payment?.state === "SUCCEEDED") {
     savePayment(db, { ...movePayment(payment, "REFUNDED", at), refundedPaise: payment.amountPaise });
   }
@@ -134,6 +156,16 @@ function finishDepositRefund(db: Database, booking: Booking, at: string) {
   if (payment?.state === "SUCCEEDED") savePayment(db, { ...movePayment(payment, "PARTIALLY_REFUNDED", at), refundedPaise });
 }
 
+/** Compares the real use with the estimate. Money that is too much goes back at once. */
+function finishHourly(db: Database, booking: HourlyBooking, at: string): Booking {
+  const payment = findPayment(db, booking) ?? fail("INVALID_STATE", "This booking was never paid");
+  const finalBill = toFinalBill(booking, payment.amountPaise, db.settings.tripEnd);
+  if (finalBill.differencePaise < 0) {
+    savePayment(db, { ...movePayment(payment, "PARTIALLY_REFUNDED", at), refundedPaise: -finalBill.differencePaise });
+  }
+  return saveBooking(db, moveBooking({ ...booking, finalBill }, "COMPLETED", at));
+}
+
 /** Moves a booking one normal step forward, with everything that belongs to it. Used by the demo panel. */
 export function advanceBooking(db: Database, bookingId: string, at: string): Booking {
   const booking = findBooking(db, bookingId);
@@ -149,13 +181,14 @@ export function advanceBooking(db: Database, bookingId: string, at: string): Boo
     db.driverSearches = db.driverSearches.filter((s) => s !== search);
     return assignDriver(db, booking, at, search?.exceptDriverId);
   }
+  if (next === "COMPLETED" && booking.mode === "HOURLY") return finishHourly(db, booking, at);
   const moved = saveBooking(db, moveBooking(booking, next, at));
   if (next === "INSPECTED") startDepositRefund(db, moved, at);
   if (next === "COMPLETED") finishDepositRefund(db, moved, at);
   return moved;
 }
 
-/** Applies everything that should have happened by now: expired holds, finished searches, late returns. */
+/** Applies everything that should have happened by now: expired holds, drivers, finished searches, late returns. */
 export function catchUp(db: Database, now: Date) {
   const at = now.toISOString();
   const passed = (utc: string) => Date.parse(utc) <= now.getTime();
@@ -174,6 +207,10 @@ export function catchUp(db: Database, now: Date) {
     if (booking.state === "PENDING_PAYMENT" && passed(booking.holdExpiresAt)) {
       // An unclear payment may still succeed, so keep the car until we know.
       if (findPayment(db, booking)?.state !== "PROCESSING") saveBooking(db, moveBooking(booking, "EXPIRED", at));
+    } else if (booking.mode === "HOURLY" && booking.state === "CONFIRMED") {
+      const startMs = Date.parse(booking.range.start);
+      if (startMs <= now.getTime()) cancelBooking(db, booking, at, "NO_DRIVER");
+      else if (startMs - DRIVER_DEADLINE_MS <= now.getTime()) assignDriver(db, booking, at);
     } else if (booking.state === "PICKED_UP" && passed(booking.range.end)) {
       saveBooking(db, moveBooking(booking, "OVERDUE", at));
     }

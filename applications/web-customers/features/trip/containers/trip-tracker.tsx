@@ -2,6 +2,7 @@
 
 import { LoadError, PanelSkeleton } from "@/components";
 import { CancelBooking } from "@/features/bookings";
+import { ExtendBooking } from "@/features/hourly-booking";
 import { useTrip } from "../hooks/use-trip";
 import { NothingToFollowView, TripView } from "../views/trip-view";
 
@@ -15,8 +16,14 @@ export function TripTracker({ bookingId }: { bookingId: string }) {
     case "NO_DRIVER":
       return <NothingToFollowView detailsHref={state.detailsHref} />;
     case "READY": {
-      const { cancelNote } = state.trip;
-      return <TripView {...state} cancel={cancelNote && <CancelBooking bookingId={bookingId} what="trip" note={cancelNote} />} />;
+      const { cancelNote, extendOptions } = state.trip;
+      return (
+        <TripView
+          {...state}
+          extend={extendOptions.length > 0 && <ExtendBooking bookingId={bookingId} options={extendOptions} />}
+          cancel={cancelNote && <CancelBooking bookingId={bookingId} what="trip" note={cancelNote} />}
+        />
+      );
     }
   }
 }

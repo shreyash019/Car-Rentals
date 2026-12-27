@@ -9,6 +9,13 @@ export const PAYMENT_OPTIONS: { value: DemoSettings["paymentResult"]; label: str
   { value: "UNCLEAR", label: "Stays unclear" },
 ];
 
+/** The samples in the mock backend use the same 50 minutes and 10 km. */
+export const TRIP_END_OPTIONS: { value: DemoSettings["tripEnd"]; label: string }[] = [
+  { value: "ON_TIME", label: "As booked" },
+  { value: "EARLY", label: "50 minutes early, 10 km less" },
+  { value: "LATE", label: "50 minutes late, 10 km more" },
+];
+
 const LOGGED_OUT = "";
 
 const stateLabel = (state: keyof typeof BOOKING_STATE_VIEWS) => BOOKING_STATE_VIEWS[state].label;
@@ -57,6 +64,10 @@ export function useDemoPanel(controls: DemoControls, onDataChange: () => void) {
     onPaymentResult(value: string) {
       const option = PAYMENT_OPTIONS.find((o) => o.value === value);
       if (option) controls.changeSettings({ paymentResult: option.value });
+    },
+    onTripEnd(value: string) {
+      const option = TRIP_END_OPTIONS.find((o) => o.value === value);
+      if (option) controls.changeSettings({ tripEnd: option.value });
     },
     onAdvance() {
       try {

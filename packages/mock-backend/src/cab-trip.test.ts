@@ -33,7 +33,7 @@ describe("cab trip", () => {
 
     t.passTime(SEARCH_MS);
     const coming = await t.trip();
-    expect(coming).toMatchObject({ title: "Your driver is on the way", hasCar: true, total: "₹95", searchAgain: { mode: "CAB", form: { pickup: "station", drop: "market" } } });
+    expect(coming).toMatchObject({ title: "Your driver is on the way", hasCar: true, toPay: "₹95", searchAgain: { mode: "CAB", form: { pickup: "station", drop: "market" } } });
     expect(coming.startCode).toMatch(/^\d{4}$/);
     expect(coming.driver?.plate).toBeTruthy();
 
@@ -80,7 +80,7 @@ describe("cab trip", () => {
     t.passTime(SEARCH_MS);
     const before = await t.trip();
     t.demo.cancelByDriver(t.bookingId);
-    expect(await t.trip()).toMatchObject({ title: "Finding another driver", driver: undefined, startCode: undefined, total: before.total });
+    expect(await t.trip()).toMatchObject({ title: "Finding another driver", driver: undefined, startCode: undefined, toPay: before.toPay });
     t.passTime(SEARCH_MS);
     const after = await t.trip();
     expect(after.title).toBe("Your driver is on the way");

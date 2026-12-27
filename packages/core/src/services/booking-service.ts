@@ -1,11 +1,13 @@
-import type { Booking, BookingDetails, BookingListQuery } from "@car-rentals/contracts";
+import type { Booking, BookingDetails, BookingListQuery, Payment } from "@car-rentals/contracts";
 import type { RatingForm } from "../forms/rating";
 import type { BookingGateway } from "../gateways";
 import { toCancelNote } from "../mappers/cancel";
-import { toCheckoutStatus, type CheckoutStatus } from "../mappers/checkout";
+import { toCharge, toCheckoutStatus, type CheckoutStatus } from "../mappers/checkout";
 import { formatDateTime, formatRange } from "../mappers/date";
+import { toExtendOptions, type ExtendOption } from "../mappers/extend";
 import { toFacts, type Fact } from "../mappers/facts";
-import { paiseToRupees } from "../mappers/money";
+import { toCurrentPrice, toPriceNote } from "../mappers/final-bill";
+import { formatPaise, paiseToRupees } from "../mappers/money";
 import { toPriceView, type PriceView } from "../mappers/price";
 import {
   BOOKING_STATE_VIEWS,
@@ -25,22 +27,32 @@ export type BookingSummaryView = {
   total: number;
 };
 
+export type PaymentView = { id: string; label: string; state: StateView; amount: number; refunded: number; time: string };
+
 export type BookingDetailsView = BookingSummaryView & BookingActionsView & {
   /** What happens next. Only for trips with a driver. */
   message?: string;
   facts: Fact[];
   price: PriceView;
+  /** Why the total isn't what was paid. */
+  priceNote?: string;
   timeline: TimelineEntryView[];
-  payment?: { id: string; state: StateView; amount: number; refunded: number; time: string };
+  payment?: PaymentView;
+  /** For the difference after an hourly trip. */
+  extraPayment?: PaymentView;
   deposit?: { state: StateView; amount: number; deduction: number; extraCharges: number; refunded: number };
 };
 
 /** What the customer can do with a booking. */
 export type BookingActionsView = {
   checkout: CheckoutStatus;
+  /** What is paid now, e.g. "₹95". */
+  toPay: string;
   canFollow: boolean;
   /** What happens to the money. Missing when the booking can't be cancelled. */
   cancelNote?: string;
+  /** Empty when the booking can't be extended. */
+  extendOptions: ExtendOption[];
   canRate: boolean;
   driverName?: string;
   rating?: { stars: number; comment?: string };
@@ -52,31 +64,38 @@ export function toBookingSummaryView(booking: Booking): BookingSummaryView {
     modeLabel: MODE_LABELS[booking.mode],
     state: BOOKING_STATE_VIEWS[booking.state],
     when: formatRange(booking.range),
-    total: paiseToRupees(booking.price.totalPaise),
+    total: paiseToRupees(toCurrentPrice(booking).totalPaise),
   };
 }
 
+const toPaymentView = ({ id, createdAt, state, amountPaise, refundedPaise }: Payment, label: string): PaymentView => ({
+  id,
+  label,
+  time: formatDateTime(createdAt),
+  state: PAYMENT_STATE_VIEWS[state],
+  amount: paiseToRupees(amountPaise),
+  refunded: paiseToRupees(refundedPaise),
+});
+
 export function toBookingDetailsView(details: BookingDetails): BookingDetailsView {
-  const { booking, payment, deposit, driver, rating } = details;
+  const { booking, payment, extraPayment, deposit, driver, rating } = details;
   return {
     ...toBookingSummaryView(booking),
     message: toTripText(details)?.message,
     facts: toFacts(details),
     checkout: toCheckoutStatus(details),
+    toPay: formatPaise(toCharge(details).amountPaise),
     canFollow: canFollow(booking),
     cancelNote: toCancelNote(details),
+    extendOptions: toExtendOptions(booking),
     canRate: booking.state === "COMPLETED" && driver !== undefined && rating === undefined,
     driverName: driver?.name,
     rating: rating && { stars: rating.stars, comment: rating.comment },
-    price: toPriceView(booking.price),
+    price: toPriceView(toCurrentPrice(booking)),
+    priceNote: toPriceNote(details),
     timeline: toTimeline(booking.timeline),
-    payment: payment && {
-      id: payment.id,
-      time: formatDateTime(payment.createdAt),
-      state: PAYMENT_STATE_VIEWS[payment.state],
-      amount: paiseToRupees(payment.amountPaise),
-      refunded: paiseToRupees(payment.refundedPaise),
-    },
+    payment: payment && toPaymentView(payment, toCharge(details).stage === "DIFFERENCE" ? "Payment before the trip" : "Payment"),
+    extraPayment: extraPayment && toPaymentView(extraPayment, "Payment after the trip"),
     deposit: deposit && {
       state: DEPOSIT_STATE_VIEWS[deposit.state],
       amount: paiseToRupees(deposit.amountPaise),

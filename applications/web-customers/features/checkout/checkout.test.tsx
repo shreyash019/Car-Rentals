@@ -10,7 +10,7 @@ import { Checkout, PaymentResult } from ".";
 const view = (status: CheckoutStatus, more?: Partial<CheckoutView>): CheckoutView => ({
   bookingId: "b1",
   status,
-  mode: "CAB",
+  stage: "AFTER_TRIP",
   modeLabel: "Cab",
   facts: [{ label: "From", value: "Station" }],
   price: { lines: [{ id: "BASE_FARE", label: "Base fare", amount: 95 }], total: 95 },
@@ -21,7 +21,8 @@ const view = (status: CheckoutStatus, more?: Partial<CheckoutView>): CheckoutVie
 const status = (value: CheckoutStatus, more?: Partial<CheckoutView>) =>
   vi.spyOn(services.payments, "getCheckout").mockResolvedValue(view(value, more));
 const HOURLY: Partial<CheckoutView> = {
-  mode: "HOURLY",
+  stage: "BEFORE_TRIP",
+  priceNote: "This is an estimate.",
   searchAgain: { mode: "HOURLY", form: { pickup: "airport", start: "2099-03-10T10:00", minutes: "240", km: "40" } },
 };
 const SEARCH_AGAIN = "/hourly?pickup=airport&start=2099-03-10T10%3A00&minutes=240&km=40";
@@ -67,6 +68,21 @@ describe("checkout", () => {
     expect(screen.getByText(/This is an estimate/)).toBeTruthy();
   });
 
+  it("shows what was already paid when only the difference is left", async () => {
+    status("READY", {
+      stage: "DIFFERENCE",
+      price: { lines: [{ id: "TIME", label: "Car and driver", amount: 1850 }, { id: "PAID", label: "Already paid", amount: -1480 }], total: 370 },
+      totalLabel: "Still to pay",
+      total: "₹370",
+    });
+    renderAt("/checkout/b1", <Checkout bookingId="b1" />);
+    expect(await screen.findByRole("button", { name: "Pay ₹370" })).toBeTruthy();
+    expect(screen.getByText("Already paid")).toBeTruthy();
+    expect(screen.getByText("Still to pay")).toBeTruthy();
+    expect(screen.queryByText(/This is an estimate/)).toBeNull();
+    expect(screen.queryByText(/We keep this car/)).toBeNull();
+  });
+
   it("stops offering to pay when the car is gone", async () => {
     const getCheckout = status("READY", { ...HOURLY, payBy: "10:42 am" });
     vi.spyOn(services.payments, "pay").mockImplementation(async () => {
@@ -104,5 +120,13 @@ describe("payment result", () => {
     expect(await screen.findByText(/Your booking is confirmed/)).toBeTruthy();
     expect(screen.getByRole("link", { name: "See the booking" }).getAttribute("href")).toBe("/bookings/b1");
     expect(screen.queryByText(/rate your driver/)).toBeNull();
+  });
+
+  it("leads to the receipt after paying the difference", async () => {
+    status("PAID", { stage: "DIFFERENCE", total: "₹370" });
+    renderAt("/checkout/b1/result", <PaymentResult bookingId="b1" />);
+    expect(await screen.findByText("You paid ₹370")).toBeTruthy();
+    expect(screen.getByText(/rate your driver/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "See the receipt" }).getAttribute("href")).toBe("/bookings/b1/receipt");
   });
 });

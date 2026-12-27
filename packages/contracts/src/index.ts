@@ -8,3 +8,4 @@ export * from "./pricing";
 export * from "./booking";
 export * from "./account";
 export * from "./partner";
+export * from "./driver";

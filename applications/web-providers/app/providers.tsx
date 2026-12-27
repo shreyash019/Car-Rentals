@@ -18,10 +18,11 @@ export function Providers({ children }: { children: ReactNode }) {
       }));
   const refreshData = useCallback(() => void queryClient.invalidateQueries(), [queryClient]);
 
+  // Drivers have a bar at the bottom of the screen, so messages come from the top.
   // useHref adds this zone's basePath, so "open in new tab" on menu links works.
   return (
     <QueryClientProvider client={queryClient}>
-      <UIProvider navigate={router.push} useHref={(href) => `/providers${href}`}>
+      <UIProvider navigate={router.push} useHref={(href) => `/providers${href}`} toaster={{ position: "top-right" }}>
         <DemoPanel onDataChange={refreshData} />
         {children}
       </UIProvider>

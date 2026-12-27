@@ -142,6 +142,7 @@ const USERS: User[] = [
   { id: "user-6", role: "ADMIN", name: "Maya Pinto", email: "admin@example.com", phone: phone(6) },
   { id: "user-7", role: "CENTRE_STAFF", name: "Rahul Sen", email: "centre@example.com", phone: phone(7), centreId: "centre-1" },
   { id: "user-8", role: "PARTNER", name: "Leela Nair", email: "partner5@example.com", phone: phone(204), partnerId: "partner-5" },
+  { id: "user-9", role: "DRIVER", name: "Ravi Shetty", email: "driver5@example.com", phone: phone(304), driverId: "driver-5" },
 ];
 
 // Every driver works for the partner of the car, so their numbers differ by a multiple of 4.
@@ -378,7 +379,7 @@ export function seedDatabase(now: Date): Database {
         }));
 
   const db: Omit<Database, "readNotificationIds"> = {
-    version: 7,
+    version: 8,
     revision: 0,
     sequence: 1000,
     settings: {
@@ -386,12 +387,14 @@ export function seedDatabase(now: Date): Database {
       slowNetwork: false,
       paymentResult: "SUCCESS",
       noDriverFound: false,
+      driversAnswer: "AUTO",
       carTakenDuringCheckout: false,
       tripEnd: "ON_TIME",
       carReturn: "GOOD",
     },
     rates: DEFAULT_RATES,
     platformFeeBps: 2000,
+    driverShareBps: 4000,
     users: USERS,
     verifications: [],
     partners: PARTNERS,
@@ -419,6 +422,7 @@ export function seedDatabase(now: Date): Database {
     ],
     preferences: {},
     driverSearches: [],
+    refusals: [],
     unclearPaymentIds: [],
     completedActions: {},
   };

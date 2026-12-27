@@ -145,6 +145,8 @@ export const PartnerBookingDetailsSchema = z.object({
   booking: PartnerBookingSchema,
   /** An estimate until `earnedAt` is set. Missing when the booking earns nothing. */
   amounts: EarningAmountsSchema.optional(),
+  /** Part of the amount that the partner pays to the driver. Missing without a driver. */
+  driverSharePaise: PaiseSchema.optional(),
   earnedAt: UtcDateTimeSchema.optional(),
 });
 export type PartnerBookingDetails = z.infer<typeof PartnerBookingDetailsSchema>;

@@ -23,6 +23,12 @@ export function LandingView() {
                 Log in
               </Link>
             </div>
+            <p>
+              Do you drive for a partner?{" "}
+              <Link href="/login?next=%2Fdriver" className="font-medium underline underline-offset-4">
+                Driver log in
+              </Link>
+            </p>
           </div>
         </section>
 

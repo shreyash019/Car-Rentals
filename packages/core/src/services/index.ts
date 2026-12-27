@@ -2,6 +2,8 @@ import type { Gateways } from "../gateways";
 import { createBookingService } from "./booking-service";
 import { createCabService } from "./cab-service";
 import { createCentreService } from "./centre-service";
+import { createDriverService } from "./driver-service";
+import { createDriverTripService } from "./driver-trip-service";
 import { createHourlyService } from "./hourly-service";
 import { createInfoService } from "./info-service";
 import { createLicenceService } from "./licence-service";
@@ -22,6 +24,8 @@ export function createServices(gateways: Gateways, now: () => Date = () => new D
     bookings: createBookingService(gateways.bookings, gateways.payments, gateways.fleet),
     cab: createCabService(gateways.cab),
     centres: createCentreService(gateways.fleet),
+    driver: createDriverService(gateways.driver),
+    driverTrips: createDriverTripService(gateways.driverTrips, gateways.tracking),
     hourly: createHourlyService(gateways.hourly),
     info: createInfoService(gateways.info, gateways.fleet),
     licence: createLicenceService(gateways.documents),

@@ -14,11 +14,20 @@ import {
 } from "@car-rentals/ui";
 import type { ConsoleFrame } from "../hooks/use-console";
 
-export function ConsoleView({ sections, currentHref, user, onLogout, children }: ConsoleFrame & { children: ReactNode }) {
+const AREAS = {
+  partners: { badge: "Partners", account: { href: "/settings", label: "Settings" }, smallScreenNav: "menu" },
+  drivers: { badge: "Drivers", account: { href: "/driver/documents", label: "Driving licence" }, smallScreenNav: "bottom" },
+} as const;
+
+type ConsoleViewProps = ConsoleFrame & { area: keyof typeof AREAS; children: ReactNode };
+
+export function ConsoleView({ area, sections, currentHref, user, onLogout, children }: ConsoleViewProps) {
+  const { badge, account, smallScreenNav } = AREAS[area];
   return (
     <ConsoleLayout
       sections={sections}
       currentHref={currentHref}
+      smallScreenNav={smallScreenNav}
       brand={
         <Link href="/" className="shrink-0 rounded-control" aria-label="Home">
           <Logo />
@@ -26,7 +35,7 @@ export function ConsoleView({ sections, currentHref, user, onLogout, children }:
       }
       badge={
         <Badge tone="primary" className="hidden sm:inline-flex">
-          Partners
+          {badge}
         </Badge>
       }
       actions={
@@ -42,7 +51,7 @@ export function ConsoleView({ sections, currentHref, user, onLogout, children }:
               }
             >
               <MenuSection title={`${user.name} · ${user.roleLabel}`}>
-                {sections.length > 0 && <MenuItem href="/settings">Settings</MenuItem>}
+                {sections.length > 0 && <MenuItem href={account.href}>{account.label}</MenuItem>}
                 <MenuItem onAction={onLogout}>Log out</MenuItem>
               </MenuSection>
             </DropdownMenu>
@@ -73,6 +82,24 @@ export function LoginNeededView({ loginHref }: { loginHref: string }) {
               Become a partner
             </Link>
           </>
+        }
+      />
+    </>
+  );
+}
+
+export function DriverLoginNeededView({ loginHref }: { loginHref: string }) {
+  return (
+    <>
+      <h1>Driver area</h1>
+      <EmptyState
+        icon={false}
+        title="Log in to see this page"
+        description="It belongs to a driver's account. Your partner creates it for you."
+        action={
+          <Link href={loginHref} className={buttonVariants()}>
+            Log in
+          </Link>
         }
       />
     </>

@@ -1,4 +1,4 @@
-import type { Earning, EarningAmounts, Earnings, Payout } from "@car-rentals/contracts";
+import type { DriverEarnings, Earning, EarningAmounts, Earnings, Payout } from "@car-rentals/contracts";
 import { formatDate } from "./date";
 import { paiseToRupees } from "./money";
 import type { PriceView } from "./price";
@@ -35,7 +35,7 @@ export function toPayoutView({ id, range, payAt, amountPaise, state }: Payout): 
   };
 }
 
-const toEarningView = ({ bookingId, mode, vehicle, earnedAt, amountPaise }: Earning): EarningView => ({
+const toEarningView = ({ bookingId, mode, vehicle, earnedAt, amountPaise }: Omit<Earning, "basePaise" | "feePaise" | "extraChargesPaise">): EarningView => ({
   bookingId,
   modeLabel: MODE_LABELS[mode],
   car: `${vehicle.name}, ${vehicle.plate}`,
@@ -43,18 +43,24 @@ const toEarningView = ({ bookingId, mode, vehicle, earnedAt, amountPaise }: Earn
   amount: paiseToRupees(amountPaise),
 });
 
-export function toEarningsView({ feeBps, earnings, payouts }: Earnings): EarningsView {
+function toMoneyView({ earnings, payouts }: Pick<DriverEarnings, "earnings" | "payouts">) {
   // Payouts are newest first, so the last planned one comes next.
   const next = payouts.findLast((p) => p.state === "PLANNED");
   const paidPaise = payouts.filter((p) => p.state === "PAID").reduce((sum, p) => sum + p.amountPaise, 0);
   return {
-    fee: `${feeBps / 100}%`,
     next: next && toPayoutView(next),
     paid: paiseToRupees(paidPaise),
     payouts: payouts.map(toPayoutView),
     earnings: earnings.map(toEarningView),
   };
 }
+
+export const toEarningsView = ({ feeBps, ...money }: Earnings): EarningsView => ({ fee: `${feeBps / 100}%`, ...toMoneyView(money) });
+
+/** `share`: the driver's part of what the partner gets, e.g. "40%". */
+export type DriverEarningsView = Omit<EarningsView, "fee"> & { share: string };
+
+export const toDriverEarningsView = ({ shareBps, ...money }: DriverEarnings): DriverEarningsView => ({ share: `${shareBps / 100}%`, ...toMoneyView(money) });
 
 /** How the amount for one booking is made up. */
 export function toEarningBreakdown({ basePaise, feePaise, extraChargesPaise, amountPaise }: EarningAmounts): PriceView {

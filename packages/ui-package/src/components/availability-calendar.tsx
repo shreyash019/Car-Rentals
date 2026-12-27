@@ -46,7 +46,7 @@ export function AvailabilityCalendar({
         isReadOnly={readOnly}
         isDateUnavailable={(date) => blockedRanges.some((r) => date.compare(r.start) >= 0 && date.compare(r.end) <= 0)}
         visibleDuration={{ months: visibleMonths }}
-        className={cn("overflow-x-auto", classNames.calendar)}
+        className={cn("-m-1 overflow-x-auto p-1", classNames.calendar)}
       >
         <CalendarMonths visibleMonths={visibleMonths} cellClass={rangeCellClass} />
       </RangeCalendar>

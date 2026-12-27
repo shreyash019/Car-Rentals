@@ -77,7 +77,7 @@ export const HourlyBookingSchema = z.object({
   finalBill: FinalBillSchema.optional(),
   /** Latest attempt to pay the difference after the trip. */
   extraPaymentId: IdSchema.optional(),
-  /** REQUESTED: the customer or an admin cancelled. NO_DRIVER: nobody was free before the start. */
+  /** REQUESTED: the customer or an admin cancelled. NO_DRIVER: nobody was free before the start, or the driver cancelled and nobody else was free. */
   cancelReason: z.enum(["REQUESTED", "NO_DRIVER"]).optional(),
 });
 export type HourlyBooking = z.infer<typeof HourlyBookingSchema>;

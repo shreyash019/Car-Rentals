@@ -607,6 +607,13 @@
   }
 }
 
+/* Keyboard focus never ends up under the bottom bar. */
+@media (width < 64rem) {
+  html:has([data-bottom-nav]) {
+    scroll-padding-bottom: 5rem;
+  }
+}
+
 /* Soft focus glow for custom controls: focus:focus-halo, has-focus-visible:focus-halo */
 @utility focus-halo {
   box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 30%, transparent);

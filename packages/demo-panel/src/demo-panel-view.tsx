@@ -1,5 +1,5 @@
 import { Button, Drawer, Select, Switch, TriggerButton } from "@car-rentals/ui";
-import { CAR_RETURN_OPTIONS, PAYMENT_OPTIONS, TRIP_END_OPTIONS, type DemoPanelState } from "./use-demo-panel";
+import { CAR_RETURN_OPTIONS, DRIVER_OPTIONS, PAYMENT_OPTIONS, TRIP_END_OPTIONS, type DemoPanelState } from "./use-demo-panel";
 
 /** Note at the top of every page, with a button that opens the demo controls. */
 export function DemoPanelView({ panel }: { panel?: DemoPanelState }) {
@@ -44,6 +44,9 @@ function DemoControlsForm({
   onChooseBooking,
   onChangeSettings,
   onPaymentResult,
+  onDriversAnswer,
+  canSendRequest,
+  onSendRequest,
   onTripEnd,
   onCarReturn,
   onAdvance,
@@ -64,8 +67,22 @@ function DemoControlsForm({
         value={settings.paymentResult}
         onChange={(e) => onPaymentResult(e.target.value)}
       />
+      <div className="flex flex-col gap-3">
+        <Select
+          label="Cab requests"
+          hint="To answer yourself, choose to wait. Then use the site as the driver, who has 60 seconds."
+          options={DRIVER_OPTIONS}
+          value={settings.driversAnswer}
+          onChange={(e) => onDriversAnswer(e.target.value)}
+        />
+        <Button variant="secondary" onClick={onSendRequest} disabled={!canSendRequest}>
+          Send a trip request
+        </Button>
+        <p className="text-small text-muted-foreground">It goes to the driver who is logged in, online and free.</p>
+      </div>
       <Select
         label="Hourly trips end"
+        hint="In the driver pages, the driver types the km."
         options={TRIP_END_OPTIONS}
         value={settings.tripEnd}
         onChange={(e) => onTripEnd(e.target.value)}

@@ -1,10 +1,19 @@
 import Link from "next/link";
 import { Badge, DataTable, EmptyState, Pagination, Price, StatCard } from "@car-rentals/ui";
-import type { EarningsState } from "../hooks/use-earnings";
+import type { EarningsList } from "../hooks/use-earnings-page";
 
-export function EarningsView({ fee, next, paid, payouts, earnings, listRef, total, page, pageCount, pageSize, getPageHref }: Omit<EarningsState, "status">) {
+/** Four columns only fit on a phone with less space between them. */
+const CELLS = { th: "px-2 sm:px-4", td: "px-2 sm:px-4" };
+
+type EarningsViewProps = EarningsList & {
+  /** Who keeps and pays what. */
+  note: string;
+  emptyNote: string;
+};
+
+export function EarningsView({ note, emptyNote, next, paid, payouts, earnings, listRef, total, page, pageCount, pageSize, getPageHref }: EarningsViewProps) {
   if (total === 0) {
-    return <EmptyState title="You haven't earned anything yet" description="A booking counts when it is finished and everything is paid. We pay every Monday for the week before." />;
+    return <EmptyState title="You haven't earned anything yet" description={emptyNote} />;
   }
   return (
     <>
@@ -12,22 +21,21 @@ export function EarningsView({ fee, next, paid, payouts, earnings, listRef, tota
         <StatCard label="Next payout" value={next ? <Price amount={next.amount} /> : "Nothing yet"} hint={next ? `On ${next.payDate}` : "Finish a booking this week to earn"} />
         <StatCard label="Paid so far" value={<Price amount={paid} />} hint="Sample payouts, no real money" />
       </div>
-      <p className="text-muted-foreground">
-        The platform keeps {fee} of the price without tax. Charges for a late return, fuel and damage are yours.
-      </p>
+      <p className="text-muted-foreground">{note}</p>
       <section aria-labelledby="payouts" className="flex flex-col gap-4">
         <h2 id="payouts" className="text-h3">
           Payouts
         </h2>
         <DataTable
           caption="Payouts"
+          classNames={CELLS}
           data={payouts}
           getRowId={(payout) => payout.id}
           columns={[
-            { id: "week", header: "Week", accessor: "week" },
-            { id: "date", header: "Paid on", accessor: "payDate" },
-            { id: "state", header: "Status", cell: ({ state }) => <Badge tone={state.tone}>{state.label}</Badge> },
-            { id: "amount", header: "Amount", align: "right", cell: ({ amount }) => <Price amount={amount} size="sm" /> },
+            { id: "week", header: "Week", width: "26%", accessor: "week" },
+            { id: "date", header: "Paid on", width: "22%", accessor: "payDate" },
+            { id: "state", header: "Status", width: "24%", cell: ({ state }) => <Badge tone={state.tone}>{state.label}</Badge> },
+            { id: "amount", header: "Amount", width: "28%", align: "right", cell: ({ amount }) => <Price amount={amount} size="sm" /> },
           ]}
         />
       </section>
@@ -37,21 +45,23 @@ export function EarningsView({ fee, next, paid, payouts, earnings, listRef, tota
         </h2>
         <DataTable
           caption="Earnings by booking"
+          classNames={CELLS}
           data={earnings}
           getRowId={(earning) => earning.bookingId}
           columns={[
             {
               id: "booking",
               header: "Booking",
-              cell: ({ bookingId, modeLabel }) => (
-                <Link href={`/bookings/${bookingId}`} className="link">
+              width: "22%",
+              cell: ({ href, modeLabel }) => (
+                <Link href={href} className="link">
                   {modeLabel}
                 </Link>
               ),
             },
-            { id: "car", header: "Car", accessor: "car" },
-            { id: "date", header: "Earned on", accessor: "date" },
-            { id: "amount", header: "You get", align: "right", cell: ({ amount }) => <Price amount={amount} size="sm" /> },
+            { id: "car", header: "Car", width: "28%", accessor: "car" },
+            { id: "date", header: "Earned on", width: "22%", accessor: "date" },
+            { id: "amount", header: "You get", width: "28%", align: "right", cell: ({ amount }) => <Price amount={amount} size="sm" /> },
           ]}
         />
         {pageCount > 1 && <Pagination page={page} pageCount={pageCount} getHref={getPageHref} linkComponent={Link} total={total} pageSize={pageSize} />}

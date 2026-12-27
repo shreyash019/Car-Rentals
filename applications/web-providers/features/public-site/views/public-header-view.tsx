@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { AppHeader, Badge, Logo, ThemeToggle, ZoneLink, buttonVariants } from "@car-rentals/ui";
 
-export function PublicHeaderView({ isLoggedIn }: { isLoggedIn: boolean }) {
+/** `homeHref`: the pages of the person who is logged in. */
+export function PublicHeaderView({ homeHref }: { homeHref?: string }) {
   return (
     <AppHeader
       sticky
@@ -21,8 +22,8 @@ export function PublicHeaderView({ isLoggedIn }: { isLoggedIn: boolean }) {
             Customer site
           </ZoneLink>
           <ThemeToggle />
-          <Link href={isLoggedIn ? "/dashboard" : "/login"} className={buttonVariants({ size: "sm" })}>
-            {isLoggedIn ? "Dashboard" : "Log in"}
+          <Link href={homeHref ?? "/login"} className={buttonVariants({ size: "sm" })}>
+            {homeHref ? "Your pages" : "Log in"}
           </Link>
         </>
       }

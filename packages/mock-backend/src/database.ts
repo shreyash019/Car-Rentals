@@ -21,7 +21,7 @@ import { z } from "zod";
 import { seedDatabase } from "./seed";
 
 /** Raise this when the stored shape changes. Older data is then replaced with fresh sample data. */
-export const DATABASE_VERSION = 7;
+export const DATABASE_VERSION = 8;
 export const STORAGE_KEY = "car-rentals:mock-db";
 
 export const DemoSettingsSchema = z.object({
@@ -30,6 +30,8 @@ export const DemoSettingsSchema = z.object({
   slowNetwork: z.boolean(),
   paymentResult: z.enum(["SUCCESS", "FAILURE", "UNCLEAR"]),
   noDriverFound: z.boolean(),
+  /** AUTO: a driver says yes after a few seconds. WAIT: someone has to answer in the driver pages. */
+  driversAnswer: z.enum(["AUTO", "WAIT"]),
   carTakenDuringCheckout: z.boolean(),
   /** How the next hourly trips end, compared with the booking. */
   tripEnd: z.enum(["ON_TIME", "EARLY", "LATE"]),
@@ -57,6 +59,8 @@ export const DatabaseSchema = z.object({
   rates: RatesSchema,
   /** Part of a price that partners don't get. 100 basis points = 1%. */
   platformFeeBps: z.int().min(0).max(10_000),
+  /** Part of a partner's earnings that goes to the driver. */
+  driverShareBps: z.int().min(0).max(10_000),
   users: z.array(UserSchema),
   verifications: z.array(PendingVerificationSchema),
   partners: z.array(PartnerSchema),
@@ -74,8 +78,12 @@ export const DatabaseSchema = z.object({
   /** By customer. Missing = the first choice was never changed. */
   preferences: z.record(IdSchema, NotificationPreferencesSchema),
   readNotificationIds: z.array(IdSchema),
-  /** Cab searches that will finish at a set time. The driver who just cancelled isn't asked again. */
-  driverSearches: z.array(z.object({ bookingId: IdSchema, endsAt: UtcDateTimeSchema, exceptDriverId: IdSchema.optional() })),
+  /** Cab searches that go on until a set time. With a `request`, this driver can say yes or no until then. */
+  driverSearches: z.array(
+    z.object({ bookingId: IdSchema, endsAt: UtcDateTimeSchema, request: z.object({ driverId: IdSchema, vehicleId: IdSchema }).optional() }),
+  ),
+  /** Drivers who said no, didn't answer or cancelled. They aren't asked again for the same trip. */
+  refusals: z.array(z.object({ bookingId: IdSchema, driverId: IdSchema })),
   /** Payments the demo panel left unclear. */
   unclearPaymentIds: z.array(IdSchema),
   /** Actions already done, by idempotency key. */

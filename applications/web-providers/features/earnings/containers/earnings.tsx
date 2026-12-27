@@ -8,5 +8,11 @@ export function Earnings() {
   const earnings = useEarnings();
   if (earnings.status === "LOADING") return <ListSkeleton />;
   if (earnings.status === "ERROR") return <LoadError title="We couldn't load your earnings" {...earnings} />;
-  return <EarningsView {...earnings} />;
+  return (
+    <EarningsView
+      {...earnings.list}
+      emptyNote="A booking counts when it is finished and everything is paid. We pay every Monday for the week before."
+      note={`The platform keeps ${earnings.data.fee} of the price without tax. Charges for a late return, fuel and damage are yours.`}
+    />
+  );
 }

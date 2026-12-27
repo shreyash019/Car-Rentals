@@ -474,8 +474,18 @@ Import them from `@car-rentals/ui`. Each prop is described in the component's fi
 | Data | `Price` `PriceBreakdown` `Avatar` `Rating` `Tabs` `Accordion` `Stepper` `Timeline` `StatCard` `ImageGallery` `MapView` `AvailabilityCalendar` |
 | Feedback | `Alert` `toast` `Toaster` `Spinner` `Skeleton` `TableSkeleton` `EmptyState` `Tooltip` |
 | Overlays | `Dialog` `ConfirmDialog` `Drawer` `Popover` `DropdownMenu`. Open them with a `TriggerButton`. If a focused button inside is disabled, the dialog takes the focus, so Esc keeps working. |
-| Page frame | `AppHeader` `AppFooter` `ConsoleLayout` `SideNav` `Breadcrumbs` `Pagination` `UIProvider` |
+| Page frame | `AppHeader` `AppFooter` `ConsoleLayout` `SideNav` `BottomNav` `Breadcrumbs` `Pagination` `UIProvider` |
 | Other | icons such as `CalendarIcon`, `StarField`, `formatPrice`, and date helpers such as `today` and `parseDate` |
+
+### BottomNav
+
+A bar with the main pages at the bottom of a phone, for pages that people use with one hand. Use up to 5 items with short labels. `ConsoleLayout` shows it when `smallScreenNav="bottom"`, instead of the menu button.
+
+```tsx
+<BottomNav items={[{ href: "/driver", label: "Home" }, { href: "/driver/trips", label: "Trips" }]} currentHref={pathname} />
+```
+
+It needs `<UIProvider navigate>`. Move toasts to the top in such an app: `<UIProvider toaster={{ position: "top-right" }}>`.
 
 ### DateTimePicker
 

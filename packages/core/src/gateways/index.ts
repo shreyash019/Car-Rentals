@@ -1,4 +1,5 @@
 import type {
+  AnswerRequest,
   BlockedTime,
   BlockTime,
   Booking,
@@ -11,10 +12,16 @@ import type {
   CheckSubject,
   CreateBooking,
   DocumentRecord,
+  DriverAccount,
+  DriverEarnings,
+  DriverHome,
   DriverInput,
+  DriverTrip,
+  DriverTripDetails,
   Earnings,
   ExtendBooking,
   Extension,
+  FinishTrip,
   HourlyBooking,
   HourlyQuote,
   HourlyQuoteRequest,
@@ -37,9 +44,12 @@ import type {
   RequestPasswordReset,
   ResetPassword,
   SaveDocument,
+  SaveLicence,
   SelfDriveBooking,
   SelfDriveQuote,
   SelfDriveQuoteRequest,
+  SetOnline,
+  StartTrip,
   SubmitLicence,
   TimeRange,
   TripLocation,
@@ -211,6 +221,36 @@ export interface PartnerWorkGateway {
   getEarnings(): Promise<Earnings>;
 }
 
+// The driver gateways need a driver. A trip of another driver fails with NOT_FOUND.
+
+export interface DriverGateway {
+  getAccount(): Promise<DriverAccount>;
+  /** Fails with INVALID_STATE until the driver is approved. Going offline says no to an open request and keeps the trips. */
+  setOnline(input: SetOnline): Promise<DriverAccount>;
+  /** Fails with INVALID_STATE during a check and after the approval. */
+  saveLicence(input: SaveLicence): Promise<DriverAccount>;
+  /** Sending it again while it waits changes nothing. */
+  submitForCheck(): Promise<void>;
+}
+
+/** `arrive`, `start` and `finish` name the new state, so doing them twice changes nothing. */
+export interface DriverTripGateway {
+  getHome(): Promise<DriverHome>;
+  /** Fails with REQUEST_CLOSED when the time was up. The trip, or null after a no. The same answer again returns the same. */
+  answerRequest(bookingId: string, input: AnswerRequest): Promise<DriverTrip | null>;
+  /** Every trip of the driver, latest start first. */
+  listTrips(): Promise<DriverTrip[]>;
+  getTrip(bookingId: string): Promise<DriverTripDetails>;
+  /** Only for a cab. */
+  arrive(bookingId: string): Promise<DriverTripDetails>;
+  /** Fails with INVALID_CODE when the start code is wrong. */
+  start(bookingId: string, input: StartTrip): Promise<DriverTripDetails>;
+  finish(bookingId: string, input: FinishTrip): Promise<DriverTripDetails>;
+  /** Before the start. Another driver is looked for, and this one isn't asked again. */
+  cancel(bookingId: string, idempotencyKey: string): Promise<void>;
+  getEarnings(): Promise<DriverEarnings>;
+}
+
 export type Gateways = {
   session: SessionGateway;
   places: PlaceGateway;
@@ -228,4 +268,6 @@ export type Gateways = {
   partnerVehicles: PartnerVehicleGateway;
   partnerDrivers: PartnerDriverGateway;
   partnerWork: PartnerWorkGateway;
+  driver: DriverGateway;
+  driverTrips: DriverTripGateway;
 };

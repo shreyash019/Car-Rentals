@@ -24,14 +24,14 @@ import type { CabGateway, HourlyGateway, SelfDriveGateway } from "@car-rentals/c
 import { z } from "zod";
 import { isListed, isVehicleFree } from "../availability";
 import { once, requireUser, type Backend, type RequestContext } from "../backend";
+import { toCabBooking } from "../cab";
 import type { Database } from "../database";
 import { fail } from "../errors";
 import { planExtension } from "../hourly";
 import { findBooking, nextId, saveBooking, startDriverSearch } from "../lifecycle";
 import { isOpenFor } from "../self-drive";
 import { priceCab, priceHourly, priceSelfDrive, roadDistanceKm } from "../pricing";
-import { ETA_MINUTES, tripMinutes } from "../tracking";
-import { moveBooking } from "../transitions";
+import { ETA_MINUTES } from "../tracking";
 import { findVisible } from "./visible";
 
 const MINUTE_MS = 60_000;
@@ -90,29 +90,11 @@ export function createCabGateway(backend: Backend): CabGateway {
 
     createBooking: (input, key) =>
       backend.request(createInput(input), CabBookingSchema, ({ quoteId }, ctx) => {
-        const { db, now, at } = ctx;
+        const { db, now } = ctx;
         const id = once(db, key, `book-cab:${quoteId}`, () => {
           const customer = requireCustomer(ctx);
           const quote = findQuote(ctx, quoteId, "CAB");
-          const tripMs = (tripMinutes(quote.distanceKm) + quote.etaMinutes) * MINUTE_MS;
-          const booking = moveBooking(
-            {
-              id: nextId(db, "booking"),
-              customerId: customer.id,
-              mode: "CAB",
-              state: "REQUESTED",
-              timeline: [{ state: "REQUESTED", at }],
-              price: quote.price,
-              range: { start: at, end: later(now, tripMs) },
-              pickup: quote.request.pickup,
-              drop: quote.request.drop,
-              distanceKm: quote.distanceKm,
-              vehicleType: quote.vehicleType,
-              createdAt: at,
-            },
-            "SEARCHING_DRIVER",
-            at,
-          );
+          const booking = toCabBooking(nextId(db, "booking"), customer.id, { ...quote, ...quote.request }, now);
           db.bookings.push(booking);
           startDriverSearch(db, booking.id, now);
           return booking.id;

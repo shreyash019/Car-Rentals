@@ -114,6 +114,7 @@ export { DateTimePicker, type DateTimePickerProps } from "./components/date-time
 export { OtpInput, type OtpInputProps } from "./components/otp-input";
 export { PriceBreakdown, type PriceBreakdownProps, type PriceBreakdownLine } from "./components/price-breakdown";
 export { Timeline, type TimelineProps, type TimelineItem } from "./components/timeline";
+export { BottomNav, type BottomNavProps } from "./components/bottom-nav";
 export { StatCard, type StatCardProps } from "./components/stat-card";
 export {
   AvailabilityCalendar,

@@ -8,15 +8,21 @@ export function requireAdmin(ctx: RequestContext) {
   return user.role === "ADMIN" ? user : fail("FORBIDDEN", "Only admins can do this");
 }
 
-/** Writes down what an admin did. It is saved in the same step as the change, or not at all. */
+/** For the centre desk. */
+export function requireStaff(ctx: RequestContext) {
+  const user = requireUser(ctx);
+  return user.role === "CENTRE_STAFF" ? user : fail("FORBIDDEN", "Only centre staff can do this");
+}
+
+/** Writes down what the current admin or centre staff did. It is saved in the same step as the change, or not at all. */
 export function writeAudit(
   ctx: RequestContext,
   action: AuditAction,
   subject: AuditSubject,
   { reason, changes = [] }: { reason?: string; changes?: AuditChange[] } = {},
 ) {
-  const { id, name } = requireAdmin(ctx);
-  ctx.db.audit.push({ id: nextId(ctx.db, "audit"), at: ctx.at, adminId: id, adminName: name, action, subject, changes, ...(reason && { reason }) });
+  const { id, name } = requireUser(ctx);
+  ctx.db.audit.push({ id: nextId(ctx.db, "audit"), at: ctx.at, userId: id, userName: name, action, subject, changes, ...(reason && { reason }) });
 }
 
 type Value = string | number | { [key: string]: Value };

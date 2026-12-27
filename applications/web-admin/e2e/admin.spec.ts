@@ -134,12 +134,13 @@ test("a customer reports a problem, an admin answers, and the customer sees it",
   await expect(page.getByText("This problem is closed.")).toBeVisible();
 });
 
-test("centre staff see only a note, and customers nothing", async ({ page }) => {
+test("centre staff find the way to their desk, and customers see nothing", async ({ page }) => {
   await page.goto("/admin");
   await expect(page.getByText("Log in to see this page")).toBeVisible();
   await actAs(page, "Centre staff: Rahul Sen");
-  await expect(page.getByText("Hello Rahul Sen, your pages aren't ready yet")).toBeVisible();
-  await actAs(page, "Customer: Priya Sharma");
   await expect(page.getByRole("heading", { name: "This page is for admins" })).toBeVisible();
+  await openFromMenu(page, "Centre desk");
+  await actAs(page, "Customer: Priya Sharma");
+  await expect(page.getByText("You're logged in as Priya Sharma")).toBeVisible();
   await expect(page.getByRole("link", { name: "Checks" })).toHaveCount(0);
 });

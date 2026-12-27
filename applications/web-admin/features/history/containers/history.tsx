@@ -12,7 +12,7 @@ export function History() {
   if (list.status === "LOADING") return <ListSkeleton />;
   if (list.status === "ERROR") return <LoadError title="We couldn't load the history" {...list} />;
   return (
-    <ListFrameView label="History" searchHint="Name, admin or reason" empty={EMPTY} {...list.frame}>
+    <ListFrameView label="History" searchHint="Name or reason" empty={EMPTY} {...list.frame}>
       <HistoryView entries={list.items} />
     </ListFrameView>
   );

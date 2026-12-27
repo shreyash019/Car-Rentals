@@ -41,7 +41,8 @@ test("a self-drive rental from the search to the deposit on the receipt", async 
   // Next.js keeps the page before this one, hidden, so look only at the receipt.
   const receipt = page.getByRole("article");
   await expect(receipt.getByRole("heading", { name: "Your deposit" })).toBeVisible();
-  await expect(receipt.getByText("Damage", { exact: true })).toBeVisible();
+  await expect(receipt.getByText(/^Damage/)).toBeVisible();
+  await expect(receipt.getByText("Scratches on the left door.")).toBeVisible();
   await expect(receipt.getByText("You get back")).toBeVisible();
 });
 

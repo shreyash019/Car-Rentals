@@ -23,7 +23,9 @@ const DEPOSIT_OPEN: ReadonlySet<BookingState> = new Set(["PENDING_PAYMENT", "CON
 /** Why the total isn't what the customer pays in the end. */
 export function toPriceNote(details: Pick<BookingDetails, "booking" | "payment" | "extraPayment" | "deposit">): string | undefined {
   const { booking, payment, deposit } = details;
-  if (deposit) return DEPOSIT_OPEN.has(booking.state) ? toDepositNote(deposit.amountPaise, deposit.deductionPaise) : undefined;
+  if (booking.mode === "SELF_DRIVE") {
+    return deposit && DEPOSIT_OPEN.has(booking.state) ? toDepositNote(deposit.amountPaise, deposit.deductionPaise, booking.returnFees) : undefined;
+  }
   if (booking.mode !== "HOURLY" || booking.state === "CANCELLED" || booking.state === "EXPIRED") return undefined;
   if (!booking.finalBill) {
     const isPaid = payment?.state === "SUCCEEDED";

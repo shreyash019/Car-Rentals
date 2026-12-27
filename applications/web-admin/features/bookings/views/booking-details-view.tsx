@@ -6,11 +6,13 @@ import type { Booking } from "../hooks/use-booking";
 type BookingDetailsViewProps = {
   booking: Booking;
   facts: ReactNode;
+  /** Of a self-drive car. */
+  carRecords: ReactNode;
   /** Only while it can be cancelled. */
   cancel?: ReactNode;
 };
 
-export function BookingDetailsView({ booking, facts, cancel }: BookingDetailsViewProps) {
+export function BookingDetailsView({ booking, facts, carRecords, cancel }: BookingDetailsViewProps) {
   const { id, modeLabel, state, customer, partner, price, payments, deposit, timeline, cancelNote } = booking;
   return (
     <div className="grid items-start gap-gutter xl:grid-cols-2">
@@ -24,11 +26,12 @@ export function BookingDetailsView({ booking, facts, cancel }: BookingDetailsVie
           </div>
           <p className="font-mono text-small text-muted-foreground">{id}</p>
           {cancelNote && (
-            <Alert tone="neutral" title="Cancelled by an admin">
+            <Alert tone="neutral" title="Why it was cancelled">
               {cancelNote}
             </Alert>
           )}
           {facts}
+          {carRecords}
           {cancel}
         </Card>
         <Card as="section" aria-labelledby="people">

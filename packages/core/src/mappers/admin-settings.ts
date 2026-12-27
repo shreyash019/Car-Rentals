@@ -21,19 +21,22 @@ const forEachType = <T>(toValue: (type: VehicleType) => T): Record<VehicleType, 
   PREMIUM: toValue("PREMIUM"),
 });
 
-export const toRatesForm = ({ cab, hourly, selfDriveDepositPaise, depositDeductionBps, taxBps }: Rates): RatesForm => ({
+export const toRatesForm = ({ cab, hourly, selfDriveDepositPaise, depositDeductionBps, returnFees, taxBps }: Rates): RatesForm => ({
   cab: forEachType((type) => ({ base: toText(cab[type].basePaise), perKm: toText(cab[type].perKmPaise) })),
   hourly: forEachType((type) => ({ perHour: toText(hourly[type].perHourPaise), perKm: toText(hourly[type].perKmPaise) })),
   deposit: toText(selfDriveDepositPaise),
   depositKept: bpsToText(depositDeductionBps),
+  lateFee: toText(returnFees.latePerDayPaise),
+  fuelFee: toText(returnFees.fuelPerEighthPaise),
   tax: bpsToText(taxBps),
 });
 
-export const toSaveRates = ({ cab, hourly, deposit, depositKept, tax }: RatesForm): SaveRates => ({
+export const toSaveRates = ({ cab, hourly, deposit, depositKept, lateFee, fuelFee, tax }: RatesForm): SaveRates => ({
   cab: forEachType((type) => ({ basePaise: toPaise(cab[type].base), perKmPaise: toPaise(cab[type].perKm) })),
   hourly: forEachType((type) => ({ perHourPaise: toPaise(hourly[type].perHour), perKmPaise: toPaise(hourly[type].perKm) })),
   selfDriveDepositPaise: toPaise(deposit),
   depositDeductionBps: toBps(depositKept),
+  returnFees: { latePerDayPaise: toPaise(lateFee), fuelPerEighthPaise: toPaise(fuelFee) },
   taxBps: toBps(tax),
 });
 

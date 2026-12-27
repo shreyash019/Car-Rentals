@@ -1,5 +1,6 @@
 import { VehicleTypeSchema, type Offer, type Rates, type Vehicle, type VehicleType } from "@car-rentals/contracts";
 import { formatDate } from "./date";
+import { toReturnFeesNote } from "./deposit";
 import { formatPaise, paiseToRupees } from "./money";
 import { MODE_LABELS, VEHICLE_TYPE_LABELS } from "./state";
 
@@ -14,6 +15,8 @@ export type PricingView = {
   deposit: string;
   /** Part of the deposit that is always kept, e.g. "2%". */
   depositKept: string;
+  /** What a late return and missing fuel cost. Empty when both are free. */
+  returnFees: string;
   tax: string;
 };
 
@@ -34,6 +37,7 @@ export function toPricingView(rates: Rates, vehicles: Vehicle[]): PricingView {
     }),
     deposit: formatPaise(rates.selfDriveDepositPaise),
     depositKept: formatBps(rates.depositDeductionBps),
+    returnFees: toReturnFeesNote(rates.returnFees),
     tax: formatBps(rates.taxBps),
   };
 }

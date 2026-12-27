@@ -7,7 +7,8 @@ import { VEHICLE_TYPE_LABELS } from "./state";
 export type AuditEntryView = {
   id: string;
   time: string;
-  admin: string;
+  /** Admin or centre staff. */
+  by: string;
   /** What happened, e.g. "Blocked". */
   action: string;
   subject: string;
@@ -30,6 +31,11 @@ const ACTION_LABELS: Record<AuditAction, string> = {
   OFFER_ENDED: "Ended an offer",
   PROBLEM_ANSWERED: "Answered a problem",
   PROBLEM_CLOSED: "Closed a problem",
+  CAR_READY: "Got a car ready",
+  CAR_HANDED_OVER: "Handed over a car",
+  HANDOVER_REFUSED: "Refused a handover",
+  CAR_RETURNED: "Took a car back",
+  CAR_INSPECTED: "Inspected a car",
 };
 export const AUDIT_FILTERS = [{ value: "", label: "Everything" }, ...Object.entries(ACTION_LABELS).map(([value, label]) => ({ value, label }))];
 
@@ -51,6 +57,8 @@ const FIELD_LABELS: Record<string, string> = {
   perHourPaise: "per hour",
   selfDriveDepositPaise: "Deposit",
   depositDeductionBps: "Kept from the deposit",
+  latePerDayPaise: "late, per day",
+  fuelPerEighthPaise: "missing fuel, per eighth",
   taxBps: "Tax",
   name: "Name",
   address: "Address",
@@ -58,7 +66,7 @@ const FIELD_LABELS: Record<string, string> = {
   opensAt: "Opens at",
   closesAt: "Closes at",
 };
-const GROUP_LABELS: Record<string, string> = { cab: "Cab", hourly: "Hourly" };
+const GROUP_LABELS: Record<string, string> = { cab: "Cab", hourly: "Hourly", returnFees: "Self-drive" };
 
 /** "cab.SEDAN.perKmPaise" → "Cab, Sedan, per km". */
 function toFieldLabel(field: string): string {
@@ -77,18 +85,18 @@ function toValue(field: string, value: AuditChange["to"]): string {
   return field.endsWith("Bps") ? `${value / 100}%` : String(value);
 }
 
-export function toAuditEntryView({ id, at, adminName, action, subject, reason, changes }: AuditEntry): AuditEntryView {
+export function toAuditEntryView({ id, at, userName, action, subject, reason, changes }: AuditEntry): AuditEntryView {
   const title = subject.type === "RATES" ? SUBJECT_LABELS.RATES : `${SUBJECT_LABELS[subject.type]} ${subject.name}`;
   return {
     id,
     time: formatDateTime(at),
-    admin: adminName,
+    by: userName,
     action: ACTION_LABELS[action],
     subject: title,
     about: { type: subject.type, id: subject.id },
     reason,
     changes: changes.map(({ field, from, to }) => ({ id: field, label: toFieldLabel(field), from: toValue(field, from), to: toValue(field, to) })),
     groups: [action],
-    search: [title, adminName, ACTION_LABELS[action], reason, subject.id].filter(Boolean).join(" "),
+    search: [title, userName, ACTION_LABELS[action], reason, subject.id].filter(Boolean).join(" "),
   };
 }

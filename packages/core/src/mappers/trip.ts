@@ -135,7 +135,7 @@ function toHourlyText(booking: HourlyBooking, driverName: string, status: Checko
 export function toTripText(details: BookingDetails): { title: string; message: string } {
   const text = toStateText(details);
   const { state, cancelNote } = details.booking;
-  // Written by an admin, so it may end without a full stop.
+  // Written by an admin or centre staff, so it may end without a full stop.
   if (state === "CANCELLED" && cancelNote) return { title: "We cancelled this booking", message: `${cancelNote.replace(/\.$/, "")}. ${text.message}` };
   return text;
 }

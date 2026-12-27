@@ -19,6 +19,7 @@ export const DEFAULT_RATES: Rates = {
   },
   selfDriveDepositPaise: 5_000_00,
   depositDeductionBps: 200,
+  returnFees: { latePerDayPaise: 500_00, fuelPerEighthPaise: 400_00 },
   taxBps: 0,
 };
 
@@ -85,6 +86,7 @@ export function priceSelfDrive(rates: Rates, dailyRatePaise: number, range: Time
     price: toPrice([...rental, { code: "SECURITY_DEPOSIT", amountPaise: depositPaise }]),
     depositPaise,
     depositDeductionPaise: applyBps(depositPaise, rates.depositDeductionBps),
+    returnFees: rates.returnFees,
   };
 }
 

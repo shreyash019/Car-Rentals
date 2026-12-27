@@ -38,6 +38,20 @@ describe("receipt", () => {
 });
 
 describe("booking details", () => {
+  it("shows how a self-drive car looked, and why something was charged", async () => {
+    renderAt("/bookings/booking-26", <BookingDetails bookingId="booking-26" />);
+    const back = await screen.findByRole("region", { name: "At the return" });
+    expect(within(back).getByText("180 km")).toBeTruthy();
+    expect(screen.getByRole("region", { name: "At the handover" })).toBeTruthy();
+    expect(within(screen.getByRole("region", { name: "Your deposit" })).getByText("The front bumper and one light are broken.")).toBeTruthy();
+  });
+
+  it("has no car records for a cab", async () => {
+    renderAt("/bookings/booking-6", <BookingDetails bookingId="booking-6" />);
+    await screen.findByRole("link", { name: "See the receipt" });
+    expect(screen.queryByRole("region", { name: "At the handover" })).toBeNull();
+  });
+
   it("links to what the customer can do next", async () => {
     const open = renderAt("/bookings/booking-3", <BookingDetails bookingId="booking-3" />);
     expect((await screen.findByRole("link", { name: "Follow your trip" })).getAttribute("href")).toBe("/bookings/booking-3/track");

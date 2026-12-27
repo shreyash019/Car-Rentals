@@ -6,7 +6,7 @@ import { DataTable, Price, buttonVariants } from "@car-rentals/ui";
 const TYPE = { id: "type", header: "Car", accessor: "type" } as const;
 const getRowId = ({ id }: { id: string }) => id;
 
-export function PricingInfoView({ cab, hourly, selfDrive, deposit, depositKept, tax }: PricingView) {
+export function PricingInfoView({ cab, hourly, selfDrive, deposit, depositKept, returnFees, tax }: PricingView) {
   return (
     <div className="flex max-w-3xl flex-col gap-10">
       <Mode title="Cab" text="A base charge plus the distance. You pay after the trip." href="/cab" action="Find a cab">
@@ -35,7 +35,7 @@ export function PricingInfoView({ cab, hourly, selfDrive, deposit, depositKept, 
       </Mode>
       <Mode
         title="Self-drive"
-        text={`Every car has its own price per day, and a part of a day counts as a full day. You also pay a deposit of ${deposit}. We keep ${depositKept} of it, and the rest goes back to you after the inspection, less any extra charges. You pay for fuel.`}
+        text={`Every car has its own price per day, and a part of a day counts as a full day. You also pay a deposit of ${deposit}. We keep ${depositKept} of it, and the rest goes back to you after the inspection, less any extra charges. You pay for fuel. ${returnFees}`}
         href="/self-drive"
         action="Find a car"
       >

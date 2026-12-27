@@ -89,6 +89,7 @@ function DemoControlsForm({
       />
       <Select
         label="Self-drive cars come back"
+        hint="Only for steps you skip here. At the centre desk, staff type the real result."
         options={CAR_RETURN_OPTIONS}
         value={settings.carReturn}
         onChange={(e) => onCarReturn(e.target.value)}

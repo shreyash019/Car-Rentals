@@ -1,4 +1,4 @@
-import type { BookingState, Deposit, ExtraChargeReason } from "@car-rentals/contracts";
+import type { BookingState, Deposit, ExtraCharge, ExtraChargeReason, ReturnFees } from "@car-rentals/contracts";
 import { formatPaise, paiseToRupees } from "./money";
 import type { PriceView } from "./price";
 import { DEPOSIT_STATE_VIEWS, type StateView } from "./state";
@@ -9,11 +9,35 @@ const CHARGE_LABELS: Record<ExtraChargeReason, string> = {
   MISSING_FUEL: "Missing fuel",
 };
 
+/** What a late return and missing fuel cost. Empty when both are free. */
+export function toReturnFeesNote({ latePerDayPaise, fuelPerEighthPaise }: ReturnFees): string {
+  return [
+    ...(latePerDayPaise > 0 ? [`A late return costs ${formatPaise(latePerDayPaise)} for each day that has started.`] : []),
+    ...(fuelPerEighthPaise > 0 ? [`Missing fuel costs ${formatPaise(fuelPerEighthPaise)} for each eighth of a tank.`] : []),
+  ].join(" ");
+}
+
 /** What happens to the deposit, for before the car is returned. */
-export function toDepositNote(depositPaise: number, deductionPaise: number): string {
+export function toDepositNote(depositPaise: number, deductionPaise: number, fees: ReturnFees): string {
   const back = "back if you return the car on time, undamaged and with the same fuel.";
-  if (deductionPaise === 0) return `You get the whole ${formatPaise(depositPaise)} deposit ${back}`;
-  return `You get ${formatPaise(depositPaise - deductionPaise)} of the ${formatPaise(depositPaise)} deposit ${back} ${formatPaise(deductionPaise)} is always kept.`;
+  const refund =
+    deductionPaise === 0
+      ? `You get the whole ${formatPaise(depositPaise)} deposit ${back}`
+      : `You get ${formatPaise(depositPaise - deductionPaise)} of the ${formatPaise(depositPaise)} deposit ${back} ${formatPaise(deductionPaise)} is always kept.`;
+  return [refund, toReturnFeesNote(fees)].filter(Boolean).join(" ");
+}
+
+const CHARGE_UNITS: Partial<Record<ExtraChargeReason, [one: string, many: string]>> = {
+  LATE_RETURN: ["day", "days"],
+  MISSING_FUEL: ["eighth of a tank", "eighths of a tank"],
+};
+
+/** How a charge was worked out, or what is damaged. */
+function toChargeDetail({ reason, amountPaise, quantity, unitPricePaise, note }: ExtraCharge): string | undefined {
+  const unit = CHARGE_UNITS[reason];
+  if (!unit || quantity === undefined || unitPricePaise === undefined) return note;
+  const detail = `${quantity} ${unit[quantity === 1 ? 0 : 1]} × ${formatPaise(unitPricePaise)}`;
+  return amountPaise < quantity * unitPricePaise ? `${detail}, but never more than the deposit` : detail;
 }
 
 /** What the backend still sends back, or has sent. */
@@ -45,7 +69,7 @@ export function toDepositView(deposit: Deposit, bookingState: BookingState): Dep
           lines: [
             { id: "DEPOSIT", label: "Security deposit", amount: paiseToRupees(amountPaise) },
             ...(deductionPaise > 0 ? [minus("DEDUCTION", "Agreed deduction", deductionPaise)] : []),
-            ...extraCharges.map((c) => minus(c.reason, CHARGE_LABELS[c.reason], c.amountPaise)),
+            ...extraCharges.map((c) => ({ ...minus(c.reason, CHARGE_LABELS[c.reason], c.amountPaise), detail: toChargeDetail(c) })),
           ],
           total: paiseToRupees(toDepositRest(deposit)),
           totalLabel: "You get back",

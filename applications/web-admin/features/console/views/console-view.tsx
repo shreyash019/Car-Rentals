@@ -16,19 +16,19 @@ import {
 } from "@car-rentals/ui";
 import type { ConsoleFrame } from "../hooks/use-console";
 
-export function ConsoleView({ sections, currentHref, user, onLogout, children }: ConsoleFrame & { children: ReactNode }) {
+export function ConsoleView({ sections, badge, home, currentHref, user, onLogout, children }: ConsoleFrame & { children: ReactNode }) {
   return (
     <ConsoleLayout
       sections={sections}
       currentHref={currentHref}
       brand={
-        <Link href="/" className="shrink-0 rounded-control" aria-label="Overview">
+        <Link href={home.href} className="shrink-0 rounded-control" aria-label={home.label}>
           <Logo />
         </Link>
       }
       badge={
         <Badge tone="primary" className="hidden sm:inline-flex">
-          Admin
+          {badge}
         </Badge>
       }
       actions={
@@ -75,14 +75,22 @@ export function LoginNeededView({ loginHref }: { loginHref: string }) {
   );
 }
 
-export function CentreStaffView({ name }: { name: string }) {
+type OtherPagesViewProps = { pagesFor: string; home: ConsoleFrame["home"] };
+
+/** An admin on a page for centre staff, or the other way round. */
+export function OtherPagesView({ pagesFor, home }: OtherPagesViewProps) {
   return (
     <>
-      <h1>Centre desk</h1>
+      <h1>This page is for {pagesFor}</h1>
       <EmptyState
         icon={false}
-        title={`Hello ${name}, your pages aren't ready yet`}
-        description="Here you will hand over cars and take them back. We are still building it."
+        title="Your account can't open it"
+        description="Your own pages are in the menu."
+        action={
+          <Link href={home.href} className={buttonVariants()}>
+            Go to {home.label}
+          </Link>
+        }
       />
     </>
   );

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import type { BookingDetailsView as Booking } from "@car-rentals/core";
 import { Badge, Card, Price, PriceBreakdown, Timeline, buttonVariants } from "@car-rentals/ui";
+import { CarRecordsView } from "@car-rentals/web-kit/views";
 import { DepositResultView } from "./deposit-result-view";
 
 type BookingDetailsViewProps = {
@@ -13,7 +14,7 @@ type BookingDetailsViewProps = {
 };
 
 export function BookingDetailsView({ booking, facts, extend, cancel }: BookingDetailsViewProps) {
-  const { id, modeLabel, state, message, when, price, priceNote, payment, extraPayment, deposit, timeline, checkout, toPay, canFollow } = booking;
+  const { id, modeLabel, state, message, when, price, priceNote, payment, extraPayment, deposit, carRecords, timeline, checkout, toPay, canFollow } = booking;
   const canPay = checkout === "READY" || checkout === "FAILED";
   return (
     <div className="grid items-start gap-gutter lg:grid-cols-2">
@@ -47,6 +48,7 @@ export function BookingDetailsView({ booking, facts, extend, cancel }: BookingDe
             <Badge tone={deposit.state.tone}>{deposit.state.label}</Badge>
           </p>
         )}
+        <CarRecordsView records={carRecords} />
         <div className="flex flex-wrap gap-3">
           {canFollow && (
             <Link href={`/bookings/${id}/track`} className={buttonVariants()}>

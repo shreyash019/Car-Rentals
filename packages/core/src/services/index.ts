@@ -5,6 +5,7 @@ import { createAdminPeopleService } from "./admin-people-service";
 import { createAdminSettingsService } from "./admin-settings-service";
 import { createBookingService } from "./booking-service";
 import { createCabService } from "./cab-service";
+import { createCentreDeskService } from "./centre-desk-service";
 import { createCentreService } from "./centre-service";
 import { createDriverService } from "./driver-service";
 import { createDriverTripService } from "./driver-trip-service";
@@ -36,6 +37,7 @@ export function createServices(gateways: Gateways, now: () => Date = () => new D
     adminSupport,
     bookings: createBookingService(gateways.bookings, gateways.payments, gateways.fleet),
     cab: createCabService(gateways.cab),
+    centreDesk: createCentreDeskService(gateways.centreDesk, now),
     centres: createCentreService(gateways.fleet),
     driver: createDriverService(gateways.driver),
     driverTrips: createDriverTripService(gateways.driverTrips, gateways.tracking, now),

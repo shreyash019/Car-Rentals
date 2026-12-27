@@ -1,4 +1,4 @@
-import type { Booking, HourlyBooking, Payment, SelfDriveBooking } from "@car-rentals/contracts";
+import type { Booking, Deposit, HourlyBooking, InspectCar, Payment, SelfDriveBooking } from "@car-rentals/contracts";
 import { isDriverFree, isListed, isVehicleFree } from "./availability";
 import type { Database } from "./database";
 import { fail } from "./errors";
@@ -6,13 +6,15 @@ import { owedPaise, toFinalBill } from "./hourly";
 import { startChecks } from "./checks";
 import { startReviews } from "./licence";
 import { depositRefund } from "./pricing";
-import { toExtraCharges } from "./self-drive";
+import { sampleDamage, sampleHandover, sampleReturn, toExtraCharges } from "./self-drive";
 import { moveBooking, moveDeposit, movePayment, nextBookingStates } from "./transitions";
 
 const DAY_MS = 24 * 3_600_000;
 const DRIVER_SEARCH_MS = 6000;
 /** How long one driver can think about a request. */
 const REQUEST_MS = 60_000;
+/** The bank needs a moment for the deposit after an inspection. */
+const DEPOSIT_REFUND_MS = 60_000;
 /** An hourly booking gets its driver this long before the start. The driver can start the trip from then on. */
 export const DRIVER_DEADLINE_MS = 30 * 60_000;
 
@@ -245,14 +247,20 @@ export function markNoShow(db: Database, bookingId: string, at: string): Booking
   return missed;
 }
 
-/** At the inspection: the charges are set, then the refund starts, or the whole deposit is used. */
-function startDepositRefund(db: Database, booking: SelfDriveBooking, at: string) {
-  const deposit = findDeposit(db, booking);
-  if (deposit?.state !== "HELD") return;
-  const extraCharges = toExtraCharges(booking, deposit, db.settings.carReturn);
+/** The deposit after an inspection: the charges are set, then the refund starts, or the whole deposit is used. Nothing is saved. */
+export function chargeDeposit(db: Database, booking: SelfDriveBooking, damage: InspectCar["damage"], at: string): Deposit {
+  const deposit = findDeposit(db, booking) ?? fail("INTERNAL_ERROR", "A rental without a deposit");
+  const extraCharges = toExtraCharges(booking, deposit, damage);
   const extraChargesPaise = extraCharges.reduce((sum, c) => sum + c.amountPaise, 0);
   const refund = depositRefund(deposit.amountPaise, deposit.deductionPaise, extraChargesPaise);
-  replace(db.deposits, { ...moveDeposit(deposit, refund > 0 ? "REFUND_PENDING" : "FORFEITED", at), extraCharges, extraChargesPaise });
+  return { ...moveDeposit(deposit, refund > 0 ? "REFUND_PENDING" : "FORFEITED", at), extraCharges, extraChargesPaise };
+}
+
+/** The car was checked. The refund ends a little later, see catchUp. */
+export function inspectCar(db: Database, booking: SelfDriveBooking, damage: InspectCar["damage"], at: string): Booking {
+  const inspected = saveBooking(db, moveBooking(booking, "INSPECTED", at));
+  replace(db.deposits, chargeDeposit(db, booking, damage, at));
+  return inspected;
 }
 
 function finishDepositRefund(db: Database, booking: Booking, at: string) {
@@ -290,13 +298,28 @@ export function advanceBooking(db: Database, bookingId: string, at: string): Boo
     return assignDriver(db, booking, at);
   }
   if (next === "COMPLETED" && booking.mode === "HOURLY") return finishHourly(db, booking, at);
-  const moved = saveBooking(db, moveBooking(booking, next, at));
-  if (moved.mode === "SELF_DRIVE" && next === "INSPECTED") startDepositRefund(db, moved, at);
-  if (next === "COMPLETED") finishDepositRefund(db, moved, at);
-  return moved;
+  if (booking.mode === "SELF_DRIVE") return advanceRental(db, booking, next, at);
+  return saveBooking(db, moveBooking(booking, next, at));
 }
 
-/** Applies everything that should have happened by now: expired holds, drivers, searches, late or missed cars, checks. */
+/** Does what centre staff would do, with sample values. */
+function advanceRental(db: Database, booking: SelfDriveBooking, next: Booking["state"], at: string): Booking {
+  const { carReturn } = db.settings;
+  if (next === "INSPECTED") return inspectCar(db, booking, sampleDamage(carReturn), at);
+  if (next === "COMPLETED") return finishRental(db, booking, at);
+  const handover = booking.handover ?? sampleHandover(at);
+  const records = next === "PICKED_UP" ? { handover } : next === "RETURNED" ? { returned: sampleReturn(handover, carReturn, at) } : {};
+  return saveBooking(db, moveBooking({ ...booking, ...records }, next, at));
+}
+
+/** The rest of the deposit has arrived. */
+function finishRental(db: Database, booking: SelfDriveBooking, at: string): Booking {
+  const finished = saveBooking(db, moveBooking(booking, "COMPLETED", at));
+  finishDepositRefund(db, finished, at);
+  return finished;
+}
+
+/** Applies everything that should have happened by now: expired holds, drivers, searches, late or missed cars, refunds, checks. */
 export function catchUp(db: Database, now: Date) {
   const at = now.toISOString();
   const passed = (utc: string) => Date.parse(utc) <= now.getTime();
@@ -326,6 +349,9 @@ export function catchUp(db: Database, now: Date) {
       if (passed(booking.range.end)) markNoShow(db, booking.id, at);
     } else if (booking.state === "PICKED_UP" && passed(booking.range.end)) {
       saveBooking(db, moveBooking(booking, "OVERDUE", at));
+    } else if (booking.mode === "SELF_DRIVE" && booking.state === "INSPECTED") {
+      const inspectedAt = Date.parse(booking.timeline.at(-1)?.at ?? at);
+      if (inspectedAt + DEPOSIT_REFUND_MS <= now.getTime()) finishRental(db, booking, at);
     }
   }
 

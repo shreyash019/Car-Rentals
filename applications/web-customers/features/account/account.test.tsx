@@ -23,6 +23,15 @@ describe("profile", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "Save changes" })).toHaveProperty("disabled", true));
   });
 
+  it("tells blocked customers why, and what still works", async () => {
+    const user = await services.session.getUser();
+    if (!user) throw new Error("Not logged in");
+    vi.spyOn(services.session, "getUser").mockResolvedValue({ ...user, blockedReason: "Two cars came back very late." });
+    renderAt("/account", <Profile />);
+    expect(await screen.findByText("Your account is blocked")).toBeTruthy();
+    expect(screen.getByText(/^Two cars came back very late\. You can't make new bookings/)).toBeTruthy();
+  });
+
   it("explains a wrong phone number and goes to it", async () => {
     const update = vi.spyOn(services.session, "updateProfile");
     renderAt("/account", <Profile />);

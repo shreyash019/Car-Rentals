@@ -3,8 +3,8 @@ import Link from "next/link";
 import { Badge, DataTable, EmptyState, Pagination, Select, Tabs } from "@car-rentals/ui";
 import type { BookingListState } from "../hooks/use-booking-list";
 
-/** Three columns only fit on a phone with less space between them. */
-const CELLS = { th: "px-2 sm:px-4", td: "px-2 sm:px-4 break-words" };
+/** Three columns only fit on a phone with less space between them, and when each is as wide as its content needs. */
+const CELLS = { table: "table-auto sm:table-fixed", th: "px-2 sm:px-4", td: "px-2 sm:px-4 break-words" };
 
 type BookingListViewProps = Omit<BookingListState, "status" | "q" | "onSearch"> & { search: ReactNode };
 

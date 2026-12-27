@@ -2,8 +2,8 @@ import Link from "next/link";
 import { Badge, DataTable } from "@car-rentals/ui";
 import type { CheckRow, PeopleRow } from "../hooks/use-people";
 
-/** Three columns only fit on a phone with less space between them. */
-const CELLS = { th: "px-2 sm:px-4", td: "px-2 sm:px-4 break-words" };
+/** Three columns only fit on a phone with less space between them, and when each is as wide as its content needs. */
+const CELLS = { table: "table-auto sm:table-fixed", th: "px-2 sm:px-4", td: "px-2 sm:px-4 break-words" };
 
 type NameProps = { name: string; note: string; href?: string };
 const NameView = ({ name, note, href }: NameProps) => (
@@ -15,7 +15,7 @@ const NameView = ({ name, note, href }: NameProps) => (
     ) : (
       name
     )}
-    <span className="block text-small text-muted-foreground">{note}</span>
+    <span className="block text-small wrap-anywhere text-muted-foreground">{note}</span>
   </>
 );
 

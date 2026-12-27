@@ -1,6 +1,7 @@
 import { actAs, day, expect, openFromMenu, test, waitForMessagesToClose } from "./all-apps";
 
 const PAPER = { name: "sample.png", mimeType: "image/png", buffer: Buffer.from("sample") };
+const PREMIUM_CARS = `/self-drive?start=${day(60)}T10%3A00&end=${day(62)}T10%3A00&type=PREMIUM`;
 
 test("an admin approves a new partner and a car, and a customer finds it", async ({ page }) => {
   await page.goto("/providers");
@@ -17,7 +18,6 @@ test("an admin approves a new partner and a car, and a customer finds it", async
   await page.getByLabel(/^Self-drive price/).fill("7500");
   await page.getByRole("button", { name: "Add car" }).click();
   await expect(page.getByText("The car is added")).toBeVisible();
-  await waitForMessagesToClose(page);
   await page.getByLabel("Vehicle registration").setInputFiles(PAPER);
   await expect(page.getByText(/^Added: sample\.png/)).toHaveCount(1);
   await page.getByLabel("Insurance").setInputFiles(PAPER);
@@ -26,7 +26,7 @@ test("an admin approves a new partner and a car, and a customer finds it", async
   await expect(page.getByText("We have the papers")).toBeVisible();
 
   // Now with a real login. The page that was asked for opens afterwards.
-  await actAs(page, "Nobody (logged out)");
+  await actAs(page, "Not logged in");
   await page.goto("/admin/partners/verify");
   await page.getByRole("link", { name: "Log in" }).click();
   await page.getByRole("button", { name: "Fill in a sample login" }).click();
@@ -42,22 +42,39 @@ test("an admin approves a new partner and a car, and a customer finds it", async
   }
 
   await actAs(page, "Customer: Priya Sharma");
-  const search = `/self-drive?start=${day(60)}T10%3A00&end=${day(62)}T10%3A00&type=PREMIUM`;
-  await page.goto(search);
+  await page.goto(PREMIUM_CARS);
   await expect(page.getByRole("link", { name: "Jaguar XE" })).toBeVisible();
+});
 
-  // Blocking the partner hides the car again.
+test("an admin blocks a partner, whose cars disappear until the block ends", async ({ page }) => {
+  await page.goto("/");
+  await actAs(page, "Customer: Priya Sharma");
+  await page.goto(PREMIUM_CARS);
+  await expect(page.getByRole("link", { name: "BMW 3 Series" })).toBeVisible();
+
   await actAs(page, "Admin: Maya Pinto");
-  await page.goto("/admin/partners/accounts?q=coastal");
-  await page.getByRole("link", { name: "Coastal Drives" }).click();
+  await page.goto("/admin/vehicles?q=BMW");
+  await page.getByRole("link", { name: "BMW 3 Series" }).click();
+  await page.getByRole("link", { name: "The partner" }).click();
   await page.getByRole("button", { name: "Block", exact: true }).click();
   await page.getByLabel(/^Reason/).fill("Two cars were not at the centre in time.");
   await page.getByRole("button", { name: "Block now" }).click();
   await expect(page.getByText("Blocked now")).toBeVisible();
+  const partnerUrl = page.url();
+
   await actAs(page, "Customer: Priya Sharma");
-  await page.goto(search);
+  await page.goto(PREMIUM_CARS);
+  // The car of another partner shows that the list is complete.
+  await expect(page.getByRole("link", { name: "Mercedes C-Class" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "BMW 3 Series" })).toBeHidden();
+
+  await actAs(page, "Admin: Maya Pinto");
+  await page.goto(partnerUrl);
+  await page.getByRole("button", { name: "Take the block away" }).click();
+  await expect(page.getByRole("button", { name: "Block", exact: true })).toBeVisible();
+  await actAs(page, "Customer: Priya Sharma");
+  await page.goto(PREMIUM_CARS);
   await expect(page.getByRole("link", { name: "BMW 3 Series" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Jaguar XE" })).toBeHidden();
 });
 
 test("an admin changes a price, which changes new prices and no booking", async ({ page }) => {

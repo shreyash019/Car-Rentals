@@ -14,7 +14,8 @@ export function CheckoutView({ checkout, facts, isDemo, hasFailed, error, isBusy
       <PriceBreakdown
         lines={checkout.price.lines}
         total={checkout.price.total}
-        note={checkout.mode === "HOURLY" && "This is an estimate. After the trip you pay the difference or get it back."}
+        totalLabel={checkout.totalLabel}
+        note={checkout.priceNote}
         className="border-t border-border pt-4"
       />
       {hasFailed && (

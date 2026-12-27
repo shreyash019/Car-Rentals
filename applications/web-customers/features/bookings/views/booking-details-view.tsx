@@ -6,12 +6,13 @@ import { Badge, Card, Price, PriceBreakdown, Timeline, buttonVariants } from "@c
 type BookingDetailsViewProps = {
   booking: Booking;
   facts: ReactNode;
-  /** Button to cancel, when that is possible. */
+  /** Buttons to change the booking, when that is possible. */
+  extend?: ReactNode;
   cancel?: ReactNode;
 };
 
-export function BookingDetailsView({ booking, facts, cancel }: BookingDetailsViewProps) {
-  const { id, modeLabel, state, message, when, price, payment, deposit, timeline, checkout, canFollow } = booking;
+export function BookingDetailsView({ booking, facts, extend, cancel }: BookingDetailsViewProps) {
+  const { id, modeLabel, state, message, when, price, priceNote, payment, extraPayment, deposit, timeline, checkout, toPay, canFollow } = booking;
   const canPay = checkout === "READY" || checkout === "FAILED";
   return (
     <div className="grid items-start gap-gutter lg:grid-cols-2">
@@ -25,10 +26,15 @@ export function BookingDetailsView({ booking, facts, cancel }: BookingDetailsVie
         </p>
         {message && <p>{message}</p>}
         {facts}
-        <PriceBreakdown lines={price.lines} total={price.total} className="border-t border-border pt-4" />
+        <PriceBreakdown lines={price.lines} total={price.total} note={priceNote} className="border-t border-border pt-4" />
         {payment && (
           <p className="flex flex-wrap items-center justify-between gap-2">
-            Payment <Badge tone={payment.state.tone}>{payment.state.label}</Badge>
+            {payment.label} <Badge tone={payment.state.tone}>{payment.state.label}</Badge>
+          </p>
+        )}
+        {extraPayment && (
+          <p className="flex flex-wrap items-center justify-between gap-2">
+            {extraPayment.label} <Badge tone={extraPayment.state.tone}>{extraPayment.state.label}</Badge>
           </p>
         )}
         {deposit && (
@@ -47,7 +53,7 @@ export function BookingDetailsView({ booking, facts, cancel }: BookingDetailsVie
           )}
           {canPay && (
             <Link href={`/checkout/${id}`} className={buttonVariants()}>
-              Pay now
+              Pay {toPay}
             </Link>
           )}
           {checkout === "PAID" && (
@@ -56,6 +62,7 @@ export function BookingDetailsView({ booking, facts, cancel }: BookingDetailsVie
             </Link>
           )}
         </div>
+        {extend}
         {cancel}
       </Card>
       <Card as="section" aria-labelledby="history">

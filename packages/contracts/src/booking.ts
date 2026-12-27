@@ -44,6 +44,25 @@ export const CabBookingSchema = z.object({
 });
 export type CabBooking = z.infer<typeof CabBookingSchema>;
 
+/** Worked out when an hourly trip ends, at the rates of the booking. */
+export const FinalBillSchema = z
+  .object({
+    /** Real time. The price has the time that is charged: rounded up to the next 30 minutes. */
+    usedMinutes: z.int().positive(),
+    usedKm: z.int().positive(),
+    price: PriceSchema,
+    /** Paid before the trip. */
+    paidPaise: PaiseSchema,
+    /** Price minus what was paid. Above zero: the customer pays it. Below zero: it goes back by itself. */
+    differencePaise: z.int(),
+  })
+  .refine((bill) => bill.price.totalPaise - bill.paidPaise === bill.differencePaise, {
+    message: "The difference must be the price minus what was paid",
+    path: ["differencePaise"],
+  });
+export type FinalBill = z.infer<typeof FinalBillSchema>;
+
+/** For hourly, `price` is the estimate. It grows when the booking is extended. */
 export const HourlyBookingSchema = z.object({
   ...bookingShape(HourlyBookingStateSchema),
   mode: z.literal("HOURLY"),
@@ -55,6 +74,11 @@ export const HourlyBookingSchema = z.object({
   startCode: StartCodeSchema.optional(),
   /** The car is kept until this time while payment is open. */
   holdExpiresAt: UtcDateTimeSchema,
+  finalBill: FinalBillSchema.optional(),
+  /** Latest attempt to pay the difference after the trip. */
+  extraPaymentId: IdSchema.optional(),
+  /** REQUESTED: the customer or an admin cancelled. NO_DRIVER: nobody was free before the start. */
+  cancelReason: z.enum(["REQUESTED", "NO_DRIVER"]).optional(),
 });
 export type HourlyBooking = z.infer<typeof HourlyBookingSchema>;
 
@@ -104,6 +128,21 @@ export type Deposit = z.infer<typeof DepositSchema>;
 export const CreateBookingSchema = z.object({ quoteId: IdSchema });
 export type CreateBooking = z.infer<typeof CreateBookingSchema>;
 
+/** Keeps the car and driver longer. It names the new end, so sending it twice never adds time twice. */
+export const ExtendBookingSchema = z.object({ end: UtcDateTimeSchema });
+export type ExtendBooking = z.infer<typeof ExtendBookingSchema>;
+
+/** What an extension would cost. Nothing has changed yet. */
+export const ExtensionSchema = z.object({
+  bookingId: IdSchema,
+  end: UtcDateTimeSchema,
+  /** New estimate for the whole booking. */
+  price: PriceSchema,
+  /** How much the estimate grows. It is paid with the final bill. */
+  extraPaise: PaiseSchema,
+});
+export type Extension = z.infer<typeof ExtensionSchema>;
+
 export const BookingListQuerySchema = z.object({ mode: RentalModeSchema.optional() });
 export type BookingListQuery = z.infer<typeof BookingListQuerySchema>;
 
@@ -137,6 +176,8 @@ export const BookingDetailsSchema = z.object({
   vehicle: VehicleSummarySchema.optional(),
   rating: TripRatingSchema.optional(),
   payment: PaymentSchema.optional(),
+  /** For the difference after an hourly trip. */
+  extraPayment: PaymentSchema.optional(),
   deposit: DepositSchema.optional(),
 });
 export type BookingDetails = z.infer<typeof BookingDetailsSchema>;

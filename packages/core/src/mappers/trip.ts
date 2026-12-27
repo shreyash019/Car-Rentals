@@ -11,9 +11,10 @@ import type {
   TripLocation,
 } from "@car-rentals/contracts";
 import { toCancelNote } from "./cancel";
-import { isOpenCabState, toCheckoutStatus, type CheckoutStatus } from "./checkout";
+import { isOpenCabState, toCharge, toCheckoutStatus, type CheckoutStatus } from "./checkout";
 import { formatDateTime, formatTime } from "./date";
-import { formatRupees, paiseToRupees } from "./money";
+import { toExtendOptions, type ExtendOption } from "./extend";
+import { formatPaise } from "./money";
 import { toSearchAgain, type SearchAgain } from "./search-again";
 import { BOOKING_STATE_VIEWS, type StateView } from "./state";
 
@@ -35,18 +36,20 @@ export type TripView = {
   hasCar: boolean;
   /** What happens to the money. Missing when the trip can't be cancelled. */
   cancelNote?: string;
+  /** Empty when the trip can't be extended. */
+  extendOptions: ExtendOption[];
   /** Only while the driver needs it. */
   startCode?: string;
   driver?: { name: string; phone: string; rating: number; car: string; plate: string };
-  /** e.g. "₹95". */
-  total: string;
+  /** What is paid now, e.g. "₹95". */
+  toPay: string;
   /** e.g. "Trip from Station to Airport". */
   mapLabel: string;
   markers: Marker[];
   route: Point[];
   timeline: TimelineEntryView[];
   /** What the customer can do now. */
-  next?: "PAY" | "RECEIPT" | "SEARCH_AGAIN";
+  next?: "PAY" | "SEE_PAYMENT" | "RECEIPT" | "SEARCH_AGAIN";
   searchAgain: SearchAgain;
 };
 
@@ -72,6 +75,7 @@ export function toTripMap(pickup: Place, drop?: Place): { markers: Marker[]; rou
 }
 
 type Text = [title: string, message: string];
+const WAITING_FOR_PAYMENT = "We're waiting for the result of your payment. Please don't pay again.";
 
 function toCabText(booking: CabBooking, driverName: string, status: CheckoutStatus): Text {
   const texts: Record<CabBookingState, Text> = {
@@ -85,15 +89,23 @@ function toCabText(booking: CabBooking, driverName: string, status: CheckoutStat
     COMPLETED:
       status === "PAID"
         ? ["Trip finished and paid", "Thank you for travelling with us."]
-        : ["You've arrived", "Pay for your trip to get the receipt."],
+        : ["You've arrived", status === "PROCESSING" ? WAITING_FOR_PAYMENT : "Pay for your trip to get the receipt."],
     NO_DRIVER_FOUND: ["No driver is free right now", "You haven't paid anything. Try again in a few minutes, or choose another car type."],
     CANCELLED: ["This trip was cancelled", "You haven't paid anything."],
   };
   return texts[booking.state];
 }
 
+function toFinishedText({ finalBill }: HourlyBooking, status: CheckoutStatus): string {
+  const differencePaise = finalBill?.differencePaise ?? 0;
+  if (differencePaise < 0) return `You used less than you paid for, so you get ${formatPaise(-differencePaise)} back.`;
+  if (status === "PAID") return "Thank you for travelling with us.";
+  if (status === "PROCESSING") return WAITING_FOR_PAYMENT;
+  return `${formatPaise(differencePaise)} is still open. Pay it to get the receipt.`;
+}
+
 function toHourlyText(booking: HourlyBooking, driverName: string, status: CheckoutStatus, refunded?: string): Text {
-  const { range, pickup, holdExpiresAt } = booking;
+  const { range, pickup, holdExpiresAt, cancelReason } = booking;
   const texts: Record<HourlyBookingState, Text> = {
     PENDING_PAYMENT:
       status === "PROCESSING"
@@ -101,26 +113,30 @@ function toHourlyText(booking: HourlyBooking, driverName: string, status: Checko
         : ["Pay to confirm your booking", `We keep this car for you until ${formatTime(holdExpiresAt)}.`],
     CONFIRMED: [
       "Your booking is confirmed",
-      `You get a driver before the start on ${formatDateTime(range.start)}. You'll see the driver and your start code in this booking.`,
+      `You get a driver before the start on ${formatDateTime(range.start)}, and you'll see them here. If nobody is free, you get all your money back.`,
     ],
     DRIVER_ASSIGNED: [
       "Your driver is ready",
       `Meet ${driverName} at ${pickup.label} on ${formatDateTime(range.start)}. Check the number plate, then share your start code.`,
     ],
     IN_PROGRESS: ["You're on your way", `${driverName} drives you until ${formatDateTime(range.end)}.`],
-    COMPLETED: ["Your trip is finished", "Thank you for travelling with us."],
+    COMPLETED: ["Your trip is finished", toFinishedText(booking, status)],
     EXPIRED: ["This booking has expired", "The time to pay ran out, or the car was just taken. You haven't paid anything."],
-    CANCELLED: ["This booking was cancelled", refunded ? `You get ${refunded} back.` : "You haven't paid anything."],
+    CANCELLED:
+      cancelReason === "NO_DRIVER"
+        ? ["We couldn't find a driver", `Sorry, no driver was free for this trip. We cancelled the booking, and you get ${refunded ?? "everything"} back.`]
+        : ["This booking was cancelled", refunded ? `You get ${refunded} back.` : "You haven't paid anything."],
   };
   return texts[booking.state];
 }
 
 /** What is going on, in simple words. Missing when the customer drives. */
-export function toTripText({ booking, payment, driver }: BookingDetails): { title: string; message: string } | undefined {
+export function toTripText(details: BookingDetails): { title: string; message: string } | undefined {
+  const { booking, payment, driver } = details;
   if (booking.mode === "SELF_DRIVE") return undefined;
-  const status = toCheckoutStatus({ booking, payment });
+  const status = toCheckoutStatus(details);
   const name = driver?.name ?? "your driver";
-  const refunded = payment?.refundedPaise ? formatRupees(paiseToRupees(payment.refundedPaise)) : undefined;
+  const refunded = payment?.refundedPaise ? formatPaise(payment.refundedPaise) : undefined;
   const [title, message] = booking.mode === "CAB" ? toCabText(booking, name, status) : toHourlyText(booking, name, status, refunded);
   return { title, message };
 }
@@ -133,14 +149,14 @@ export const canFollow = ({ mode, state }: Booking): boolean =>
   mode === "CAB" ? isOpenCabState(state) : mode === "HOURLY" && WITH_DRIVER.has(state);
 
 function toNext({ state }: CabBooking | HourlyBooking, isOpen: boolean, status: CheckoutStatus): TripView["next"] {
-  if (state === "COMPLETED") return status === "PAID" ? "RECEIPT" : "PAY";
+  if (state === "COMPLETED") return status === "PAID" ? "RECEIPT" : status === "PROCESSING" ? "SEE_PAYMENT" : "PAY";
   if (state === "PENDING_PAYMENT") return status === "PROCESSING" ? undefined : "PAY";
   return isOpen ? undefined : "SEARCH_AGAIN";
 }
 
 /** null when the customer drives. */
 export function toTripView(details: BookingDetails): TripView | null {
-  const { booking, payment, driver, vehicle } = details;
+  const { booking, driver, vehicle } = details;
   const text = toTripText(details);
   if (booking.mode === "SELF_DRIVE" || !text) return null;
   const { id, state, pickup, startCode } = booking;
@@ -155,13 +171,14 @@ export function toTripView(details: BookingDetails): TripView | null {
     isLive: booking.mode === "CAB" ? isOpen : state === "IN_PROGRESS",
     hasCar: WITH_DRIVER.has(state),
     cancelNote: toCancelNote(details),
+    extendOptions: toExtendOptions(booking),
     startCode: WAITING_FOR_CODE.has(state) ? startCode : undefined,
     driver: driver && vehicle && { ...driver, car: vehicle.name, plate: vehicle.plate },
-    total: formatRupees(paiseToRupees(booking.price.totalPaise)),
+    toPay: formatPaise(toCharge(details).amountPaise),
     mapLabel: drop ? `Trip from ${pickup.label} to ${drop.label}` : `Pickup at ${pickup.label}`,
     ...toTripMap(pickup, drop),
     timeline: toTimeline(booking.timeline),
-    next: toNext(booking, isOpen, toCheckoutStatus({ booking, payment })),
+    next: toNext(booking, isOpen, toCheckoutStatus(details)),
     searchAgain: toSearchAgain(booking),
   };
 }

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_RATES, depositRefund, priceCab, priceHourly, priceSelfDrive, rentalDays } from "./pricing";
+import { DEFAULT_RATES, depositRefund, priceCab, priceHourly, priceSelfDrive, rentalDays, repriceHourly } from "./pricing";
 
 const range = (hours: number) => ({
   start: "2027-01-01T00:00:00.000Z",
-  end: new Date(Date.UTC(2027, 0, 1, hours)).toISOString(),
+  end: new Date(Date.UTC(2027, 0, 1) + hours * 3_600_000).toISOString(),
 });
 
 describe("examples from section 4 of the requirements", () => {
@@ -18,6 +18,14 @@ describe("examples from section 4 of the requirements", () => {
     expect(price.totalPaise).toBe(6_800_00);
     expect(depositDeductionPaise).toBe(100_00);
     expect(depositRefund(depositPaise, depositDeductionPaise, 0)).toBe(4_900_00);
+  });
+});
+
+describe("the same rates again, for a longer booking or the final bill", () => {
+  it.each([0, 500, 1250])("gives what a new price would give, with a tax of %i bps", (taxBps) => {
+    const rates = { ...DEFAULT_RATES, taxBps };
+    const accepted = priceHourly(rates, "SUV", 40, range(4));
+    expect(repriceHourly(accepted, 53, 6.5)).toEqual(priceHourly(rates, "SUV", 53, range(6.5)));
   });
 });
 

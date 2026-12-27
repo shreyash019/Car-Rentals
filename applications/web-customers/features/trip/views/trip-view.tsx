@@ -20,11 +20,12 @@ type TripViewProps = {
   /** e.g. "Arrives in about 5 min". */
   eta?: string;
   nextLink?: { href: string; label: string };
-  /** Button to cancel, when that is possible. */
+  /** Buttons for an hourly trip, when that is possible. */
+  extend?: ReactNode;
   cancel?: ReactNode;
 };
 
-export function TripView({ trip, map, eta, nextLink, cancel }: TripViewProps) {
+export function TripView({ trip, map, eta, nextLink, extend, cancel }: TripViewProps) {
   return (
     <div className="grid items-start gap-gutter lg:grid-cols-2">
       <div className="flex min-w-0 flex-col gap-gutter">
@@ -50,6 +51,7 @@ export function TripView({ trip, map, eta, nextLink, cancel }: TripViewProps) {
               {nextLink.label}
             </Link>
           )}
+          {extend}
           {cancel}
         </Card>
 

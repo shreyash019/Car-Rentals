@@ -12,17 +12,17 @@ import {
   VehicleSearchSchema,
   type Booking,
   type BookingDetails,
-  type User,
 } from "@car-rentals/contracts";
 import type { BookingGateway, FleetGateway, PaymentGateway, PlaceGateway, TrackingGateway } from "@car-rentals/core";
 import { z } from "zod";
 import { isVehicleFree } from "../availability";
-import { once, requireUser, type Backend, type RequestContext } from "../backend";
+import { once, requireUser, type Backend } from "../backend";
 import type { Database } from "../database";
 import { fail } from "../errors";
 import {
   cancelBooking,
   createPayment,
+  findOpenPayment,
   findBooking,
   findDeposit,
   findPayment,
@@ -33,32 +33,10 @@ import {
 import { PLACE_OPTIONS } from "../places";
 import { locateCar } from "../tracking";
 import { moveBooking, movePayment } from "../transitions";
+import { canSee, findVisible } from "./visible";
 
 const nothing = { schema: z.undefined(), value: undefined };
 const id = (value: string) => ({ schema: IdSchema, value });
-
-function canSee(db: Database, user: User, booking: Booking): boolean {
-  switch (user.role) {
-    case "CUSTOMER":
-      return booking.customerId === user.id;
-    case "PARTNER":
-      return db.vehicles.some((v) => v.id === booking.vehicleId && v.partnerId === user.partnerId);
-    case "DRIVER":
-      return booking.mode !== "SELF_DRIVE" && booking.driverId === user.driverId;
-    case "CENTRE_STAFF":
-      return booking.mode === "SELF_DRIVE" && booking.centreId === user.centreId;
-    case "ADMIN":
-      return true;
-  }
-}
-
-/** A booking the user may not see looks the same as one that doesn't exist. */
-function findVisible(ctx: RequestContext, bookingId: string): Booking {
-  const user = requireUser(ctx);
-  const { db } = ctx;
-  const booking = findBooking(db, bookingId);
-  return canSee(db, user, booking) ? booking : fail("NOT_FOUND", `No booking ${bookingId}`);
-}
 
 const toDetails = (db: Database, booking: Booking): BookingDetails => ({
   booking,
@@ -66,6 +44,7 @@ const toDetails = (db: Database, booking: Booking): BookingDetails => ({
   vehicle: db.vehicles.find((v) => v.id === booking.vehicleId),
   rating: db.ratings.find((r) => r.bookingId === booking.id),
   payment: findPayment(db, booking),
+  extraPayment: booking.mode === "HOURLY" ? db.payments.find((p) => p.id === booking.extraPaymentId) : undefined,
   deposit: findDeposit(db, booking),
 });
 
@@ -141,10 +120,6 @@ export function createTrackingGateway(backend: Backend): TrackingGateway {
 }
 
 export function createPaymentGateway(backend: Backend): PaymentGateway {
-  /** A cab is paid at the end; the other modes before the start. */
-  const isPayable = (booking: Booking) =>
-    booking.mode === "CAB" ? booking.state === "COMPLETED" : booking.state === "PENDING_PAYMENT";
-
   return {
     async pay(bookingId, key) {
       const result = await backend.request(
@@ -162,8 +137,8 @@ export function createPaymentGateway(backend: Backend): PaymentGateway {
           }
 
           const paymentId = once(db, key, `pay:${input}`, () => {
-            const last = findPayment(db, booking);
-            if (!isPayable(booking) || (last && last.state !== "FAILED")) fail("INVALID_STATE", "This booking can't be paid now");
+            const open = findOpenPayment(db, booking);
+            if (!open || (open.last && open.last.state !== "FAILED")) fail("INVALID_STATE", "This booking can't be paid now");
             const payment = createPayment(db, booking, at);
             if (db.settings.paymentResult === "FAILURE") savePayment(db, movePayment(payment, "FAILED", at));
             else if (db.settings.paymentResult === "UNCLEAR") db.unclearPaymentIds.push(payment.id);

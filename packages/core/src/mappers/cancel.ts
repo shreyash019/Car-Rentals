@@ -1,5 +1,5 @@
 import type { BookingDetails, BookingState } from "@car-rentals/contracts";
-import { formatRupees, paiseToRupees } from "./money";
+import { formatPaise } from "./money";
 
 /** Everything before the trip or rental starts. */
 const CANCELLABLE: ReadonlySet<BookingState> = new Set([
@@ -19,5 +19,5 @@ const CANCELLABLE: ReadonlySet<BookingState> = new Set([
 export function toCancelNote({ booking, payment }: Pick<BookingDetails, "booking" | "payment">): string | undefined {
   if (!CANCELLABLE.has(booking.state) || payment?.state === "PROCESSING") return undefined;
   if (payment?.state !== "SUCCEEDED") return "You haven't paid anything yet.";
-  return `You get ${formatRupees(paiseToRupees(payment.amountPaise))} back.`;
+  return `You get ${formatPaise(payment.amountPaise)} back.`;
 }

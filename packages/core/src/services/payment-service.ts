@@ -1,9 +1,10 @@
-import type { BookingDetails, Payment, RentalMode } from "@car-rentals/contracts";
+import type { BookingDetails, Payment } from "@car-rentals/contracts";
 import type { BookingGateway, PaymentGateway } from "../gateways";
-import { toCheckoutStatus, type CheckoutStatus } from "../mappers/checkout";
+import { toCharge, toCheckoutStatus, type CheckoutStatus, type PaymentStage } from "../mappers/checkout";
 import { formatTime } from "../mappers/date";
 import { toFacts, type Fact } from "../mappers/facts";
-import { formatRupees, paiseToRupees } from "../mappers/money";
+import { toCurrentPrice, toPriceNote } from "../mappers/final-bill";
+import { formatPaise, paiseToRupees } from "../mappers/money";
 import { toPriceView, type PriceView } from "../mappers/price";
 import { toSearchAgain, type SearchAgain } from "../mappers/search-again";
 import { MODE_LABELS } from "../mappers/state";
@@ -11,11 +12,15 @@ import { MODE_LABELS } from "../mappers/state";
 export type CheckoutView = {
   bookingId: string;
   status: CheckoutStatus;
-  mode: RentalMode;
+  stage: PaymentStage;
   modeLabel: string;
   facts: Fact[];
+  /** The total is what is paid now. */
   price: PriceView;
-  /** e.g. "₹95". */
+  totalLabel?: string;
+  /** Why the price can still change. */
+  priceNote?: string;
+  /** What is paid now, e.g. "₹95". */
   total: string;
   /** e.g. "10:42 am". The car is kept until then. Missing when nothing is kept. */
   payBy?: string;
@@ -23,18 +28,29 @@ export type CheckoutView = {
   searchAgain: SearchAgain;
 };
 
+/** After an hourly trip: the final price, minus what was already paid. */
+function toDifferencePrice(price: PriceView, differencePaise: number): PriceView {
+  const total = paiseToRupees(differencePaise);
+  return { lines: [...price.lines, { id: "PAID", label: "Already paid", amount: total - price.total }], total };
+}
+
 function toCheckoutView(details: BookingDetails): CheckoutView {
   const { booking } = details;
   const status = toCheckoutStatus(details);
-  const isKept = booking.mode !== "CAB" && (status === "READY" || status === "FAILED");
+  const { stage, amountPaise } = toCharge(details);
+  const isDifference = stage === "DIFFERENCE";
+  const price = toPriceView(toCurrentPrice(booking));
+  const isKept = booking.mode !== "CAB" && (status === "READY" || status === "FAILED") && !isDifference;
   return {
     bookingId: booking.id,
     status,
-    mode: booking.mode,
+    stage,
     modeLabel: MODE_LABELS[booking.mode],
     facts: toFacts(details),
-    price: toPriceView(booking.price),
-    total: formatRupees(paiseToRupees(booking.price.totalPaise)),
+    price: isDifference ? toDifferencePrice(price, amountPaise) : price,
+    totalLabel: isDifference ? "Still to pay" : undefined,
+    priceNote: isDifference ? undefined : toPriceNote(details),
+    total: formatPaise(amountPaise),
     payBy: isKept ? formatTime(booking.holdExpiresAt) : undefined,
     searchAgain: toSearchAgain(booking),
   };
@@ -53,9 +69,10 @@ export function createPaymentService(bookings: BookingGateway, payments: Payment
      * never takes money twice, and only a failed payment allows a new one.
      */
     async pay(bookingId: string): Promise<void> {
-      const { payment } = await bookings.getBooking(bookingId);
+      const { stage, payment } = toCharge(await bookings.getBooking(bookingId));
       if (!canStart(payment)) return;
-      await payments.pay(bookingId, `pay-${bookingId}-after-${payment?.id ?? "none"}`);
+      const what = stage === "DIFFERENCE" ? "pay-difference" : "pay";
+      await payments.pay(bookingId, `${what}-${bookingId}-after-${payment?.id ?? "none"}`);
     },
   };
 }

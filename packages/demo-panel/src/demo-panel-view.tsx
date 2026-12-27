@@ -1,5 +1,5 @@
 import { Button, Drawer, Select, Switch, TriggerButton } from "@car-rentals/ui";
-import { PAYMENT_OPTIONS, type DemoPanelState } from "./use-demo-panel";
+import { PAYMENT_OPTIONS, TRIP_END_OPTIONS, type DemoPanelState } from "./use-demo-panel";
 
 /** Note at the top of every page, with a button that opens the demo controls. */
 export function DemoPanelView({ panel }: { panel?: DemoPanelState }) {
@@ -35,6 +35,7 @@ function DemoControlsForm({
   onChooseBooking,
   onChangeSettings,
   onPaymentResult,
+  onTripEnd,
   onAdvance,
   onReset,
 }: DemoPanelState) {
@@ -53,6 +54,12 @@ function DemoControlsForm({
         value={settings.paymentResult}
         onChange={(e) => onPaymentResult(e.target.value)}
       />
+      <Select
+        label="Hourly trips end"
+        options={TRIP_END_OPTIONS}
+        value={settings.tripEnd}
+        onChange={(e) => onTripEnd(e.target.value)}
+      />
       <div className="flex flex-col items-start gap-4">
         <Switch
           label="Slow network"
@@ -62,7 +69,7 @@ function DemoControlsForm({
         />
         <Switch
           label="No driver found"
-          description="New cab searches end without a driver."
+          description="Cab searches and hourly bookings end without a driver."
           checked={settings.noDriverFound}
           onChange={(e) => onChangeSettings({ noDriverFound: e.target.checked })}
         />

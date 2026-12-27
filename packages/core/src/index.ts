@@ -17,5 +17,6 @@ export * from "./services/payment-service";
 export * from "./mappers/checkout";
 export * from "./mappers/facts";
 export * from "./mappers/trip";
+export * from "./mappers/extend";
 export * from "./mappers/search-again";
 export * from "./forms/rating";

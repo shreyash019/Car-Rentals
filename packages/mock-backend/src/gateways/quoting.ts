@@ -3,6 +3,8 @@ import {
   CabQuoteRequestSchema,
   CabQuoteSchema,
   CreateBookingSchema,
+  ExtendBookingSchema,
+  ExtensionSchema,
   HourlyBookingSchema,
   HourlyQuoteRequestSchema,
   HourlyQuoteSchema,
@@ -12,6 +14,7 @@ import {
   SelfDriveQuoteSchema,
   VehicleTypeSchema,
   type CabQuote,
+  type HourlyBooking,
   type HourlyQuote,
   type Quote,
   type TimeRange,
@@ -23,10 +26,12 @@ import { isVehicleFree } from "../availability";
 import { once, requireUser, type Backend, type RequestContext } from "../backend";
 import type { Database } from "../database";
 import { fail } from "../errors";
-import { findBooking, nextId, startDriverSearch } from "../lifecycle";
+import { planExtension } from "../hourly";
+import { findBooking, nextId, saveBooking, startDriverSearch } from "../lifecycle";
 import { priceCab, priceHourly, priceSelfDrive, roadDistanceKm } from "../pricing";
 import { ETA_MINUTES, tripMinutes } from "../tracking";
 import { moveBooking } from "../transitions";
+import { findVisible } from "./visible";
 
 const MINUTE_MS = 60_000;
 const QUOTE_MINUTES = 10;
@@ -115,6 +120,12 @@ export function createCabGateway(backend: Backend): CabGateway {
   };
 }
 
+function findHourly(ctx: RequestContext, bookingId: string): HourlyBooking {
+  requireCustomer(ctx);
+  const booking = findVisible(ctx, bookingId);
+  return booking.mode === "HOURLY" ? booking : fail("INVALID_STATE", "Only hourly bookings can be extended");
+}
+
 export function createHourlyGateway(backend: Backend): HourlyGateway {
   return {
     getQuotes: (request) =>
@@ -162,6 +173,21 @@ export function createHourlyGateway(backend: Backend): HourlyGateway {
           return bookingId;
         });
         return HourlyBookingSchema.parse(findBooking(db, id));
+      }),
+
+    previewExtension: (bookingId, input) =>
+      backend.request({ schema: ExtendBookingSchema, value: input }, ExtensionSchema, ({ end }, ctx) =>
+        planExtension(ctx.db, findHourly(ctx, bookingId), end),
+      ),
+
+    extendBooking: (bookingId, input, key) =>
+      backend.request({ schema: ExtendBookingSchema, value: input }, HourlyBookingSchema, ({ end }, ctx) => {
+        const booking = findHourly(ctx, bookingId);
+        once(ctx.db, key, `extend:${bookingId}:${end}`, () => {
+          const { price } = planExtension(ctx.db, booking, end);
+          return saveBooking(ctx.db, { ...booking, price, range: { ...booking.range, end } }).id;
+        });
+        return HourlyBookingSchema.parse(findBooking(ctx.db, bookingId));
       }),
   };
 }

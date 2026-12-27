@@ -24,7 +24,18 @@ async function payEstimate(page: Page) {
   await expect(page.getByText(/You get a driver before the start/)).toBeVisible();
 }
 
-test("an hourly trip from the payment to the end", async ({ page }) => {
+const tripsEnd = (page: Page, how: RegExp) =>
+  inDemoControls(page, async (panel) => {
+    const select = panel.getByLabel("Hourly trips end");
+    await select.selectOption({ label: (await select.locator("option", { hasText: how }).textContent()) ?? "" });
+  });
+
+/** Confirmed → driver → on the way → finished. */
+async function finishTrip(page: Page) {
+  for (let i = 0; i < 3; i++) await inDemoControls(page, moveForward);
+}
+
+test("an hourly trip from the payment to the receipt, with more time and a difference to pay", async ({ page }) => {
   await chooseSedan(page);
   await payEstimate(page);
 
@@ -38,8 +49,45 @@ test("an hourly trip from the payment to the end", async ({ page }) => {
   await expect(page.getByText("Your car")).toBeVisible();
   await expect(page.getByRole("button", { name: "Cancel trip" })).toBeHidden();
 
+  await page.getByRole("button", { name: "Extend booking" }).click();
+  const dialog = page.getByRole("dialog", { name: "Extend your booking" });
+  await dialog.getByLabel("Extra time").selectOption("1 hour");
+  await expect(dialog).toContainText("₹250 more");
+  await dialog.getByRole("button", { name: "Extend booking" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText(/drives you until .*3:00 pm/)).toBeVisible();
+
+  await tripsEnd(page, /late/);
   await inDemoControls(page, moveForward);
   await expect(heading(page, "Your trip is finished")).toBeVisible();
+  // 1 hour more, then 50 minutes late (charged as 1 hour) and 10 km more.
+  await page.getByRole("link", { name: "Pay ₹620" }).click();
+  await expect(page.getByText("Already paid")).toBeVisible();
+  await page.getByRole("button", { name: "Pay ₹620" }).click();
+  await expect(page.getByText("You paid ₹620")).toBeVisible();
+  await page.getByRole("link", { name: "See the receipt" }).click();
+  await expect(page.getByText("You paid ₹1,480 before the trip and ₹620 after it.")).toBeVisible();
+  await expect(page.getByText("5 h 50 min, charged as 6 hours")).toBeVisible();
+  await expect(heading(page, "Rate your driver")).toBeVisible();
+});
+
+test("a shorter trip gives money back", async ({ page }) => {
+  await chooseSedan(page);
+  await payEstimate(page);
+  await tripsEnd(page, /early/);
+  await finishTrip(page);
+  await expect(page.getByText("You paid ₹1,480 before the trip, so you get ₹245 back.")).toBeVisible();
+  await expect(page.getByText("Partly refunded")).toBeVisible();
+  await expect(page.getByRole("link", { name: "See the receipt" })).toBeVisible();
+});
+
+test("no driver is free, so the booking is cancelled and refunded", async ({ page }) => {
+  await chooseSedan(page);
+  await payEstimate(page);
+  await inDemoControls(page, (panel) => panel.getByText("No driver found", { exact: true }).click());
+  await inDemoControls(page, moveForward);
+  await expect(page.getByText(/no driver was free for this trip.*₹1,480 back/)).toBeVisible();
+  await expect(page.getByText("Refunded")).toBeVisible();
 });
 
 test("cancel a paid booking and get the money back", async ({ page }) => {

@@ -10,5 +10,5 @@ export function SiteHeader() {
 
 /** The same header before the address and the user are known. */
 export function SiteHeaderFallback() {
-  return <SiteHeaderView items={NAV_ITEMS} currentHref="" user={null} isLoading loginHref="/login" onLogout={() => {}} />;
+  return <SiteHeaderView items={NAV_ITEMS} currentHref="" user={null} isLoading loginHref="/login" accountItems={[]} onLogout={() => {}} />;
 }

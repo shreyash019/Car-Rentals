@@ -1,6 +1,6 @@
 "use client";
 
-import { LoadError } from "@/components";
+import { LoadError } from "@car-rentals/web-kit/views";
 import { OfferList, OfferListSkeleton, SearchStatus } from "@/features/search";
 import { useCabOffers } from "../hooks/use-cab-offers";
 import { CabOffersView } from "../views/cab-offers-view";

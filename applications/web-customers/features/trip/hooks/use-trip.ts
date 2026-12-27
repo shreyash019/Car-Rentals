@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import type { TripView } from "@car-rentals/core";
+import { toLoadable } from "@car-rentals/web-kit";
 import { toSearchAgainHref } from "@/features/search";
-import { toLoadable } from "@/lib/loadable";
 import { services } from "@/lib/services";
 
 const LIVE_MS = 3000;

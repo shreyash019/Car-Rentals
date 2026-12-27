@@ -1,8 +1,8 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
+import { renderAt } from "@car-rentals/web-kit/testing";
 import { services } from "@/lib/services";
-import { renderAt } from "@/test/render";
 import { TripTracker } from ".";
 
 const SAMPLE = { email: "priya@example.com", password: "Demo@1234" };

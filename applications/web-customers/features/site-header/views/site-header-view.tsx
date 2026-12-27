@@ -1,6 +1,7 @@
 import Link from "next/link";
 import {
   AppHeader,
+  Badge,
   Drawer,
   DropdownMenu,
   Logo,
@@ -23,10 +24,13 @@ export type SiteHeaderViewProps = {
   loginHref: string;
   /** A trip the customer still has to follow or pay for. */
   tripLink?: { href: string; label: string };
+  /** Messages that weren't read yet. */
+  newCount?: number;
+  accountItems: { href: string; label: string }[];
   onLogout: () => void;
 };
 
-export function SiteHeaderView({ items, currentHref, user, isLoading, loginHref, tripLink, onLogout }: SiteHeaderViewProps) {
+export function SiteHeaderView({ items, currentHref, user, isLoading, loginHref, tripLink, newCount = 0, accountItems, onLogout }: SiteHeaderViewProps) {
   return (
     <AppHeader
       sticky
@@ -68,11 +72,22 @@ export function SiteHeaderView({ items, currentHref, user, isLoading, loginHref,
               trigger={
                 <TriggerButton variant="outline" size="sm" className="max-w-40">
                   <span className="truncate">{user.firstName}</span>
+                  {newCount > 0 && (
+                    <Badge tone="highlight">
+                      {newCount}
+                      <span className="sr-only"> new messages</span>
+                    </Badge>
+                  )}
                 </TriggerButton>
               }
             >
               <MenuSection title={`${user.name} · ${user.roleLabel}`}>
                 {tripLink && <MenuItem href={tripLink.href}>{tripLink.label}</MenuItem>}
+                {accountItems.map(({ href, label }) => (
+                  <MenuItem key={href} href={href}>
+                    {label}
+                  </MenuItem>
+                ))}
                 <MenuItem onAction={onLogout}>Log out</MenuItem>
               </MenuSection>
             </DropdownMenu>

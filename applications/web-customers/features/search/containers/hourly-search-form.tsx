@@ -1,6 +1,6 @@
 "use client";
 
-import { LoadError } from "@/components";
+import { LoadError } from "@car-rentals/web-kit/views";
 import { useHourlySearchForm } from "../hooks/use-hourly-search-form";
 import { HourlySearchFormView } from "../views/hourly-search-form-view";
 import { SearchFormSkeleton } from "../views/search-form-frame";

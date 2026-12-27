@@ -38,7 +38,10 @@ export const CentreSchema = z.object({
 });
 export type Centre = z.infer<typeof CentreSchema>;
 
-/** Only approved vehicles are returned. With `range`, only those free for the whole time. */
+/**
+ * Only approved vehicles are returned. With `range`, only those free for the whole time, at a centre that is
+ * open at the start and at the end.
+ */
 export const VehicleSearchSchema = z.object({
   centreId: IdSchema.optional(),
   type: VehicleTypeSchema.optional(),

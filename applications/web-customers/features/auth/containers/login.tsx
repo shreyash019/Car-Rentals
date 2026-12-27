@@ -1,8 +1,8 @@
 "use client";
 
 import { DEMO_LOGIN } from "@car-rentals/demo-panel";
+import { AlreadyLoggedInView } from "@car-rentals/web-kit/views";
 import { useLogin } from "../hooks/use-login";
-import { AlreadyLoggedInView } from "../views/already-logged-in-view";
 import { LoginView } from "../views/login-view";
 
 export function Login() {

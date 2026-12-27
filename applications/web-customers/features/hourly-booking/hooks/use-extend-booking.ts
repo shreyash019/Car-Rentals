@@ -2,9 +2,8 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toUserError, type ExtendOption } from "@car-rentals/core";
 import { toast } from "@car-rentals/ui";
-import { toLoadable } from "@/lib/loadable";
+import { toLoadable, useOnLeave } from "@car-rentals/web-kit";
 import { services } from "@/lib/services";
-import { useOnLeave } from "@/lib/use-on-leave";
 
 /** Choose more time, see what it costs, then confirm. */
 export function useExtendBooking(bookingId: string, options: ExtendOption[]) {

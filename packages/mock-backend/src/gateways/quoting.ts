@@ -28,6 +28,7 @@ import type { Database } from "../database";
 import { fail } from "../errors";
 import { planExtension } from "../hourly";
 import { findBooking, nextId, saveBooking, startDriverSearch } from "../lifecycle";
+import { isOpenFor } from "../self-drive";
 import { priceCab, priceHourly, priceSelfDrive, roadDistanceKm } from "../pricing";
 import { ETA_MINUTES, tripMinutes } from "../tracking";
 import { moveBooking } from "../transitions";
@@ -196,6 +197,8 @@ export function createSelfDriveGateway(backend: Backend): SelfDriveGateway {
   const bookableVehicle = (db: Database, vehicleId: string, range: TimeRange) => {
     const vehicle = db.vehicles.find((v) => v.id === vehicleId && v.state === "APPROVED") ?? fail("NOT_FOUND", `No vehicle ${vehicleId}`);
     if (!isVehicleFree(db.bookings, vehicle.id, range)) fail("VEHICLE_UNAVAILABLE", "This car is taken for these dates");
+    const centre = db.centres.find((c) => c.id === vehicle.centreId) ?? fail("NOT_FOUND", `No centre ${vehicle.centreId}`);
+    if (!isOpenFor(centre, range)) fail("CENTRE_CLOSED", "The centre is closed at the start or at the end");
     return vehicle;
   };
 
@@ -230,6 +233,7 @@ export function createSelfDriveGateway(backend: Backend): SelfDriveGateway {
             state: "NOT_PAID",
             amountPaise: quote.depositPaise,
             deductionPaise: quote.depositDeductionPaise,
+            extraCharges: [],
             extraChargesPaise: 0,
             refundedPaise: 0,
             updatedAt: at,

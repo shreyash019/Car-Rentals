@@ -1,4 +1,5 @@
 import type { BookingDetails } from "@car-rentals/contracts";
+import { toCentreView } from "./centre";
 import { formatRange } from "./date";
 import { toUsedTime } from "./final-bill";
 import { VEHICLE_TYPE_LABELS } from "./state";
@@ -6,7 +7,7 @@ import { VEHICLE_TYPE_LABELS } from "./state";
 export type Fact = { label: string; value: string };
 
 /** What was booked and what was used, ready for a list of labels and values. */
-export function toFacts({ booking, driver, vehicle }: BookingDetails): Fact[] {
+export function toFacts({ booking, driver, vehicle, centre }: BookingDetails): Fact[] {
   const car: Fact[] = vehicle
     ? [{ label: "Car", value: `${vehicle.name}, ${vehicle.plate}` }]
     : booking.mode === "SELF_DRIVE"
@@ -37,6 +38,16 @@ export function toFacts({ booking, driver, vehicle }: BookingDetails): Fact[] {
         ...who,
       ];
     case "SELF_DRIVE":
-      return [{ label: "When", value: formatRange(booking.range) }, ...car];
+      return [
+        { label: "When", value: formatRange(booking.range) },
+        ...(centre
+          ? [
+              { label: "Centre", value: centre.name },
+              { label: "Address", value: centre.address },
+              { label: "Opening hours", value: toCentreView(centre).hours },
+            ]
+          : []),
+        ...car,
+      ];
   }
 }

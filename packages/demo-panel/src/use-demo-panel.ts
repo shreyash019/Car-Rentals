@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { BOOKING_STATE_VIEWS, ROLE_LABELS } from "@car-rentals/core";
+import { BOOKING_STATE_VIEWS, CHECK_STATE_VIEWS, ROLE_LABELS } from "@car-rentals/core";
 import type { DemoControls, DemoSettings, DemoSnapshot } from "@car-rentals/mock-backend";
 import { toast } from "@car-rentals/ui";
 
@@ -14,6 +14,15 @@ export const TRIP_END_OPTIONS: { value: DemoSettings["tripEnd"]; label: string }
   { value: "ON_TIME", label: "As booked" },
   { value: "EARLY", label: "50 minutes early, 10 km less" },
   { value: "LATE", label: "50 minutes late, 10 km more" },
+];
+
+/** Samples in the mock backend. They never use more than the deposit. */
+export const CAR_RETURN_OPTIONS: { value: DemoSettings["carReturn"]; label: string }[] = [
+  { value: "GOOD", label: "On time and undamaged" },
+  { value: "LATE", label: "Late" },
+  { value: "LESS_FUEL", label: "With less fuel" },
+  { value: "DAMAGED", label: "Damaged" },
+  { value: "BADLY_DAMAGED", label: "Badly damaged" },
 ];
 
 const LOGGED_OUT = "";
@@ -39,7 +48,7 @@ export function useDemoPanel(controls: DemoControls, onDataChange: () => void) {
 
   if (!snapshot) return undefined;
 
-  const { settings, users, openBookings } = snapshot;
+  const { settings, users, openBookings, licence } = snapshot;
   // The chosen booking may be finished by now.
   const bookingId = openBookings.some((b) => b.id === chosenBookingId) ? chosenBookingId : (openBookings[0]?.id ?? "");
 
@@ -59,6 +68,17 @@ export function useDemoPanel(controls: DemoControls, onDataChange: () => void) {
       setChosenBookingId(bookingId);
       toast.success(`The driver of ${bookingId} cancelled`);
     },
+    customerCanMiss: openBookings.some((b) => b.id === bookingId && b.customerCanMiss),
+    onCustomerMisses() {
+      controls.markNoShow(bookingId);
+      toast.success(`Nobody came to collect the car of ${bookingId}`);
+    },
+    licenceState: licence ? CHECK_STATE_VIEWS[licence.state].label : "Not sent yet",
+    canReviewLicence: licence?.canReview ?? false,
+    onReviewLicence(isApproved: boolean) {
+      controls.reviewLicence(isApproved);
+      toast.success(isApproved ? "The licence was approved" : "The licence was not approved");
+    },
     onChooseBooking: setChosenBookingId,
     onChangeSettings: controls.changeSettings,
     onPaymentResult(value: string) {
@@ -68,6 +88,10 @@ export function useDemoPanel(controls: DemoControls, onDataChange: () => void) {
     onTripEnd(value: string) {
       const option = TRIP_END_OPTIONS.find((o) => o.value === value);
       if (option) controls.changeSettings({ tripEnd: option.value });
+    },
+    onCarReturn(value: string) {
+      const option = CAR_RETURN_OPTIONS.find((o) => o.value === value);
+      if (option) controls.changeSettings({ carReturn: option.value });
     },
     onAdvance() {
       try {

@@ -4,8 +4,10 @@ import {
   BookingSchema,
   CentreSchema,
   IdSchema,
+  PaymentRecordSchema,
   PaymentSchema,
   PlaceOptionSchema,
+  TimeRangeSchema,
   RateTripSchema,
   TripLocationSchema,
   VehicleSchema,
@@ -31,6 +33,7 @@ import {
   settlePayment,
 } from "../lifecycle";
 import { PLACE_OPTIONS } from "../places";
+import { isOpenFor, toBusyTimes } from "../self-drive";
 import { locateCar } from "../tracking";
 import { moveBooking, movePayment } from "../transitions";
 import { canSee, findVisible } from "./visible";
@@ -46,6 +49,7 @@ const toDetails = (db: Database, booking: Booking): BookingDetails => ({
   payment: findPayment(db, booking),
   extraPayment: booking.mode === "HOURLY" ? db.payments.find((p) => p.id === booking.extraPaymentId) : undefined,
   deposit: findDeposit(db, booking),
+  centre: booking.mode === "SELF_DRIVE" ? db.centres.find((c) => c.id === booking.centreId) : undefined,
 });
 
 export function createPlaceGateway(backend: Backend): PlaceGateway {
@@ -66,13 +70,15 @@ export function createFleetGateway(backend: Backend): FleetGateway {
             v.state === "APPROVED" &&
             (!centreId || v.centreId === centreId) &&
             (!type || v.type === type) &&
-            (!range || isVehicleFree(db.bookings, v.id, range)),
+            (!range || (isVehicleFree(db.bookings, v.id, range) && db.centres.some((c) => c.id === v.centreId && isOpenFor(c, range)))),
         ),
       ),
     getVehicle: (vehicleId) =>
       backend.request(id(vehicleId), VehicleSchema, (input, { db }) =>
         db.vehicles.find((v) => v.id === input && v.state === "APPROVED") ?? fail("NOT_FOUND", `No vehicle ${input}`),
       ),
+    getBusyTimes: (vehicleId) =>
+      backend.request(id(vehicleId), z.array(TimeRangeSchema), (input, { db, now }) => toBusyTimes(db, input, now)),
   };
 }
 
@@ -155,6 +161,18 @@ export function createPaymentGateway(backend: Backend): PaymentGateway {
         const payment = ctx.db.payments.find((p) => p.id === input) ?? fail("NOT_FOUND", `No payment ${input}`);
         findVisible(ctx, payment.bookingId);
         return payment;
+      }),
+    listPayments: () =>
+      backend.request(nothing, z.array(PaymentRecordSchema), (_, ctx) => {
+        const user = requireUser(ctx);
+        const { db } = ctx;
+        return db.payments
+          .flatMap((payment) => {
+            const booking = findBooking(db, payment.bookingId);
+            const { mode, range } = booking;
+            return canSee(db, user, booking) ? [{ payment, mode, range, deposit: findDeposit(db, booking) }] : [];
+          })
+          .sort((a, b) => Date.parse(b.payment.createdAt) - Date.parse(a.payment.createdAt));
       }),
   };
 }

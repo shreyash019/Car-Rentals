@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { PanelSkeleton } from "@/components";
+import { PanelSkeleton } from "@car-rentals/web-kit/views";
 import { RequireLogin } from "@/features/auth";
 import { Checkout } from "@/features/checkout";
 

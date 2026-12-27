@@ -1,9 +1,9 @@
-import type { Place, PlaceOption, Price, Vehicle, VehicleType } from "@car-rentals/contracts";
+import type { Place, PlaceOption, Price, VehicleType } from "@car-rentals/contracts";
 import type { CabSearch, HourlySearch, SelfDriveSearch } from "../forms/search";
 import type { CabGateway, FleetGateway, HourlyGateway, PlaceGateway } from "../gateways";
+import { toCarView, type CarView } from "../mappers/cars";
 import { formatRange, formatTime, localToUtc, utcToLocal } from "../mappers/date";
 import { LENGTHS, toLengthLabel } from "../mappers/length";
-import { paiseToRupees } from "../mappers/money";
 import { toPriceView, type PriceView } from "../mappers/price";
 import { VEHICLE_TYPE_LABELS } from "../mappers/state";
 import { toTripMap } from "../mappers/trip";
@@ -40,36 +40,14 @@ export type HourlyOffersView = {
   offers: OfferView[];
 };
 
-export type CarView = {
-  id: string;
-  name: string;
-  /** e.g. "SUV · 5 seats · Automatic · Diesel". */
-  details: string;
-  centre: string;
-  rating: number;
-  /** Rupees for one day. */
-  dailyRate: number;
-};
+/** Times are optional, so people can look around first. */
+export type CarSearch = Partial<SelfDriveSearch>;
 
 /** `when` is missing when no dates were given. The list then shows every car, free or not. */
 export type CarsView = { when?: string; cars: CarView[] };
 
 /** The shortest booking is one hour. */
 const LENGTH_OPTIONS: Option[] = LENGTHS.filter((minutes) => minutes >= 60).map((minutes) => ({ id: String(minutes), label: toLengthLabel(minutes) }));
-
-const sentenceCase = (text: string) => text.charAt(0) + text.slice(1).toLowerCase();
-
-function toCarView(vehicle: Vehicle, centreNames: Map<string, string>): CarView {
-  const { id, name, type, seats, transmission, fuel, centreId, rating, dailyRatePaise } = vehicle;
-  return {
-    id,
-    name,
-    details: [VEHICLE_TYPE_LABELS[type], `${seats} seats`, sentenceCase(transmission), fuel === "CNG" ? fuel : sentenceCase(fuel)].join(" · "),
-    centre: centreNames.get(centreId) ?? "",
-    rating,
-    dailyRate: paiseToRupees(dailyRatePaise),
-  };
-}
 
 const toOffer = ({ id, vehicleType, price }: { id: string; vehicleType: VehicleType; price: Price }, detail?: string): OfferView => ({
   id: vehicleType,
@@ -127,15 +105,15 @@ export function createSearchService({ places, fleet, cab, hourly }: SearchGatewa
       };
     },
 
-    /** Without a search, every car. */
-    async findCars(search?: SelfDriveSearch): Promise<CarsView | null> {
+    /** Without times, every car: free or not. */
+    async findCars(search: CarSearch = {}): Promise<CarsView | null> {
       const centres = await fleet.listCentres();
-      if (search?.centre && !centres.some((c) => c.id === search.centre)) return null;
-      const range = search && { start: localToUtc(search.start), end: localToUtc(search.end) };
+      if (search.centre && !centres.some((c) => c.id === search.centre)) return null;
+      const range = search.start && search.end ? { start: localToUtc(search.start), end: localToUtc(search.end) } : undefined;
       if (range && isPast(range.start)) return null;
-      const vehicles = await fleet.searchVehicles({ centreId: search?.centre || undefined, range });
+      const vehicles = await fleet.searchVehicles({ centreId: search.centre || undefined, range });
       const centreNames = new Map(centres.map((c) => [c.id, c.name]));
-      return { when: range && formatRange(range), cars: vehicles.map((v) => toCarView(v, centreNames)) };
+      return { when: range && formatRange(range), cars: vehicles.map((v) => toCarView(v, centreNames.get(v.centreId) ?? "")) };
     },
   };
 }

@@ -1,9 +1,9 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { renderAt } from "@car-rentals/web-kit/testing";
 import { RequireLogin } from "@/features/auth";
 import { services } from "@/lib/services";
-import { renderAt } from "@/test/render";
 import { BookingDetails, Receipt } from ".";
 
 const SAMPLE = { email: "priya@example.com", password: "Demo@1234" };

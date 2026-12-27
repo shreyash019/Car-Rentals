@@ -15,6 +15,7 @@ import type {
   VehicleType,
 } from "@car-rentals/contracts";
 import type { Database } from "./database";
+import { toNotifications } from "./notifications";
 import { samplePlace } from "./places";
 import { DEFAULT_RATES, depositRefund, priceCab, priceHourly, priceSelfDrive, roadDistanceKm } from "./pricing";
 
@@ -287,15 +288,17 @@ export function seedDatabase(now: Date): Database {
     const depositId = `deposit-${deposits.length + 1}`;
     const updatedAt = at(Math.min(0, start + hours));
 
-    // One completed booking has damage charges larger than the deposit.
+    // The damage of one completed booking uses the whole deposit.
     const forfeited = car === 17;
-    const extraChargesPaise = forfeited ? depositPaise : 0;
+    const extraChargesPaise = forfeited ? depositPaise - depositDeductionPaise : 0;
+    // The car never left the centre, so the whole deposit goes back.
+    const neverLeft = state === "CANCELLED" || state === "NO_SHOW";
     const settled = depositRefund(depositPaise, depositDeductionPaise, extraChargesPaise);
     const refundedPaise =
-      state === "CANCELLED" ? depositPaise : state === "COMPLETED" ? settled : 0;
+      neverLeft ? depositPaise : state === "COMPLETED" ? settled : 0;
     const depositState: Deposit["state"] = !paid
       ? "NOT_PAID"
-      : state === "CANCELLED"
+      : neverLeft
         ? "REFUNDED"
         : state === "INSPECTED"
           ? "REFUND_PENDING"
@@ -310,6 +313,7 @@ export function seedDatabase(now: Date): Database {
       state: depositState,
       amountPaise: depositPaise,
       deductionPaise: depositDeductionPaise,
+      extraCharges: forfeited ? [{ reason: "DAMAGE", amountPaise: extraChargesPaise }] : [],
       extraChargesPaise,
       refundedPaise,
       updatedAt,
@@ -344,8 +348,8 @@ export function seedDatabase(now: Date): Database {
     ...(rejectionReason && { rejectionReason }),
   });
 
-  return {
-    version: 4,
+  const db: Omit<Database, "readNotificationIds"> = {
+    version: 6,
     revision: 0,
     sequence: 1000,
     settings: {
@@ -355,6 +359,7 @@ export function seedDatabase(now: Date): Database {
       noDriverFound: false,
       carTakenDuringCheckout: false,
       tripEnd: "ON_TIME",
+      carReturn: "GOOD",
     },
     rates: DEFAULT_RATES,
     users: USERS,
@@ -373,8 +378,19 @@ export function seedDatabase(now: Date): Database {
     payments,
     deposits,
     ratings: [],
+    offers: [
+      { id: "offer-1", code: "SAMPLE10", mode: "CAB", discountBps: 1000, maxDiscountPaise: 100_00, endsAt: at(24 * 30) },
+      { id: "offer-2", code: "SAMPLE15", mode: "HOURLY", discountBps: 1500, maxDiscountPaise: 500_00, endsAt: at(24 * 45) },
+      { id: "offer-3", code: "SAMPLE5", mode: "SELF_DRIVE", discountBps: 500, maxDiscountPaise: 300_00, endsAt: at(24 * 60) },
+    ],
+    preferences: {},
     driverSearches: [],
     unclearPaymentIds: [],
     completedActions: {},
   };
+
+  // Everything from before yesterday was read.
+  const isOld = (utc: string) => Date.parse(utc) < base - 24 * HOUR_MS;
+  const messages = USERS.filter((u) => u.role === "CUSTOMER").flatMap((u) => toNotifications(db, u.id, new Set()));
+  return { ...db, readNotificationIds: messages.filter((m) => isOld(m.createdAt)).map((m) => m.id) };
 }

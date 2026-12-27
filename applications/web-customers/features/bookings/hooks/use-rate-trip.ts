@@ -3,8 +3,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useForm, useWatch } from "react-hook-form";
 import { ratingFormSchema, toUserError, type RatingForm, type RatingFormValues } from "@car-rentals/core";
 import { toast } from "@car-rentals/ui";
+import { useFocusFirstError } from "@car-rentals/web-kit";
 import { services } from "@/lib/services";
-import { useFocusFirstError } from "@/lib/use-focus-first-error";
 
 const EMPTY: RatingFormValues = { stars: null, comment: "" };
 

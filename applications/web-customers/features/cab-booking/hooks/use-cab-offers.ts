@@ -1,5 +1,6 @@
 import { useSearchParams } from "next/navigation";
-import { CAB_MODE, readForm, toSearchHref, useSearchResults } from "@/features/search";
+import { toSearchHref } from "@car-rentals/web-kit";
+import { CAB_MODE, readForm, useSearchResults } from "@/features/search";
 import { services } from "@/lib/services";
 
 /** Car types for the trip in the link. Each one links to the confirm page. */

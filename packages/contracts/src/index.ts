@@ -6,3 +6,4 @@ export * from "./people";
 export * from "./fleet";
 export * from "./pricing";
 export * from "./booking";
+export * from "./account";

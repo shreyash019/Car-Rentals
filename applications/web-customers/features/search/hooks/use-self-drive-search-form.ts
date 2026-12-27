@@ -3,18 +3,20 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useWatch } from "react-hook-form";
 import { selfDriveSearchSchema } from "@car-rentals/core";
 import type { CalendarDateTime } from "@car-rentals/ui";
-import { useFocusFirstError } from "@/lib/use-focus-first-error";
+import { useFocusFirstError, toSearchHref } from "@car-rentals/web-kit";
 import { TOO_EARLY, fromPickerTime, toPickerTime } from "./picker-time";
-import { SELF_DRIVE_MODE, readForm, toSearchHref } from "./search-modes";
+import { NO_FILTERS, SELF_DRIVE_MODE, readForm, toCarPath } from "./search-modes";
 import { earliestStartOf, useSearchOptions } from "./use-search-options";
 
-export function useSelfDriveSearchForm() {
+/** With a car, the search stays on the page of that car. */
+export function useSelfDriveSearchForm(vehicleId?: string) {
   const router = useRouter();
+  const params = useSearchParams();
   const options = useSearchOptions();
   const earliestStart = earliestStartOf(options);
   const { control, setValue, setError, handleSubmit, formState } = useForm({
     resolver: zodResolver(selfDriveSearchSchema),
-    values: readForm(useSearchParams(), SELF_DRIVE_MODE.empty),
+    values: readForm(params, SELF_DRIVE_MODE.empty),
   });
   const { errors, isSubmitted, submitCount } = formState;
   const [centre, start, end] = useWatch({ control, name: ["centre", "start", "end"] });
@@ -38,7 +40,8 @@ export function useSelfDriveSearchForm() {
     },
     onSubmit: handleSubmit((search) => {
       if (search.start < earliestStart) setError("start", { message: TOO_EARLY });
-      else router.push(toSearchHref(SELF_DRIVE_MODE.path, search));
+      else if (vehicleId) router.push(toSearchHref(toCarPath(vehicleId), { start: search.start, end: search.end }), { scroll: false });
+      else router.push(toSearchHref(SELF_DRIVE_MODE.path, { ...search, ...readForm(params, NO_FILTERS) }));
     }),
   };
 }

@@ -7,14 +7,21 @@ import type {
   CabQuoteRequest,
   Centre,
   CreateBooking,
+  DocumentRecord,
   ExtendBooking,
   Extension,
   HourlyBooking,
   HourlyQuote,
   HourlyQuoteRequest,
   Login,
+  MarkRead,
+  Notification,
+  NotificationPreferences,
+  Offer,
   Payment,
+  PaymentRecord,
   PlaceOption,
+  Rates,
   RateTrip,
   Register,
   RequestPasswordReset,
@@ -22,7 +29,10 @@ import type {
   SelfDriveBooking,
   SelfDriveQuote,
   SelfDriveQuoteRequest,
+  SubmitLicence,
+  TimeRange,
   TripLocation,
+  UpdateProfile,
   User,
   Vehicle,
   VehicleSearch,
@@ -47,6 +57,8 @@ export interface SessionGateway {
   requestPasswordReset(input: RequestPasswordReset): Promise<Verification>;
   resetPassword(input: ResetPassword): Promise<void>;
   resendCode(verificationId: string): Promise<Verification>;
+  /** Changes the current user. */
+  updateProfile(input: UpdateProfile): Promise<User>;
 }
 
 /** Works without login. */
@@ -60,6 +72,15 @@ export interface FleetGateway {
   getCentre(centreId: string): Promise<Centre>;
   searchVehicles(search: VehicleSearch): Promise<Vehicle[]>;
   getVehicle(vehicleId: string): Promise<Vehicle>;
+  /** When this car is taken from now on, earliest first. It never says by whom. */
+  getBusyTimes(vehicleId: string): Promise<TimeRange[]>;
+}
+
+export interface DocumentGateway {
+  /** Driving licence of the current customer. null when none was sent. */
+  getLicence(): Promise<DocumentRecord | null>;
+  /** Fails with INVALID_STATE while one is being checked, or when one is approved. */
+  submitLicence(input: SubmitLicence, idempotencyKey: string): Promise<DocumentRecord>;
 }
 
 // Prices can be seen without login. Booking needs a customer.
@@ -82,7 +103,9 @@ export interface HourlyGateway {
 }
 
 export interface SelfDriveGateway {
+  /** Fails with VEHICLE_UNAVAILABLE when the car is taken, and with CENTRE_CLOSED outside opening hours. */
   getQuote(request: SelfDriveQuoteRequest): Promise<SelfDriveQuote>;
+  /** Fails with LICENCE_NOT_APPROVED without an approved driving licence. */
   createBooking(input: CreateBooking, idempotencyKey: string): Promise<SelfDriveBooking>;
 }
 
@@ -107,16 +130,38 @@ export interface PaymentGateway {
    */
   pay(bookingId: string, idempotencyKey: string): Promise<Payment>;
   getPayment(paymentId: string): Promise<Payment>;
+  /** Every payment the current user may see, newest first. */
+  listPayments(): Promise<PaymentRecord[]>;
+}
+
+/** Messages for the current customer. */
+export interface NotificationGateway {
+  /** Newest first. */
+  listNotifications(): Promise<Notification[]>;
+  /** Doing it twice changes nothing. Messages of other people are ignored. */
+  markRead(input: MarkRead): Promise<void>;
+  getPreferences(): Promise<NotificationPreferences>;
+  savePreferences(input: NotificationPreferences): Promise<NotificationPreferences>;
+}
+
+/** Works without login. */
+export interface InfoGateway {
+  getRates(): Promise<Rates>;
+  /** Only offers that haven't ended. */
+  listOffers(): Promise<Offer[]>;
 }
 
 export type Gateways = {
   session: SessionGateway;
   places: PlaceGateway;
   fleet: FleetGateway;
+  documents: DocumentGateway;
   cab: CabGateway;
   hourly: HourlyGateway;
   selfDrive: SelfDriveGateway;
   bookings: BookingGateway;
   tracking: TrackingGateway;
   payments: PaymentGateway;
+  notifications: NotificationGateway;
+  info: InfoGateway;
 };

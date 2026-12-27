@@ -3,6 +3,8 @@ import { EmptyState, SearchIcon } from "@car-rentals/ui";
 
 type SearchStatusProps = {
   status: "PROMPT" | "CHECK" | "LOADING";
+  /** Before the first search. */
+  title?: string;
   /** What to do before the first search. */
   prompt: string;
   /** Skeleton with the same shape as the results. */
@@ -13,7 +15,7 @@ type SearchStatusProps = {
 export function SearchStatus(props: SearchStatusProps) {
   switch (props.status) {
     case "PROMPT":
-      return <EmptyState icon={<SearchIcon className="size-8" />} title="Where to?" description={props.prompt} />;
+      return <EmptyState icon={<SearchIcon className="size-8" />} title={props.title ?? "Where to?"} description={props.prompt} />;
     case "CHECK":
       return (
         <EmptyState

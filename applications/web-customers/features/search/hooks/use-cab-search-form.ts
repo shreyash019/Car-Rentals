@@ -2,8 +2,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useWatch } from "react-hook-form";
 import { cabSearchSchema } from "@car-rentals/core";
-import { useFocusFirstError } from "@/lib/use-focus-first-error";
-import { CAB_MODE, readForm, toSearchHref } from "./search-modes";
+import { useFocusFirstError, toSearchHref } from "@car-rentals/web-kit";
+import { CAB_MODE, readForm } from "./search-modes";
 import { useSearchOptions } from "./use-search-options";
 
 export function useCabSearchForm() {

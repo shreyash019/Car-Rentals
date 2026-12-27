@@ -27,6 +27,10 @@ export const RegisterSchema = z.object({
 });
 export type Register = z.infer<typeof RegisterSchema>;
 
+/** The email can't be changed here: that needs a code sent to the new address. */
+export const UpdateProfileSchema = RegisterSchema.pick({ name: true, phone: true });
+export type UpdateProfile = z.infer<typeof UpdateProfileSchema>;
+
 /** A code was sent. Its ID holds no personal data, so it may be part of a link. */
 export const VerificationSchema = z.object({ verificationId: IdSchema });
 export type Verification = z.infer<typeof VerificationSchema>;

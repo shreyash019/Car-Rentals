@@ -1,6 +1,6 @@
 "use client";
 
-import { FactList, LoadError, PanelSkeleton } from "@/components";
+import { FactList, LoadError, PanelSkeleton } from "@car-rentals/web-kit/views";
 import { useCabConfirm } from "../hooks/use-cab-confirm";
 import { CabConfirmView, QuoteTooOldView } from "../views/cab-confirm-view";
 

@@ -11,17 +11,15 @@ import {
   type ResetPasswordForm,
 } from "@car-rentals/core";
 import { toast } from "@car-rentals/ui";
+import { useOnLeave, safeNext, withNext, useResendCode } from "@car-rentals/web-kit";
 import { services } from "@/lib/services";
-import { useOnLeave } from "@/lib/use-on-leave";
-import { safeNext, withNext } from "./safe-next";
-import { useResendCode } from "./use-resend-code";
 
 /** First ask for the email, then for the code and a new password. */
 export function useForgotPassword() {
   const router = useRouter();
   const loginHref = withNext("/login", safeNext(useSearchParams().get("next")));
   const [isPasswordVisible, setPasswordVisible] = useState(false);
-  const { isResending, resendCode } = useResendCode();
+  const { isResending, resendCode } = useResendCode(services.session);
 
   const emailForm = useForm<ForgotPasswordForm>({ resolver: zodResolver(forgotPasswordFormSchema), defaultValues: { email: "" } });
   const request = useMutation({ mutationFn: (form: ForgotPasswordForm) => services.session.requestPasswordReset(form) });

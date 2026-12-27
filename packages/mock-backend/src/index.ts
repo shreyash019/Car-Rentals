@@ -1,6 +1,8 @@
 import type { Gateways } from "@car-rentals/core";
 import { createBackend, type Backend, type MockOptions } from "./backend";
 import { createDemoControls, type DemoControls } from "./demo";
+import { createInfoGateway, createNotificationGateway } from "./gateways/account";
+import { createDocumentGateway } from "./gateways/documents";
 import { createCabGateway, createHourlyGateway, createSelfDriveGateway } from "./gateways/quoting";
 import { createBookingGateway, createFleetGateway, createPaymentGateway, createPlaceGateway, createTrackingGateway } from "./gateways/records";
 import { createSessionGateway } from "./gateways/session";
@@ -16,12 +18,15 @@ function createGateways(backend: Backend): Gateways {
     session: createSessionGateway(backend),
     places: createPlaceGateway(backend),
     fleet: createFleetGateway(backend),
+    documents: createDocumentGateway(backend),
     cab: createCabGateway(backend),
     hourly: createHourlyGateway(backend),
     selfDrive: createSelfDriveGateway(backend),
     bookings: createBookingGateway(backend),
     tracking: createTrackingGateway(backend),
     payments: createPaymentGateway(backend),
+    notifications: createNotificationGateway(backend),
+    info: createInfoGateway(backend),
   };
 }
 

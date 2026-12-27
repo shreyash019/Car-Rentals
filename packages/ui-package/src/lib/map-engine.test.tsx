@@ -13,6 +13,7 @@ const fake = vi.hoisted(() => ({
   fitted: 0,
   centre: undefined as Place | undefined,
   isRemoved: false,
+  protocols: new Map<string, unknown>(),
 }));
 
 vi.mock("maplibre-gl/dist/maplibre-gl.css", () => ({}));
@@ -25,6 +26,7 @@ vi.mock("maplibre-gl", () => {
   }
   return {
     setWorkerUrl: () => {},
+    addProtocol: (name: string, load: unknown) => fake.protocols.set(name, load),
     GeoJSONSource,
     NavigationControl: class {},
     LngLatBounds: class {
@@ -132,6 +134,12 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
+});
+
+describe("our own map file", () => {
+  it("can be read by the map", () => {
+    expect(fake.protocols.get("pmtiles")).toBeTypeOf("function");
+  });
 });
 
 describe("route on the street map", () => {

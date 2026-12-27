@@ -1,0 +1,56 @@
+# LOCAL ONLY: our own street map of Delhi NCR, in a copy of S3 on this computer.
+# Start it with `task map:build` and `task map:up`. The apps in compose.yaml don't need it.
+#
+# tiles → assets → publish run once for each new map. Only `storage` keeps running.
+
+# A name of its own, so `task docker:reset` never deletes the map.
+name: car-rentals-map
+
+services:
+  # Works like S3. A community version of MinIO, which no longer publishes free images.
+  storage:
+    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
+    command: server /data
+    # Only this computer can reach it, so the default login (minioadmin) is fine. Never do this on a server.
+    ports: ["127.0.0.1:9010:9000"]
+    volumes: ["storage:/data"]
+
+  # Downloads OpenStreetMap once, then makes one file with every map square of Delhi NCR.
+  # All of India, because Delhi NCR is in three states and the smaller downloads cut it in two.
+  tiles:
+    image: ghcr.io/onthegomap/planetiler:0.12.0
+    profiles: [build]
+    environment:
+      JAVA_TOOL_OPTIONS: -Xmx3g
+    command:
+      - openmaptiles
+      - --area=india
+      - --bounds=76.7,28.1,77.8,29.0
+      - --languages=en,hi
+      - --refresh-osm=${MAP_REFRESH:-false}
+      - --download-dir=/work/sources
+      - --tmpdir=/work/tmp
+      - --output=/work/map.pmtiles
+      - --force
+    volumes: ["work:/work"]
+
+  # Gets the style, icons and fonts, and points the style to our own storage.
+  assets:
+    image: node:24-alpine
+    profiles: [build]
+    command: node /scripts/assets.mjs
+    environment:
+      PUBLIC_URL: http://localhost:9010/maps
+    volumes: ["work:/work", "./docker/map:/scripts:ro"]
+
+  # Uploads everything. The app sees the new map only after the last file.
+  publish:
+    image: pgsty/mc:RELEASE.2026-09-16T00-00-00Z
+    profiles: [build]
+    entrypoint: sh /scripts/publish.sh
+    depends_on: [storage]
+    volumes: ["work:/work:ro", "./docker/map:/scripts:ro"]
+
+volumes:
+  storage:
+  work:

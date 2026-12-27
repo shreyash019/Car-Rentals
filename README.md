@@ -51,6 +51,16 @@ sample data. Hide them with `DEMO=false task dev`.
 **Street maps** come from [OpenFreeMap](https://openfreemap.org), free and without a key. Visitors' browsers load
 them directly from there. `MAP=false task dev` shows simple drawings instead.
 
+**Your own street map**, without OpenFreeMap (needs Docker):
+
+```bash
+task map:build      # once: downloads about 2 GB, makes the map of Delhi NCR and starts the storage
+MAP=local task dev  # the map now comes from your computer
+```
+
+The storage works like S3. Later, `task map:up` starts it again and `task map:update` gets newer map data.
+Outside Delhi NCR this map is empty. To delete it and its downloads, run `docker compose -f compose.map.yaml down -v`.
+
 To use Docker instead, run `task docker:up`.
 
 ## Check your work

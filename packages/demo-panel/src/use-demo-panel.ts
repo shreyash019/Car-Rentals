@@ -9,6 +9,11 @@ export const PAYMENT_OPTIONS: { value: DemoSettings["paymentResult"]; label: str
   { value: "UNCLEAR", label: "Stays unclear" },
 ];
 
+export const DRIVER_OPTIONS: { value: DemoSettings["driversAnswer"]; label: string }[] = [
+  { value: "AUTO", label: "Drivers answer by themselves" },
+  { value: "WAIT", label: "Wait for the driver" },
+];
+
 /** The samples in the mock backend use the same 50 minutes and 10 km. */
 export const TRIP_END_OPTIONS: { value: DemoSettings["tripEnd"]; label: string }[] = [
   { value: "ON_TIME", label: "As booked" },
@@ -50,7 +55,7 @@ export function useDemoPanel(controls: DemoControls, onDataChange: () => void) {
 
   if (!snapshot) return undefined;
 
-  const { settings, users, openBookings, licence, openChecks } = snapshot;
+  const { settings, users, openBookings, licence, openChecks, canSendRequest } = snapshot;
   // The chosen booking may be finished by now.
   const bookingId = openBookings.some((b) => b.id === chosenBookingId) ? chosenBookingId : (openBookings[0]?.id ?? "");
   const check = openChecks.find((c) => c.id === chosenCheckId) ?? openChecks[0];
@@ -95,6 +100,15 @@ export function useDemoPanel(controls: DemoControls, onDataChange: () => void) {
     onPaymentResult(value: string) {
       const option = PAYMENT_OPTIONS.find((o) => o.value === value);
       if (option) controls.changeSettings({ paymentResult: option.value });
+    },
+    onDriversAnswer(value: string) {
+      const option = DRIVER_OPTIONS.find((o) => o.value === value);
+      if (option) controls.changeSettings({ driversAnswer: option.value });
+    },
+    canSendRequest,
+    onSendRequest() {
+      controls.sendTripRequest();
+      toast.success("A sample customer asks for a trip");
     },
     onTripEnd(value: string) {
       const option = TRIP_END_OPTIONS.find((o) => o.value === value);

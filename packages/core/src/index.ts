@@ -44,3 +44,7 @@ export * from "./services/partner-service";
 export * from "./services/partner-car-service";
 export * from "./services/partner-driver-service";
 export * from "./services/partner-work-service";
+export * from "./forms/driver";
+export * from "./mappers/driver-trip";
+export * from "./services/driver-service";
+export * from "./services/driver-trip-service";

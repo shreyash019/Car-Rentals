@@ -30,7 +30,7 @@ export function DashboardView({ alerts, cars, drivers, nextPayout, todayCount, c
           ))}
         </section>
       )}
-      <section aria-label="Numbers" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <section aria-label="Numbers" className="grid grid-cols-2 gap-4 xl:grid-cols-4">
         <StatCard label="Bookings today" value={todayCount} />
         <StatCard label="Cars customers can book" value={`${cars.listed} of ${cars.all}`} />
         <StatCard label="Drivers online" value={`${drivers.online} of ${drivers.all}`} />

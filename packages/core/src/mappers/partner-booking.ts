@@ -4,6 +4,7 @@ import { toTab, toWhere } from "./booking-list";
 import { formatDateTime, formatRange } from "./date";
 import { toEarningBreakdown } from "./earnings";
 import type { Fact } from "./facts";
+import { formatPaise } from "./money";
 import type { PriceView } from "./price";
 import { BOOKING_STATE_VIEWS, MODE_LABELS, type StateView } from "./state";
 import { toTimeline, type TimelineEntryView } from "./trip";
@@ -43,10 +44,10 @@ export type PartnerBookingDetailsView = PartnerBookingView & {
   facts: Fact[];
   timeline: TimelineEntryView[];
   /** What the partner gets. Missing when the booking earns nothing. */
-  earning?: { breakdown: PriceView; label: string; note: string };
+  earning?: { breakdown: PriceView; label: string; note: string; driverNote?: string };
 };
 
-export function toPartnerBookingDetailsView({ booking, amounts, earnedAt }: PartnerBookingDetails, centres: Centre[]): PartnerBookingDetailsView {
+export function toPartnerBookingDetailsView({ booking, amounts, driverSharePaise, earnedAt }: PartnerBookingDetails, centres: Centre[]): PartnerBookingDetailsView {
   const view = toPartnerBookingView(booking, centres);
   return {
     ...view,
@@ -64,6 +65,7 @@ export function toPartnerBookingDetailsView({ booking, amounts, earnedAt }: Part
       note: earnedAt
         ? `Earned on ${formatDateTime(earnedAt)}. It is part of the payout of that week.`
         : "This can still change. You earn it when the booking is finished and everything is paid.",
+      driverNote: driverSharePaise === undefined ? undefined : `${formatPaise(driverSharePaise)} of it goes to the driver. You pay it yourself.`,
     },
   };
 }

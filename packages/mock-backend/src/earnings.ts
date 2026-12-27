@@ -1,4 +1,4 @@
-import type { Booking, Earning, EarningAmounts, Payment, Payout } from "@car-rentals/contracts";
+import type { Booking, EarningAmounts, Payment, Payout } from "@car-rentals/contracts";
 import { localToUtc, utcToLocal } from "@car-rentals/core";
 import type { Database } from "./database";
 import { owedPaise } from "./hourly";
@@ -35,6 +35,15 @@ export function findEarnedAt(db: Database, booking: Booking): string | undefined
   return new Date(Math.max(...times.map((t) => Date.parse(t)))).toISOString();
 }
 
+/** What the driver gets from the partner for a trip. Undefined when it earns nothing. */
+export function toDriverShare(db: Database, booking: Booking): number | undefined {
+  const amounts = booking.mode === "SELF_DRIVE" ? undefined : toEarningAmounts(db, booking);
+  return amounts && Math.round((amounts.amountPaise * db.driverShareBps) / 10_000);
+}
+
+/** A driver has earned the money when the trip is finished, even if the customer pays later. */
+export const findFinishedAt = (booking: Booking): string | undefined => (booking.state === "COMPLETED" ? booking.timeline.at(-1)?.at : undefined);
+
 /** Start of the week in the city: Monday, 00:00. */
 function weekStart(utc: string): string {
   const day = Date.parse(`${utcToLocal(utc).slice(0, 10)}T00:00:00.000Z`);
@@ -43,7 +52,7 @@ function weekStart(utc: string): string {
 }
 
 /** One payout for each week with earnings, paid on the Monday after it. */
-export function toPayouts(earnings: Earning[], now: Date): Payout[] {
+export function toPayouts(earnings: { earnedAt: string; amountPaise: number }[], now: Date): Payout[] {
   const weeks = new Map<string, number>();
   for (const { earnedAt, amountPaise } of earnings) {
     const start = weekStart(earnedAt);

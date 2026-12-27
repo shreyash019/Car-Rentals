@@ -24,17 +24,23 @@ export function planExtension(db: Database, booking: HourlyBooking, end: string)
   return { bookingId: booking.id, end, price, extraPaise: price.totalPaise - booking.price.totalPaise };
 }
 
-/** Real use compared with the booking. Fixed samples, chosen in the demo panel until drivers report it (F9). */
+/** Real use compared with the booking. Fixed samples, chosen in the demo panel, because nobody waits for hours in a demo. */
 const SAMPLE_USE: Record<DemoSettings["tripEnd"], { minutes: number; km: number }> = {
   ON_TIME: { minutes: 0, km: 0 },
   EARLY: { minutes: -50, km: -10 },
   LATE: { minutes: 50, km: 10 },
 };
 
-export function toFinalBill(booking: HourlyBooking, paidPaise: number, tripEnd: DemoSettings["tripEnd"]): NonNullable<HourlyBooking["finalBill"]> {
+/** `reportedKm`: from the driver. Without it, the km are a sample too. */
+export function toFinalBill(
+  booking: HourlyBooking,
+  paidPaise: number,
+  tripEnd: DemoSettings["tripEnd"],
+  reportedKm?: number,
+): NonNullable<HourlyBooking["finalBill"]> {
   const sample = SAMPLE_USE[tripEnd];
   const usedMinutes = Math.max(1, hoursOf(booking.range) * 60 + sample.minutes);
-  const usedKm = Math.max(1, booking.expectedKm + sample.km);
+  const usedKm = reportedKm ?? Math.max(1, booking.expectedKm + sample.km);
   const chargedHours = Math.ceil(usedMinutes / 30) / 2;
   const price = repriceHourly(booking.price, usedKm, chargedHours);
   return { usedMinutes, usedKm, price, paidPaise, differencePaise: price.totalPaise - paidPaise };

@@ -7,8 +7,12 @@ import { services } from "@/lib/services";
 
 const MAX_SIZE = 5 * 1024 * 1024;
 
+const SENDERS = { partner: services.partner, driver: services.driver };
+export type PaperSender = keyof typeof SENDERS;
+
 /** Papers of a business, a driver or a car. A file is saved when it is chosen; only its name leaves the browser. */
-export function useCheckPanel({ subject, papers, canSend }: CheckView) {
+export function useCheckPanel({ subject, papers, canSend }: CheckView, sentBy: PaperSender) {
+  const papersOf = SENDERS[sentBy];
   const queryClient = useQueryClient();
   // Counts tries without all papers, so each one moves focus to the first missing one.
   const [failedSends, setFailedSends] = useState(0);
@@ -16,11 +20,11 @@ export function useCheckPanel({ subject, papers, canSend }: CheckView) {
   // The new data is loaded before the button works again.
   const reload = () => queryClient.invalidateQueries();
   const save = useMutation({
-    mutationFn: ({ kind, name }: { kind: PaperView["kind"]; name: string }) => services.partner.savePaper(subject, kind, name),
+    mutationFn: ({ kind, name }: { kind: PaperView["kind"]; name: string }) => papersOf.savePaper(subject, kind, name),
     onSuccess: reload,
   });
   const send = useMutation({
-    mutationFn: () => services.partner.sendForCheck(subject),
+    mutationFn: () => papersOf.sendForCheck(subject),
     onSuccess() {
       toast.success("Sent", { description: "We tell you here as soon as it is checked." });
       return reload();

@@ -31,7 +31,7 @@ import { overlaps } from "../availability";
 import { once, requireUser, type Backend, type RequestContext } from "../backend";
 import { documentsOf, isEditable, saveDocument, submitForCheck } from "../checks";
 import type { Database } from "../database";
-import { findEarnedAt, toEarningAmounts, toPayouts } from "../earnings";
+import { findEarnedAt, toDriverShare, toEarningAmounts, toPayouts } from "../earnings";
 import { fail } from "../errors";
 import { findBooking, nextId } from "../lifecycle";
 import { toBusyTimes } from "../self-drive";
@@ -228,7 +228,12 @@ export function createPartnerWorkGateway(backend: Backend): PartnerWorkGateway {
       backend.request(id(bookingId), PartnerBookingDetailsSchema, (input, ctx) => {
         const item = ownBookings(ctx).find(({ booking }) => booking.id === input) ?? fail("NOT_FOUND", `No booking ${input}`);
         const booking = findBooking(ctx.db, input);
-        return { booking: toPartnerBooking(ctx.db, item), amounts: toEarningAmounts(ctx.db, booking), earnedAt: findEarnedAt(ctx.db, booking) };
+        return {
+          booking: toPartnerBooking(ctx.db, item),
+          amounts: toEarningAmounts(ctx.db, booking),
+          driverSharePaise: booking.mode !== "SELF_DRIVE" && booking.driverId ? toDriverShare(ctx.db, booking) : undefined,
+          earnedAt: findEarnedAt(ctx.db, booking),
+        };
       }),
     getEarnings: () =>
       backend.request(nothing, EarningsSchema, (_, ctx) => {

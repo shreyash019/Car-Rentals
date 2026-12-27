@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { Link } from "react-aria-components";
+import { findActiveHref } from "../lib/active-href";
 import { cn } from "../lib/cn";
 
 export type NavSection = {
@@ -22,19 +23,9 @@ export type SideNavProps = {
   classNames?: Partial<Record<"root" | "section" | "title" | "link", string>>;
 };
 
-const contains = (href: string, path: string) => path === href || path.startsWith(href === "/" ? "/" : `${href}/`);
-
-/** The most exact match, so /partners/verify doesn't also mark /partners. */
-function findActive(sections: NavSection[], path: string) {
-  return sections
-    .flatMap((s) => s.items.map((i) => i.href))
-    .filter((href) => contains(href, path))
-    .sort((a, b) => b.length - a.length)[0];
-}
-
 /** Sidebar links for the partner and admin apps. Needs <UIProvider navigate> for page changes without a reload. */
 export function SideNav({ sections, currentHref, onNavigate, label = "Main menu", className, classNames = {} }: SideNavProps) {
-  const activeHref = findActive(sections, currentHref);
+  const activeHref = findActiveHref(sections.flatMap((s) => s.items.map((i) => i.href)), currentHref);
 
   return (
     <nav aria-label={label} className={cn("flex flex-col gap-6", className, classNames.root)}>

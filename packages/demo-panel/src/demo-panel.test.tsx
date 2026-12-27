@@ -70,6 +70,20 @@ describe("demo panel", () => {
     expect(demo.getSnapshot().openBookings.some((b) => b.id === ready?.id)).toBe(false);
   });
 
+  it("sends a trip request to a driver who is online", async () => {
+    const { demo } = setUp();
+    await userEvent.click(screen.getByRole("button", { name: "Demo controls" }));
+    const send = screen.getByRole<HTMLButtonElement>("button", { name: "Send a trip request" });
+    expect(send.disabled).toBe(true);
+    await userEvent.selectOptions(screen.getByLabelText("Cab requests"), "Wait for the driver");
+    expect(demo.getSnapshot().settings.driversAnswer).toBe("WAIT");
+    await userEvent.selectOptions(screen.getByLabelText("Use the site as"), "Driver: Arjun Das");
+    await userEvent.click(send);
+    expect(screen.getByText("A sample customer asks for a trip")).toBeTruthy();
+    // One request at a time.
+    expect(send.disabled).toBe(true);
+  });
+
   it("checks partners, drivers and cars", async () => {
     const { demo } = setUp();
     await userEvent.click(screen.getByRole("button", { name: "Demo controls" }));

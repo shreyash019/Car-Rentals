@@ -24,7 +24,7 @@ export function Onboarding() {
     case "ERROR":
       return <LoadError title="We couldn't load your sign-up" {...state} />;
     case "WRONG_ACCOUNT":
-      return <WrongAccount />;
+      return <WrongAccount needed="partner" />;
     case "SIGN_UP":
       return (
         <OnboardingView {...state}>

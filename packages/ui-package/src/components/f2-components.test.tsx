@@ -5,6 +5,8 @@ import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import {
   AvailabilityCalendar,
+  BottomNav,
+  ConsoleLayout,
   DateTimePicker,
   ImageGallery,
   MapView,
@@ -68,6 +70,13 @@ describe("OtpInput", () => {
 });
 
 describe("AvailabilityCalendar", () => {
+  it("shows which day has the keyboard focus", async () => {
+    render(<AvailabilityCalendar label="Availability" value={null} onChange={vi.fn()} blockedRanges={[]} />);
+    while (document.activeElement?.closest("[role=gridcell]") === null) await userEvent.tab();
+    expect(document.activeElement?.className).toContain("focus-halo");
+    expect(document.activeElement?.getAttribute("data-focus-visible")).toBe("true");
+  });
+
   it("doesn't let the user choose taken days", async () => {
     const onChange = vi.fn();
     render(
@@ -86,6 +95,25 @@ describe("AvailabilityCalendar", () => {
     await userEvent.click(day(5)!);
     await userEvent.click(day(7)!);
     expect(onChange.mock.lastCall?.[0].end.toString()).toBe("2027-01-07");
+  });
+});
+
+describe("BottomNav", () => {
+  const items = [{ href: "/driver", label: "Home" }, { href: "/driver/trips", label: "Trips" }];
+
+  it("marks only the closest page", () => {
+    render(<BottomNav items={items} currentHref="/driver/trips/booking-1" />);
+    expect(screen.getByRole("link", { name: "Trips" }).getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("link", { name: "Home" }).getAttribute("aria-current")).toBeNull();
+  });
+
+  it("replaces the menu button of the console on small screens", () => {
+    const { rerender } = render(<ConsoleLayout sections={[{ items }]} currentHref="/driver">page</ConsoleLayout>);
+    expect(screen.getByRole("button", { name: "Menu" })).toBeTruthy();
+    rerender(<ConsoleLayout sections={[{ items }]} currentHref="/driver" smallScreenNav="bottom">page</ConsoleLayout>);
+    expect(screen.queryByRole("button", { name: "Menu" })).toBeNull();
+    // The side menu of large screens, and the bar.
+    expect(screen.getAllByRole("link", { name: "Trips" })).toHaveLength(2);
   });
 });
 

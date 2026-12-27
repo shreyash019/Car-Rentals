@@ -28,6 +28,7 @@ const USER_MESSAGES: Record<ErrorCode, string> = {
   PAYMENT_FAILED: "The payment didn't go through. You can try again.",
   PLATE_TAKEN: "A car with this number plate is already in the system.",
   DATES_UNAVAILABLE: "The car is booked or blocked on some of these days. Choose other days.",
+  REQUEST_CLOSED: "This request is closed. The time was up, or the customer cancelled.",
   IDEMPOTENCY_MISMATCH: "Something went wrong with this request. Refresh the page and try again.",
   NETWORK_ERROR: "We couldn't connect. Check your internet and try again.",
   INTERNAL_ERROR: "Something went wrong on our side. Please try again.",

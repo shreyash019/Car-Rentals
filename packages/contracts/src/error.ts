@@ -17,6 +17,7 @@ export const ErrorCodeSchema = z.enum([
   "PAYMENT_FAILED",
   "PLATE_TAKEN",
   "DATES_UNAVAILABLE",
+  "REQUEST_CLOSED",
   "IDEMPOTENCY_MISMATCH",
   "NETWORK_ERROR",
   "INTERNAL_ERROR",

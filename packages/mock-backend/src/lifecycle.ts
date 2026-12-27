@@ -11,6 +11,8 @@ import { moveBooking, moveDeposit, movePayment, nextBookingStates } from "./tran
 
 const DAY_MS = 24 * 3_600_000;
 const DRIVER_SEARCH_MS = 6000;
+/** How long one driver can think about a request. */
+const REQUEST_MS = 60_000;
 /** An hourly booking has a driver this long before the start, or it is cancelled. */
 const DRIVER_DEADLINE_MS = 30 * 60_000;
 
@@ -42,25 +44,48 @@ export const findDeposit = (db: Database, booking: Booking) => db.deposits.find(
 /** Four digits from the ID sequence. A real backend must use a random code. */
 const startCode = (db: Database) => String(1000 + ((db.sequence * 7919) % 9000));
 
+export type TripWithDriver = Exclude<Booking, { mode: "SELF_DRIVE" }>;
+
+const ON_THE_ROAD: ReadonlySet<Booking["state"]> = new Set(["DRIVER_ASSIGNED", "DRIVER_ARRIVED", "IN_PROGRESS"]);
+
+/** Drives now, even if the trip takes longer than planned. An hourly trip that hasn't started doesn't count. */
+const isDriving = (db: Database, driverId: string) =>
+  db.bookings.some((b) => b.mode !== "SELF_DRIVE" && b.driverId === driverId && (b.mode === "CAB" ? ON_THE_ROAD.has(b.state) : b.state === "IN_PROGRESS"));
+
+const hasRefused = (db: Database, bookingId: string, driverId: string) => db.refusals.some((r) => r.bookingId === bookingId && r.driverId === driverId);
+
 /** Picks a free driver and a car of the same partner. Returns undefined if there is none. */
-function pickDriver(db: Database, booking: Exclude<Booking, { mode: "SELF_DRIVE" }>, exceptDriverId?: string) {
+export function pickDriver(db: Database, booking: TripWithDriver, onlyDriverId?: string) {
+  const requests = db.driverSearches.flatMap((s) => (s.request && s.bookingId !== booking.id ? [s.request] : []));
   const vehicles =
     booking.mode === "HOURLY"
       ? db.vehicles.filter((v) => v.id === booking.vehicleId)
-      : db.vehicles.filter((v) => v.type === booking.vehicleType && isListed(db, v) && isVehicleFree(db, v.id, booking.range, booking.id));
+      : db.vehicles.filter(
+          (v) =>
+            v.type === booking.vehicleType &&
+            isListed(db, v) &&
+            isVehicleFree(db, v.id, booking.range, booking.id) &&
+            !requests.some((r) => r.vehicleId === v.id),
+        );
   for (const driver of db.drivers) {
     const isFree =
-      driver.id !== exceptDriverId && driver.state === "APPROVED" && driver.isOnline && isDriverFree(db.bookings, driver.id, booking.range, booking.id);
+      (!onlyDriverId || driver.id === onlyDriverId) &&
+      driver.state === "APPROVED" &&
+      driver.isOnline &&
+      !hasRefused(db, booking.id, driver.id) &&
+      !requests.some((r) => r.driverId === driver.id) &&
+      !(booking.mode === "CAB" && isDriving(db, driver.id)) &&
+      isDriverFree(db.bookings, driver.id, booking.range, booking.id);
     const vehicle = isFree && vehicles.find((v) => v.partnerId === driver.partnerId);
     if (vehicle) return { driverId: driver.id, vehicleId: vehicle.id };
   }
   return undefined;
 }
 
-function assignDriver(db: Database, booking: Exclude<Booking, { mode: "SELF_DRIVE" }>, at: string, exceptDriverId?: string): Booking {
+function assignDriver(db: Database, booking: TripWithDriver, at: string): Booking {
   // For a cab, the demo setting decides when the search ends (see catchUp).
   const isNobodyFree = booking.mode === "HOURLY" && db.settings.noDriverFound;
-  const pick = isNobodyFree ? undefined : pickDriver(db, booking, exceptDriverId);
+  const pick = isNobodyFree ? undefined : pickDriver(db, booking);
   if (!pick) {
     if (booking.mode === "CAB") return saveBooking(db, moveBooking(booking, "NO_DRIVER_FOUND", at));
     return cancelBooking(db, booking, at, "NO_DRIVER");
@@ -68,18 +93,72 @@ function assignDriver(db: Database, booking: Exclude<Booking, { mode: "SELF_DRIV
   return saveBooking(db, moveBooking({ ...booking, ...pick, startCode: startCode(db) }, "DRIVER_ASSIGNED", at));
 }
 
-export function startDriverSearch(db: Database, bookingId: string, now: Date, exceptDriverId?: string) {
-  db.driverSearches.push({ bookingId, endsAt: new Date(now.getTime() + DRIVER_SEARCH_MS).toISOString(), exceptDriverId });
+const later = (now: Date, ms: number) => new Date(now.getTime() + ms).toISOString();
+const endSearch = (db: Database, bookingId: string) => void (db.driverSearches = db.driverSearches.filter((s) => s.bookingId !== bookingId));
+
+/** Asks one driver, who can answer until the time is up. */
+export function sendRequest(db: Database, bookingId: string, request: { driverId: string; vehicleId: string }, now: Date) {
+  db.driverSearches.push({ bookingId, endsAt: later(now, REQUEST_MS), request });
 }
 
-/** The driver can't come. The trip goes back to searching, with the same price. */
-export function cancelByDriver(db: Database, bookingId: string, now: Date): Booking {
+export function startDriverSearch(db: Database, bookingId: string, now: Date) {
   const booking = findBooking(db, bookingId);
-  if (booking.mode !== "CAB" || !booking.driverId) return fail("INVALID_STATE", "This booking has no driver to cancel");
+  if (booking.mode !== "CAB" || db.settings.driversAnswer === "AUTO" || db.settings.noDriverFound) {
+    db.driverSearches.push({ bookingId, endsAt: later(now, DRIVER_SEARCH_MS) });
+    return;
+  }
+  const request = pickDriver(db, booking);
+  if (request) sendRequest(db, bookingId, request, now);
+  else saveBooking(db, moveBooking(booking, "NO_DRIVER_FOUND", now.toISOString()));
+}
+
+/** For the demo: open requests are no longer for one driver, because drivers answer by themselves again. */
+export function releaseRequests(db: Database, now: Date) {
+  const open = db.driverSearches.filter((s) => s.request);
+  for (const { bookingId } of open) {
+    endSearch(db, bookingId);
+    startDriverSearch(db, bookingId, now);
+  }
+}
+
+/** The open request for this driver, if there is one. */
+export const findRequest = (db: Database, driverId: string) => db.driverSearches.find((s) => s.request?.driverId === driverId);
+
+/** A no, or no answer in time. The next driver is asked. */
+export function refuseRequest(db: Database, bookingId: string, driverId: string, now: Date) {
+  db.refusals.push({ bookingId, driverId });
+  endSearch(db, bookingId);
+  startDriverSearch(db, bookingId, now);
+}
+
+/** The driver takes the trip. Fails when the car or the driver isn't free any more. */
+export function acceptRequest(db: Database, bookingId: string, driverId: string, at: string): Booking {
+  const booking = findBooking(db, bookingId);
+  if (booking.mode !== "CAB") return fail("INVALID_STATE", "Only cab trips have requests");
+  const pick = pickDriver(db, booking, driverId) ?? fail("REQUEST_CLOSED", "The car or the driver isn't free any more");
+  endSearch(db, bookingId);
+  return saveBooking(db, moveBooking({ ...booking, ...pick, startCode: startCode(db) }, "DRIVER_ASSIGNED", at));
+}
+
+/** An hourly booking keeps its car, so only another driver of the same partner can take over. Without one it is cancelled. */
+function replaceHourlyDriver(db: Database, booking: HourlyBooking, at: string): Booking {
+  if (booking.state !== "DRIVER_ASSIGNED") return fail("INVALID_STATE", "The trip has started or is over");
+  const next = db.settings.noDriverFound ? undefined : pickDriver(db, booking);
+  if (!next) return cancelBooking(db, booking, at, "NO_DRIVER");
+  // The old driver may know the old code.
+  db.sequence += 1;
+  return saveBooking(db, { ...booking, ...next, startCode: startCode(db) });
+}
+
+/** The driver can't come. A cab trip goes back to searching, with the same price. */
+export function cancelByDriver(db: Database, bookingId: string, now: Date) {
+  const booking = findBooking(db, bookingId);
+  if (booking.mode === "SELF_DRIVE" || !booking.driverId) return fail("INVALID_STATE", "This booking has no driver to cancel");
+  db.refusals.push({ bookingId, driverId: booking.driverId });
+  if (booking.mode === "HOURLY") return void replaceHourlyDriver(db, booking, now.toISOString());
   const withoutDriver = { ...booking, driverId: undefined, vehicleId: undefined, startCode: undefined };
-  const searching = saveBooking(db, moveBooking(withoutDriver, "SEARCHING_DRIVER", now.toISOString()));
-  startDriverSearch(db, bookingId, now, booking.driverId);
-  return searching;
+  saveBooking(db, moveBooking(withoutDriver, "SEARCHING_DRIVER", now.toISOString()));
+  startDriverSearch(db, bookingId, now);
 }
 
 /** Records a successful payment. A booking that was waiting for it becomes confirmed. */
@@ -130,6 +209,7 @@ export function cancelBooking(
   if (payment?.state === "PROCESSING") fail("INVALID_STATE", "A payment is still processing");
   const withReason = booking.mode === "HOURLY" ? { ...booking, cancelReason } : booking;
   const cancelled = saveBooking(db, moveBooking(withReason, "CANCELLED", at));
+  endSearch(db, booking.id);
   if (payment?.state === "SUCCEEDED") {
     savePayment(db, { ...movePayment(payment, "REFUNDED", at), refundedPaise: payment.amountPaise });
   }
@@ -176,9 +256,9 @@ function finishDepositRefund(db: Database, booking: Booking, at: string) {
 }
 
 /** Compares the real use with the estimate. Money that is too much goes back at once. */
-function finishHourly(db: Database, booking: HourlyBooking, at: string): Booking {
+export function finishHourly(db: Database, booking: HourlyBooking, at: string, reportedKm?: number): Booking {
   const payment = findPayment(db, booking) ?? fail("INVALID_STATE", "This booking was never paid");
-  const finalBill = toFinalBill(booking, payment.amountPaise, db.settings.tripEnd);
+  const finalBill = toFinalBill(booking, payment.amountPaise, db.settings.tripEnd, reportedKm);
   if (finalBill.differencePaise < 0) {
     savePayment(db, { ...movePayment(payment, "PARTIALLY_REFUNDED", at), refundedPaise: -finalBill.differencePaise });
   }
@@ -197,9 +277,8 @@ export function advanceBooking(db: Database, bookingId: string, at: string): Boo
     return findBooking(db, bookingId);
   }
   if (next === "DRIVER_ASSIGNED" && booking.mode !== "SELF_DRIVE") {
-    const search = db.driverSearches.find((s) => s.bookingId === bookingId);
-    db.driverSearches = db.driverSearches.filter((s) => s !== search);
-    return assignDriver(db, booking, at, search?.exceptDriverId);
+    endSearch(db, bookingId);
+    return assignDriver(db, booking, at);
   }
   if (next === "COMPLETED" && booking.mode === "HOURLY") return finishHourly(db, booking, at);
   const moved = saveBooking(db, moveBooking(booking, next, at));
@@ -243,10 +322,11 @@ export function catchUp(db: Database, now: Date) {
 
   const finished = db.driverSearches.filter((s) => passed(s.endsAt));
   db.driverSearches = db.driverSearches.filter((s) => !passed(s.endsAt));
-  for (const { bookingId, exceptDriverId } of finished) {
+  for (const { bookingId, request } of finished) {
     const booking = findBooking(db, bookingId);
     if (booking.mode !== "CAB" || booking.state !== "SEARCHING_DRIVER") continue;
-    if (db.settings.noDriverFound) saveBooking(db, moveBooking(booking, "NO_DRIVER_FOUND", at));
-    else assignDriver(db, booking, at, exceptDriverId);
+    if (request) refuseRequest(db, bookingId, request.driverId, now);
+    else if (db.settings.noDriverFound) saveBooking(db, moveBooking(booking, "NO_DRIVER_FOUND", at));
+    else assignDriver(db, booking, at);
   }
 }

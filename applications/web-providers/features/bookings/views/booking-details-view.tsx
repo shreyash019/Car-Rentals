@@ -21,7 +21,10 @@ export function BookingDetailsView({ booking }: { booking: PartnerBookingDetails
             Your earnings
           </h2>
           {earning ? (
-            <PriceBreakdown lines={earning.breakdown.lines} total={earning.breakdown.total} totalLabel={earning.label} note={earning.note} />
+            <>
+              <PriceBreakdown lines={earning.breakdown.lines} total={earning.breakdown.total} totalLabel={earning.label} note={earning.note} />
+              {earning.driverNote && <p className="text-small">{earning.driverNote}</p>}
+            </>
           ) : (
             <p className="text-muted-foreground">The customer didn&apos;t use the car, so there are no earnings.</p>
           )}

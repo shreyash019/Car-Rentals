@@ -1,7 +1,7 @@
 import type { Place, PlaceOption, Price, Vehicle, VehicleType } from "@car-rentals/contracts";
 import type { CabSearch, HourlySearch, SelfDriveSearch } from "../forms/search";
 import type { CabGateway, FleetGateway, HourlyGateway, PlaceGateway } from "../gateways";
-import { formatRange, localToUtc, utcToLocal } from "../mappers/date";
+import { formatRange, formatTime, localToUtc, utcToLocal } from "../mappers/date";
 import { paiseToRupees } from "../mappers/money";
 import { toPriceView, type PriceView } from "../mappers/price";
 import { VEHICLE_TYPE_LABELS } from "../mappers/state";
@@ -31,7 +31,13 @@ export type CabOffersView = {
   offers: OfferView[];
 };
 
-export type HourlyOffersView = { pickup: string; when: string; offers: OfferView[] };
+export type HourlyOffersView = {
+  pickup: string;
+  when: string;
+  /** e.g. "10:42 am". Missing when no car is free. */
+  validUntil?: string;
+  offers: OfferView[];
+};
 
 export type CarView = {
   id: string;
@@ -122,7 +128,12 @@ export function createSearchService({ places, fleet, cab, hourly }: SearchGatewa
       if (isPast(startUtc)) return null;
       const range = { start: startUtc, end: new Date(Date.parse(startUtc) + minutes * MINUTE_MS).toISOString() };
       const quotes = await hourly.getQuotes({ pickup: toPlace(place), range, expectedKm: km });
-      return { pickup: place.label, when: formatRange(range), offers: quotes.map((q) => toOffer(q)) };
+      return {
+        pickup: place.label,
+        when: formatRange(range),
+        validUntil: quotes[0] && formatTime(quotes[0].expiresAt),
+        offers: quotes.map((q) => toOffer(q)),
+      };
     },
 
     /** Without a search, every car. */

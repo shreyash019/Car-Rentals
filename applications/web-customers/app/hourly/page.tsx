@@ -9,7 +9,7 @@ export default function Page() {
   return (
     <main className="page-container section stack flex-1">
       <h1>Hourly, with a driver</h1>
-      <p className="max-w-2xl text-muted-foreground">Tell us when you need the car and compare prices. Online booking opens soon.</p>
+      <p className="max-w-2xl text-muted-foreground">Tell us when you need the car and compare prices.</p>
       <SearchCard>
         <Suspense fallback={<SearchFormSkeleton fields={4} />}>
           <HourlySearchForm />

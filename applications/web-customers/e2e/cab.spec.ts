@@ -1,23 +1,13 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-
-/** Opens the demo controls, does something there, and closes them again. */
-async function inDemoControls(page: Page, action: (panel: Locator) => Promise<unknown>) {
-  await page.getByRole("button", { name: "Demo controls" }).click();
-  const panel = page.getByRole("dialog", { name: "Demo controls" });
-  await action(panel);
-  await page.keyboard.press("Escape");
-  await expect(panel).toBeHidden();
-}
+import { heading, inDemoControls, logInWithSample } from "./helpers";
 
 const press = (name: string) => (panel: Locator) => panel.getByRole("button", { name }).click();
-const heading = (page: Page, name: string) => page.getByRole("heading", { name });
 
 async function bookSedan(page: Page) {
   await page.goto("/cab?pickup=station&drop=market");
   await page.getByRole("link", { name: "Choose Sedan" }).click();
   await page.getByRole("link", { name: "Log in to confirm" }).click();
-  await page.getByRole("button", { name: "Fill in a sample login" }).click();
-  await page.locator("form").getByRole("button", { name: "Log in" }).click();
+  await logInWithSample(page);
   await page.getByRole("button", { name: "Confirm Sedan" }).click();
   await expect(heading(page, "Finding a driver")).toBeVisible();
 }

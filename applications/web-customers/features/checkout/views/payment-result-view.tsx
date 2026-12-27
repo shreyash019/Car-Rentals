@@ -2,7 +2,16 @@ import Link from "next/link";
 import type { CheckoutView } from "@car-rentals/core";
 import { AlertTriangleIcon, CheckCircleIcon, EmptyState, Spinner, buttonVariants } from "@car-rentals/ui";
 
-export function PaymentResultView({ bookingId, status, total }: Pick<CheckoutView, "bookingId" | "status" | "total">) {
+type PaymentResultViewProps = Pick<CheckoutView, "bookingId" | "status" | "mode" | "total" | "payBy">;
+
+/** A cab is paid after the trip, the other modes before it. */
+const PAID: Record<CheckoutView["mode"], string> = {
+  CAB: "Thank you. Your receipt is ready, and you can rate your driver there.",
+  HOURLY: "Your booking is confirmed. Open it before the trip starts to see your driver.",
+  SELF_DRIVE: "Your booking is confirmed.",
+};
+
+export function PaymentResultView({ bookingId, status, mode, total, payBy }: PaymentResultViewProps) {
   const details = (
     <Link href={`/bookings/${bookingId}`} className={buttonVariants({ variant: "outline" })}>
       See the booking
@@ -16,11 +25,18 @@ export function PaymentResultView({ bookingId, status, total }: Pick<CheckoutVie
           icon={<CheckCircleIcon className="size-8" />}
           classNames={{ icon: "bg-success-subtle text-success-subtle-foreground" }}
           title={`You paid ${total}`}
-          description="Thank you. Your receipt is ready, and you can rate your driver there."
+          description={PAID[mode]}
           action={
-            <Link href={`/bookings/${bookingId}/receipt`} className={buttonVariants()}>
-              See the receipt
-            </Link>
+            <>
+              {mode !== "CAB" && (
+                <Link href={`/bookings/${bookingId}`} className={buttonVariants()}>
+                  See the booking
+                </Link>
+              )}
+              <Link href={`/bookings/${bookingId}/receipt`} className={buttonVariants({ variant: mode === "CAB" ? "primary" : "outline" })}>
+                See the receipt
+              </Link>
+            </>
           }
         />
       );
@@ -41,7 +57,7 @@ export function PaymentResultView({ bookingId, status, total }: Pick<CheckoutVie
           icon={<AlertTriangleIcon className="size-8" />}
           classNames={{ icon: "bg-danger-subtle text-danger-subtle-foreground" }}
           title="The payment didn't go through"
-          description={`${total} is still open. You can try again.`}
+          description={payBy ? `${total} is still open. We keep your car until ${payBy}.` : `${total} is still open. You can try again.`}
           action={
             <Link href={`/checkout/${bookingId}`} className={buttonVariants()}>
               Try again

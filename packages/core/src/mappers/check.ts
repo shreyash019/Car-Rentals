@@ -1,6 +1,6 @@
 import { REQUIRED_DOCUMENTS, type CheckState, type CheckSubject, type DocumentRecord } from "@car-rentals/contracts";
 import { formatDateTime } from "./date";
-import { CHECK_STATE_VIEWS, type StateView } from "./state";
+import { BLOCKED_VIEW, CHECK_STATE_VIEWS, type StateView } from "./state";
 
 export type PaperView = {
   kind: DocumentRecord["kind"];
@@ -22,6 +22,8 @@ export type CheckView = {
   canSend: boolean;
   isBeingChecked: boolean;
   isApproved: boolean;
+  /** By an admin. `title` and `message` say why. */
+  isBlocked: boolean;
 };
 
 export const PAPER_LABELS: Record<DocumentRecord["kind"], string> = {
@@ -58,10 +60,16 @@ const TEXTS: Record<CheckSubject["type"], (reason: string) => Texts> = {
   }),
 };
 
-type Checked = { state: CheckState; rejectionReason?: string };
+const BLOCKED_TITLES: Record<CheckSubject["type"], string> = {
+  PARTNER: "Your business is blocked",
+  DRIVER: "This driver is blocked",
+  VEHICLE: "This car is blocked",
+};
 
-export function toCheckView(subject: CheckSubject, { state, rejectionReason }: Checked, documents: DocumentRecord[]): CheckView {
-  const [title, message] = TEXTS[subject.type](rejectionReason ?? "We couldn't approve this.")[state];
+type Checked = { state: CheckState; rejectionReason?: string; blockedReason?: string };
+
+export function toCheckView(subject: CheckSubject, { state, rejectionReason, blockedReason }: Checked, documents: DocumentRecord[]): CheckView {
+  const [title, message] = blockedReason ? [BLOCKED_TITLES[subject.type], blockedReason] : TEXTS[subject.type](rejectionReason ?? "We couldn't approve this.")[state];
   const papers = REQUIRED_DOCUMENTS[subject.type].map((kind): PaperView => {
     const document = documents.find((d) => d.kind === kind);
     return { kind, label: PAPER_LABELS[kind], file: document && { name: document.fileName, time: formatDateTime(document.updatedAt) } };
@@ -69,7 +77,7 @@ export function toCheckView(subject: CheckSubject, { state, rejectionReason }: C
   const canEdit = state === "DRAFT" || state === "REJECTED";
   return {
     subject,
-    state: CHECK_STATE_VIEWS[state],
+    state: blockedReason ? BLOCKED_VIEW : CHECK_STATE_VIEWS[state],
     title,
     message,
     papers,
@@ -77,5 +85,6 @@ export function toCheckView(subject: CheckSubject, { state, rejectionReason }: C
     canSend: canEdit && papers.every((p) => p.file),
     isBeingChecked: state === "SUBMITTED" || state === "IN_REVIEW",
     isApproved: state === "APPROVED",
+    isBlocked: blockedReason !== undefined,
   };
 }

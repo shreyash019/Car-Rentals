@@ -28,7 +28,7 @@ export async function inDemoControls(page: Page, action: (panel: Locator) => Pro
 
 export const actAs = (page: Page, name: string) => inDemoControls(page, (panel) => panel.getByLabel("Use the site as").selectOption({ label: name }));
 
-/** An admin checks something. That is part of the demo controls until the admin pages exist. */
+/** An admin checks something. The demo controls can do it too, without another login. */
 export const check = (page: Page, name: string, result: "Check passed" | "Check failed") =>
   inDemoControls(page, async (panel) => {
     await panel.getByLabel("Partner, driver or car to check").selectOption({ label: name });

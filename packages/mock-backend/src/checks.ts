@@ -72,11 +72,13 @@ export function submitForCheck(db: Database, subject: CheckSubject, at: string) 
   moveSubject(db, subject, "SUBMITTED", at);
 }
 
-/** What an admin will do in step F10. Until then the demo panel does it. */
-export function reviewCheck(db: Database, subject: CheckSubject, isApproved: boolean, at: string) {
+/** An admin decides. The demo panel uses a sample reason. */
+export function reviewCheck(db: Database, subject: CheckSubject, isApproved: boolean, at: string, reason = SAMPLE_REASONS[subject.type]) {
   if (findSubject(db, subject).state === "SUBMITTED") moveSubject(db, subject, "IN_REVIEW", at);
-  moveSubject(db, subject, isApproved ? "APPROVED" : "REJECTED", at, isApproved ? undefined : SAMPLE_REASONS[subject.type]);
+  moveSubject(db, subject, isApproved ? "APPROVED" : "REJECTED", at, isApproved ? undefined : reason);
 }
+
+export const isWaiting = (state: CheckState) => state === "SUBMITTED" || state === "IN_REVIEW";
 
 export type OpenCheck = CheckSubject & { name: string; state: CheckState };
 
@@ -88,7 +90,7 @@ export function findOpenChecks(db: Database): OpenCheck[] {
     ...db.vehicles.map(({ id, name, plate, state }) => ({ type: "VEHICLE" as const, id, name: `${name}, ${plate}`, state })),
   ];
   const sentAt = (check: OpenCheck) => Math.max(0, ...documentsOf(db, check).map((d) => Date.parse(d.updatedAt)));
-  return all.filter(({ state }) => state === "SUBMITTED" || state === "IN_REVIEW").sort((a, b) => sentAt(b) - sentAt(a));
+  return all.filter(({ state }) => isWaiting(state)).sort((a, b) => sentAt(b) - sentAt(a));
 }
 
 export function startChecks(db: Database, now: Date) {

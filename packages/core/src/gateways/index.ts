@@ -1,5 +1,16 @@
 import type {
+  AdminBooking,
+  AdminBookingDetails,
+  AdminCheck,
+  AdminCustomer,
+  AdminDeposit,
+  AdminDriver,
+  AdminPartner,
+  AdminPayment,
+  AdminSupportRequest,
+  AdminVehicle,
   AnswerRequest,
+  AuditEntry,
   BlockedTime,
   BlockTime,
   Booking,
@@ -8,9 +19,12 @@ import type {
   CabBooking,
   CabQuote,
   CabQuoteRequest,
+  CancelForCustomer,
   Centre,
+  CentreInput,
   CheckSubject,
   CreateBooking,
+  DecideCheck,
   DocumentRecord,
   DriverAccount,
   DriverEarnings,
@@ -30,6 +44,7 @@ import type {
   Notification,
   NotificationPreferences,
   Offer,
+  OfferInput,
   PartnerAccount,
   PartnerBooking,
   PartnerBookingDetails,
@@ -41,16 +56,21 @@ import type {
   Rates,
   RateTrip,
   Register,
+  ReportProblem,
   RequestPasswordReset,
   ResetPassword,
   SaveDocument,
   SaveLicence,
+  SaveRates,
   SelfDriveBooking,
   SelfDriveQuote,
   SelfDriveQuoteRequest,
+  SetBlocked,
   SetOnline,
   StartTrip,
   SubmitLicence,
+  SupportReply,
+  SupportRequest,
   TimeRange,
   TripLocation,
   UpdateBusiness,
@@ -169,6 +189,19 @@ export interface NotificationGateway {
   savePreferences(input: NotificationPreferences): Promise<NotificationPreferences>;
 }
 
+/** Problems of the current customer. */
+export interface SupportGateway {
+  /** Latest change first. */
+  listRequests(): Promise<SupportRequest[]>;
+  getRequest(requestId: string): Promise<SupportRequest>;
+  /** `bookingId` must be a booking of the customer. */
+  report(input: ReportProblem, idempotencyKey: string): Promise<SupportRequest>;
+  /** Opens an answered problem again. Fails with INVALID_STATE when it is closed. */
+  reply(requestId: string, input: SupportReply, idempotencyKey: string): Promise<SupportRequest>;
+  /** The problem is solved. Doing it twice changes nothing. */
+  close(requestId: string): Promise<SupportRequest>;
+}
+
 /** Works without login. */
 export interface InfoGateway {
   getRates(): Promise<Rates>;
@@ -251,6 +284,70 @@ export interface DriverTripGateway {
   getEarnings(): Promise<DriverEarnings>;
 }
 
+// The admin gateways need an admin. Every change is written to the history in the same step.
+// Where there is no idempotency key, the request names the result, so doing it twice changes nothing.
+
+export interface AdminCheckGateway {
+  /** Everything that waits for an answer, the longest wait first. */
+  listChecks(): Promise<AdminCheck[]>;
+  /** Also when it is already decided. */
+  getCheck(checkId: string): Promise<AdminCheck>;
+  /** Fails with INVALID_STATE when it wasn't sent, or was decided the other way. */
+  decide(checkId: string, input: DecideCheck): Promise<AdminCheck>;
+}
+
+export interface AdminPeopleGateway {
+  /** Every list has the newest first. */
+  listPartners(): Promise<AdminPartner[]>;
+  getPartner(partnerId: string): Promise<AdminPartner>;
+  listDrivers(): Promise<AdminDriver[]>;
+  getDriver(driverId: string): Promise<AdminDriver>;
+  listVehicles(): Promise<AdminVehicle[]>;
+  getVehicle(vehicleId: string): Promise<AdminVehicle>;
+  listCustomers(): Promise<AdminCustomer[]>;
+  getCustomer(customerId: string): Promise<AdminCustomer>;
+  /** Stops new bookings and trips. What is already booked stays. */
+  setBlocked(input: SetBlocked): Promise<void>;
+}
+
+export interface AdminBookingGateway {
+  /** Newest first. */
+  listBookings(): Promise<AdminBooking[]>;
+  getBooking(bookingId: string): Promise<AdminBookingDetails>;
+  /** Before the start, with everything paid back. Fails with INVALID_STATE later, or while a payment is processing. */
+  cancelBooking(bookingId: string, input: CancelForCustomer, idempotencyKey: string): Promise<AdminBookingDetails>;
+  /** Newest first. */
+  listPayments(): Promise<AdminPayment[]>;
+  /** Latest change first. */
+  listDeposits(): Promise<AdminDeposit[]>;
+}
+
+export interface AdminSettingsGateway {
+  /** For new prices only. Every rate is at least ₹1. */
+  saveRates(input: SaveRates): Promise<Rates>;
+  /** Bookings that exist keep their times. */
+  saveCentre(centreId: string, input: CentreInput): Promise<Centre>;
+  /** Also those that have ended. Newest first. */
+  listOffers(): Promise<Offer[]>;
+  /** Fails with OFFER_CODE_TAKEN when the code was ever used. */
+  createOffer(input: OfferInput, idempotencyKey: string): Promise<Offer>;
+  endOffer(offerId: string): Promise<Offer>;
+}
+
+export interface AdminSupportGateway {
+  /** Latest change first. */
+  listRequests(): Promise<AdminSupportRequest[]>;
+  getRequest(requestId: string): Promise<AdminSupportRequest>;
+  /** Fails with INVALID_STATE when it is closed. */
+  answer(requestId: string, input: SupportReply, idempotencyKey: string): Promise<AdminSupportRequest>;
+  close(requestId: string): Promise<AdminSupportRequest>;
+}
+
+/** What admins did, newest first. It can only be read. */
+export interface AdminAuditGateway {
+  listEntries(): Promise<AuditEntry[]>;
+}
+
 export type Gateways = {
   session: SessionGateway;
   places: PlaceGateway;
@@ -270,4 +367,11 @@ export type Gateways = {
   partnerWork: PartnerWorkGateway;
   driver: DriverGateway;
   driverTrips: DriverTripGateway;
+  support: SupportGateway;
+  adminChecks: AdminCheckGateway;
+  adminPeople: AdminPeopleGateway;
+  adminBookings: AdminBookingGateway;
+  adminSettings: AdminSettingsGateway;
+  adminSupport: AdminSupportGateway;
+  adminAudit: AdminAuditGateway;
 };

@@ -1,0 +1,128 @@
+import { actAs, day, expect, openFromMenu, test, waitForMessagesToClose } from "./all-apps";
+
+const PAPER = { name: "sample.png", mimeType: "image/png", buffer: Buffer.from("sample") };
+
+test("an admin approves a new partner and a car, and a customer finds it", async ({ page }) => {
+  await page.goto("/providers");
+  await actAs(page, "Partner: Leela Nair");
+  await page.goto("/providers/vehicles/new");
+  await page.getByLabel("Make and model").fill("Jaguar XE");
+  await page.getByLabel("Number plate").fill("xx 00 zz 0001");
+  await page.getByLabel(/^Type/).selectOption({ label: "Premium" });
+  await page.getByLabel(/^Year/).selectOption({ index: 1 });
+  await page.getByLabel(/^Seats/).selectOption({ label: "5" });
+  await page.getByLabel(/^Gearbox/).selectOption({ label: "Automatic" });
+  await page.getByLabel(/^Fuel/).selectOption({ label: "Petrol" });
+  await page.getByLabel(/^Centre/).selectOption({ label: "Airport Centre" });
+  await page.getByLabel(/^Self-drive price/).fill("7500");
+  await page.getByRole("button", { name: "Add car" }).click();
+  await expect(page.getByText("The car is added")).toBeVisible();
+  await waitForMessagesToClose(page);
+  await page.getByLabel("Vehicle registration").setInputFiles(PAPER);
+  await expect(page.getByText(/^Added: sample\.png/)).toHaveCount(1);
+  await page.getByLabel("Insurance").setInputFiles(PAPER);
+  await expect(page.getByText(/^Added: sample\.png/)).toHaveCount(2);
+  await page.getByRole("button", { name: "Send for a check" }).click();
+  await expect(page.getByText("We have the papers")).toBeVisible();
+
+  // Now with a real login. The page that was asked for opens afterwards.
+  await actAs(page, "Nobody (logged out)");
+  await page.goto("/admin/partners/verify");
+  await page.getByRole("link", { name: "Log in" }).click();
+  await page.getByRole("button", { name: "Fill in a sample login" }).click();
+  await page.getByRole("button", { name: "Log in" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Checks" })).toBeVisible();
+  for (const name of ["Jaguar XE", "Coastal Drives"]) {
+    await openFromMenu(page, "Checks");
+    await page.getByRole("link", { name }).click();
+    await page.getByRole("button", { name: "Approve", exact: true }).click();
+    await expect(page.getByText(`${name} is approved`)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Approve", exact: true })).toBeHidden();
+    await waitForMessagesToClose(page);
+  }
+
+  await actAs(page, "Customer: Priya Sharma");
+  const search = `/self-drive?start=${day(60)}T10%3A00&end=${day(62)}T10%3A00&type=PREMIUM`;
+  await page.goto(search);
+  await expect(page.getByRole("link", { name: "Jaguar XE" })).toBeVisible();
+
+  // Blocking the partner hides the car again.
+  await actAs(page, "Admin: Maya Pinto");
+  await page.goto("/admin/partners/accounts?q=coastal");
+  await page.getByRole("link", { name: "Coastal Drives" }).click();
+  await page.getByRole("button", { name: "Block", exact: true }).click();
+  await page.getByLabel(/^Reason/).fill("Two cars were not at the centre in time.");
+  await page.getByRole("button", { name: "Block now" }).click();
+  await expect(page.getByText("Blocked now")).toBeVisible();
+  await actAs(page, "Customer: Priya Sharma");
+  await page.goto(search);
+  await expect(page.getByRole("link", { name: "BMW 3 Series" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Jaguar XE" })).toBeHidden();
+});
+
+test("an admin changes a price, which changes new prices and no booking", async ({ page }) => {
+  await page.goto("/");
+  await actAs(page, "Admin: Maya Pinto");
+  await page.goto("/admin/bookings?tab=past&mode=CAB&q=Priya");
+  await page.getByRole("link", { name: "Cab" }).first().click();
+  const money = page.getByRole("region", { name: "Price and payments" });
+  await expect(money).toBeVisible();
+  const before = await money.innerText();
+  const bookingUrl = page.url();
+
+  await openFromMenu(page, "Prices");
+  const sedan = page.getByRole("region", { name: "Cab" }).getByRole("group", { name: "Sedan" });
+  await expect(sedan.getByLabel("Base fare")).toHaveValue("60");
+  await sedan.getByLabel("Base fare").fill("99.50");
+  await page.getByRole("button", { name: "Save prices" }).click();
+  await expect(page.getByText("The new prices are saved")).toBeVisible();
+  await waitForMessagesToClose(page);
+
+  await openFromMenu(page, "History");
+  await expect(page.getByText("Cab, Sedan, base fare: ₹60 → ₹99.50")).toBeVisible();
+  await page.goto(bookingUrl);
+  await expect(money).toBeVisible();
+  expect(await money.innerText()).toBe(before);
+
+  await actAs(page, "Customer: Priya Sharma");
+  await page.goto("/pricing");
+  await expect(page.getByRole("row", { name: /Sedan.*₹99\.50/ })).toBeVisible();
+});
+
+test("a customer reports a problem, an admin answers, and the customer sees it", async ({ page }) => {
+  await page.goto("/");
+  await actAs(page, "Customer: Priya Sharma");
+  await page.goto("/bookings/booking-6");
+  await page.getByRole("link", { name: "Report a problem" }).click();
+  await page.getByLabel(/What is it about/).selectOption({ label: "A driver" });
+  await page.getByLabel(/What happened/).fill("The driver took a much longer way.");
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(page.getByText("Waiting for an answer")).toBeVisible();
+  await waitForMessagesToClose(page);
+
+  await actAs(page, "Admin: Maya Pinto");
+  await page.goto("/admin");
+  const problems = page.getByRole("region", { name: /^Problems without an answer/ });
+  await expect(problems.getByText("The driver took a much longer way.")).toBeVisible();
+  await problems.getByRole("link", { name: "Priya Sharma" }).click();
+  await page.getByLabel("Answer", { exact: true }).fill("We are sorry. We talk to the driver today.");
+  await page.getByRole("button", { name: "Send answer" }).click();
+  await expect(page.getByText("Answered", { exact: true })).toBeVisible();
+
+  await actAs(page, "Customer: Priya Sharma");
+  await page.goto("/account/notifications");
+  await page.getByRole("link", { name: "We answered your problem" }).first().click();
+  await expect(page.getByText("We are sorry. We talk to the driver today.")).toBeVisible();
+  await page.getByRole("button", { name: "My problem is solved" }).click();
+  await expect(page.getByText("This problem is closed.")).toBeVisible();
+});
+
+test("centre staff see only a note, and customers nothing", async ({ page }) => {
+  await page.goto("/admin");
+  await expect(page.getByText("Log in to see this page")).toBeVisible();
+  await actAs(page, "Centre staff: Rahul Sen");
+  await expect(page.getByText("Hello Rahul Sen, your pages aren't ready yet")).toBeVisible();
+  await actAs(page, "Customer: Priya Sharma");
+  await expect(page.getByRole("heading", { name: "This page is for admins" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Checks" })).toHaveCount(0);
+});

@@ -1,4 +1,8 @@
 import type { Gateways } from "../gateways";
+import { createAdminBookingService } from "./admin-booking-service";
+import { createAdminOverviewService } from "./admin-overview-service";
+import { createAdminPeopleService } from "./admin-people-service";
+import { createAdminSettingsService } from "./admin-settings-service";
 import { createBookingService } from "./booking-service";
 import { createCabService } from "./cab-service";
 import { createCentreService } from "./centre-service";
@@ -16,16 +20,25 @@ import { createPaymentService } from "./payment-service";
 import { createSearchService } from "./search-service";
 import { createSelfDriveService } from "./self-drive-service";
 import { createSessionService } from "./session-service";
+import { createAdminSupportService, createSupportService } from "./support-service";
 import { createTripService } from "./trip-service";
 
 /** Each feature step adds its own service here. */
 export function createServices(gateways: Gateways, now: () => Date = () => new Date()) {
+  const adminPeople = createAdminPeopleService(gateways.adminPeople, gateways.adminChecks);
+  const adminBookings = createAdminBookingService(gateways.adminBookings, gateways.fleet);
+  const adminSupport = createAdminSupportService(gateways.adminSupport);
   return {
+    adminBookings,
+    adminOverview: createAdminOverviewService({ people: adminPeople, bookings: adminBookings, support: adminSupport }, gateways.adminAudit),
+    adminPeople,
+    adminSettings: createAdminSettingsService(gateways.adminSettings, gateways.info, gateways.fleet, now),
+    adminSupport,
     bookings: createBookingService(gateways.bookings, gateways.payments, gateways.fleet),
     cab: createCabService(gateways.cab),
     centres: createCentreService(gateways.fleet),
     driver: createDriverService(gateways.driver),
-    driverTrips: createDriverTripService(gateways.driverTrips, gateways.tracking),
+    driverTrips: createDriverTripService(gateways.driverTrips, gateways.tracking, now),
     hourly: createHourlyService(gateways.hourly),
     info: createInfoService(gateways.info, gateways.fleet),
     licence: createLicenceService(gateways.documents),
@@ -38,6 +51,7 @@ export function createServices(gateways: Gateways, now: () => Date = () => new D
     search: createSearchService(gateways, now),
     selfDrive: createSelfDriveService(gateways.fleet, gateways.selfDrive, now),
     session: createSessionService(gateways.session),
+    support: createSupportService(gateways.support, now),
     trips: createTripService(gateways.bookings, gateways.tracking),
   };
 }

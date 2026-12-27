@@ -4,7 +4,7 @@ import type { ForgotPasswordForm, LoginForm, RegisterForm, ResetPasswordForm, Ve
 import type { SessionGateway } from "../gateways";
 import { toPhoneFields } from "../mappers/phone";
 
-export type SessionUserView = { id: string; name: string; firstName: string; email: string; phone: string; role: Role; roleLabel: string };
+export type SessionUserView = { id: string; name: string; firstName: string; email: string; phone: string; role: Role; roleLabel: string; blockedReason?: string };
 
 export const ROLE_LABELS: Record<Role, string> = {
   CUSTOMER: "Customer",
@@ -14,8 +14,11 @@ export const ROLE_LABELS: Record<Role, string> = {
   CENTRE_STAFF: "Centre staff",
 };
 
-export function toSessionUserView({ id, name, email, phone, role }: User): SessionUserView {
-  return { id, name, firstName: name.split(" ")[0] ?? name, email, phone, role, roleLabel: ROLE_LABELS[role] };
+export function toSessionUserView(user: User): SessionUserView {
+  const { id, name, email, phone, role } = user;
+  // Partners and drivers see it on their own pages.
+  const blockedReason = user.role === "CUSTOMER" ? user.blockedReason : undefined;
+  return { id, name, firstName: name.split(" ")[0] ?? name, email, phone, role, roleLabel: ROLE_LABELS[role], blockedReason };
 }
 
 /** Fills the profile form. */

@@ -12,12 +12,18 @@ const CANCELLABLE: ReadonlySet<BookingState> = new Set([
   "READY_FOR_PICKUP",
 ]);
 
+/** What the customer gets back. undefined when the booking can't be cancelled now. */
+export function toRefundPaise({ booking, payment }: Pick<BookingDetails, "booking" | "payment">): number | undefined {
+  if (!CANCELLABLE.has(booking.state) || payment?.state === "PROCESSING") return undefined;
+  return payment?.state === "SUCCEEDED" ? payment.amountPaise : 0;
+}
+
 /**
  * What cancelling means for the customer's money. Missing when the booking can't be cancelled now.
  * For showing the right screen. The backend decides whether it is really allowed.
  */
-export function toCancelNote({ booking, payment }: Pick<BookingDetails, "booking" | "payment">): string | undefined {
-  if (!CANCELLABLE.has(booking.state) || payment?.state === "PROCESSING") return undefined;
-  if (payment?.state !== "SUCCEEDED") return "You haven't paid anything yet.";
-  return `You get ${formatPaise(payment.amountPaise)} back.`;
+export function toCancelNote(details: Pick<BookingDetails, "booking" | "payment">): string | undefined {
+  const refund = toRefundPaise(details);
+  if (refund === undefined) return undefined;
+  return refund > 0 ? `You get ${formatPaise(refund)} back.` : "You haven't paid anything yet.";
 }

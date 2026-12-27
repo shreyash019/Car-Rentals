@@ -34,6 +34,7 @@ export default defineConfig({
       },
       app("web-customers"),
       app("web-providers"),
+      app("web-admin"),
     ],
   },
 });

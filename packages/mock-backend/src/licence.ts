@@ -32,12 +32,12 @@ export function submitLicence(db: Database, userId: string, fileName: string, at
   return saveLicence(db, { ...moveDocument(draft, "SUBMITTED", at), fileName, rejectionReason: undefined });
 }
 
-/** What an admin will do in step F10. Until then the demo panel does it. */
-export function reviewLicence(db: Database, userId: string, isApproved: boolean, at: string): DocumentRecord {
+/** An admin decides. The demo panel uses a sample reason. */
+export function reviewLicence(db: Database, userId: string, isApproved: boolean, at: string, reason = SAMPLE_REASON): DocumentRecord {
   const licence = findLicence(db, userId) ?? fail("NOT_FOUND", "This customer has no licence");
   const inReview = licence.state === "SUBMITTED" ? moveDocument(licence, "IN_REVIEW", at) : licence;
   const reviewed = moveDocument(inReview, isApproved ? "APPROVED" : "REJECTED", at);
-  return saveLicence(db, { ...reviewed, rejectionReason: isApproved ? undefined : SAMPLE_REASON });
+  return saveLicence(db, { ...reviewed, rejectionReason: isApproved ? undefined : reason });
 }
 
 export function startReviews(db: Database, now: Date) {

@@ -66,6 +66,9 @@ export function BookingDetailsView({ booking, facts, extend, cancel }: BookingDe
         </div>
         {extend}
         {cancel}
+        <Link href={`/account/problems/new?booking=${id}`} className="link self-start">
+          Report a problem
+        </Link>
       </Card>
       <Card as="section" aria-labelledby="history">
         <h2 id="history" className="text-h3">

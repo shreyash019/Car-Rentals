@@ -141,6 +141,12 @@ importers:
       '@car-rentals/ui':
         specifier: workspace:*
         version: link:../../packages/ui-package
+      '@car-rentals/web-kit':
+        specifier: workspace:*
+        version: link:../../packages/web-kit
+      '@hookform/resolvers':
+        specifier: ^7.0.29
+        version: 7.0.29(@standard-schema/spec@1.1.0)(react-hook-form@7.94.0(@types/react@19.3.0)(react@19.3.0))(zod@4.6.7)
       '@tanstack/react-query':
         specifier: 'catalog:'
         version: 5.108.10(@types/react@19.3.0)(react@19.3.0)
@@ -153,6 +159,9 @@ importers:
       react-dom:
         specifier: 19.3.0
         version: 19.3.0(react@19.3.0)
+      react-hook-form:
+        specifier: ^7.94.0
+        version: 7.94.0(@types/react@19.3.0)(react@19.3.0)
     devDependencies:
       '@tailwindcss/turbopack':
         specifier: 4.3.3

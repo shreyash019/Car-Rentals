@@ -9,3 +9,5 @@ export * from "./booking";
 export * from "./account";
 export * from "./partner";
 export * from "./driver";
+export * from "./support";
+export * from "./admin";

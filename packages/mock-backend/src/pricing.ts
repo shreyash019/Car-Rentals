@@ -3,7 +3,7 @@ import type { Place, Price, PriceLine, Rates, TimeRange, VehicleType } from "@ca
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
 
-/** Sample rates. An admin will be able to change them in step F10. */
+/** Sample rates. An admin can change them. */
 export const DEFAULT_RATES: Rates = {
   cab: {
     HATCHBACK: { basePaise: 50_00, perKmPaise: 12_00 },

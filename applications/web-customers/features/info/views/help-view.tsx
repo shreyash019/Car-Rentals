@@ -3,6 +3,7 @@ import { Accordion } from "@car-rentals/ui";
 import type { HelpTopic } from "../content/types";
 
 const MORE = [
+  { href: "/account/problems/new", label: "Report a problem" },
   { href: "/pricing", label: "Prices" },
   { href: "/cancellation-policy", label: "Cancellation policy" },
   { href: "/centres", label: "Our centres and their phone numbers" },

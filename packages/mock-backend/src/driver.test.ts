@@ -144,7 +144,7 @@ describe("a cab request", () => {
 });
 
 describe("an hourly trip", () => {
-  /** Ravi drives booking-13: it starts in 5 hours and takes 6, with 60 km. */
+  /** Ravi drives booking-13: it starts in 15 minutes and takes 6 hours, with 60 km. */
   const ID = "booking-13";
 
   it("starts with the code, and ends with the km of the driver", async () => {
@@ -161,6 +161,19 @@ describe("an hourly trip", () => {
     const { booking } = await t.gateways.bookings.getBooking(ID);
     expect(booking).toMatchObject({ state: "COMPLETED", finalBill: { usedKm: 75, usedMinutes: 360 } });
     expect((await t.payments.getCheckout(ID)).status).toBe("READY");
+  });
+
+  it("can't start earlier than 30 minutes before its time", async () => {
+    const t = asDriver(RAVI);
+    t.editData((db) => {
+      const booking = db.bookings.find((b) => b.id === ID);
+      if (booking) booking.range.start = new Date(START.getTime() + 31 * MINUTE).toISOString();
+    });
+    expect(await t.driverTrips.get(ID)).toMatchObject({ step: "WAIT", canCancel: true });
+    expect(await errorCode(t.gateways.driverTrips.start(ID, { startCode: "7350" }))).toBe("INVALID_STATE");
+    t.passTime(MINUTE);
+    await t.driverTrips.start(ID, { code: "7350" });
+    expect(t.booking(ID)?.state).toBe("IN_PROGRESS");
   });
 
   it("goes to another driver of the same partner, with a new code", async () => {

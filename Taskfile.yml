@@ -130,12 +130,13 @@ tasks:
     cmds: [pnpm exec vitest run]
 
   test:e2e:
-    desc: Build the customer and partner apps, then run full trips in a real browser (the first run downloads the browser)
-    deps: [build-webcustomers, build-webproviders]
+    desc: Build all three apps, then run full trips in a real browser (the first run downloads the browser)
+    deps: [build]
     cmds:
       - pnpm exec playwright install --only-shell chromium
       - pnpm exec playwright test -c applications/web-customers/playwright.config.ts
       - pnpm exec playwright test -c applications/web-providers/playwright.config.ts
+      - pnpm exec playwright test -c applications/web-admin/playwright.config.ts
 
   check:
     desc: Lint, type-check and test everything

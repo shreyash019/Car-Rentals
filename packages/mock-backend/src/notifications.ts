@@ -5,6 +5,7 @@ import {
   type Notification,
   type NotificationPreferences,
   type Payment,
+  type SupportRequest,
 } from "@car-rentals/contracts";
 import type { Database } from "./database";
 
@@ -39,6 +40,9 @@ function fromPayment(payment: Payment, booking: Booking): Unread[] {
 const fromLicence = ({ id, state, updatedAt }: DocumentRecord): Unread[] =>
   state === "APPROVED" || state === "REJECTED" ? [{ id: `${id}:${state}:${updatedAt}`, type: "LICENCE", result: state, createdAt: updatedAt }] : [];
 
+const fromSupport = ({ id, messages }: SupportRequest): Unread[] =>
+  messages.flatMap(({ from, at }, i) => (from === "SUPPORT" ? [{ id: `${id}:${i}`, type: "SUPPORT", requestId: id, createdAt: at }] : []));
+
 /**
  * Messages for one customer, newest first. They come from what really happened, so they can never disagree
  * with a booking. A real backend stores them when it receives an event.
@@ -53,6 +57,7 @@ export function toNotifications(db: Omit<Database, "readNotificationIds">, custo
       return booking ? fromPayment(p, booking) : [];
     }),
     ...db.documents.filter((d) => d.ownerType === "CUSTOMER" && d.ownerId === customerId && d.kind === "DRIVING_LICENCE").flatMap(fromLicence),
+    ...db.supportRequests.filter((r) => r.customerId === customerId).flatMap(fromSupport),
   ]
     .map((message) => ({ ...message, isRead: readIds.has(message.id) }))
     .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));

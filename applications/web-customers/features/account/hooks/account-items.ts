@@ -6,4 +6,5 @@ export const ACCOUNT_ITEMS = [
   { href: "/account/documents", label: "Driving licence" },
   { href: "/account/payments", label: "Payments" },
   { href: NOTIFICATIONS_HREF, label: "Notifications" },
+  { href: "/account/problems", label: "Reported problems" },
 ];

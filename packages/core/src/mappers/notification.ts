@@ -10,7 +10,7 @@ export type NotificationView = {
   time: string;
   isNew: boolean;
   /** What the message is about. */
-  about: { type: "BOOKING"; bookingId: string } | { type: "LICENCE" };
+  about: { type: "BOOKING"; bookingId: string } | { type: "LICENCE" } | { type: "SUPPORT"; requestId: string };
 };
 
 type Text = [title: string, message: string];
@@ -45,18 +45,30 @@ function toText(notification: Notification): Text {
       return notification.result === "APPROVED"
         ? ["Your driving licence is approved", "You can book self-drive cars now."]
         : ["Your driving licence wasn't approved", "Open it to see why, and send a new one."];
+    case "SUPPORT":
+      return ["We answered your problem", "Open it to read the answer, or to write back."];
+  }
+}
+
+function toAbout(notification: Notification): NotificationView["about"] {
+  switch (notification.type) {
+    case "LICENCE":
+      return { type: "LICENCE" };
+    case "SUPPORT":
+      return { type: "SUPPORT", requestId: notification.requestId };
+    default:
+      return { type: "BOOKING", bookingId: notification.bookingId };
   }
 }
 
 export function toNotificationView(notification: Notification): NotificationView {
   const [title, text] = toText(notification);
-  const isLicence = notification.type === "LICENCE";
   return {
     id: notification.id,
     title,
-    message: isLicence ? text : `${MODE_LABELS[notification.mode]}, ${formatDateTime(notification.startsAt)}. ${text}`,
+    message: "mode" in notification ? `${MODE_LABELS[notification.mode]}, ${formatDateTime(notification.startsAt)}. ${text}` : text,
     time: formatDateTime(notification.createdAt),
     isNew: !notification.isRead,
-    about: isLicence ? { type: "LICENCE" } : { type: "BOOKING", bookingId: notification.bookingId },
+    about: toAbout(notification),
   };
 }

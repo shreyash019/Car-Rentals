@@ -1,5 +1,5 @@
 import { Button, Drawer, Select, Switch, TriggerButton } from "@car-rentals/ui";
-import { PAYMENT_OPTIONS, TRIP_END_OPTIONS, type DemoPanelState } from "./use-demo-panel";
+import { CAR_RETURN_OPTIONS, PAYMENT_OPTIONS, TRIP_END_OPTIONS, type DemoPanelState } from "./use-demo-panel";
 
 /** Note at the top of every page, with a button that opens the demo controls. */
 export function DemoPanelView({ panel }: { panel?: DemoPanelState }) {
@@ -32,10 +32,16 @@ function DemoControlsForm({
   bookingId,
   driverCanCancel,
   onDriverCancels,
+  customerCanMiss,
+  onCustomerMisses,
+  licenceState,
+  canReviewLicence,
+  onReviewLicence,
   onChooseBooking,
   onChangeSettings,
   onPaymentResult,
   onTripEnd,
+  onCarReturn,
   onAdvance,
   onReset,
 }: DemoPanelState) {
@@ -59,6 +65,12 @@ function DemoControlsForm({
         options={TRIP_END_OPTIONS}
         value={settings.tripEnd}
         onChange={(e) => onTripEnd(e.target.value)}
+      />
+      <Select
+        label="Self-drive cars come back"
+        options={CAR_RETURN_OPTIONS}
+        value={settings.carReturn}
+        onChange={(e) => onCarReturn(e.target.value)}
       />
       <div className="flex flex-col items-start gap-4">
         <Switch
@@ -94,6 +106,22 @@ function DemoControlsForm({
         <Button variant="outline" onClick={onDriverCancels} disabled={!driverCanCancel}>
           Driver cancels
         </Button>
+        <Button variant="outline" onClick={onCustomerMisses} disabled={!customerCanMiss}>
+          Customer never collects the car
+        </Button>
+      </div>
+      <div role="group" aria-label="Driving licence" className="flex flex-col gap-3">
+        <p>
+          Driving licence of this customer: <strong>{licenceState}</strong>
+        </p>
+        <div className="flex flex-wrap gap-3">
+          <Button variant="secondary" onClick={() => onReviewLicence(true)} disabled={!canReviewLicence}>
+            Approve
+          </Button>
+          <Button variant="outline" onClick={() => onReviewLicence(false)} disabled={!canReviewLicence}>
+            Reject
+          </Button>
+        </div>
       </div>
       <Button variant="danger" onClick={onReset}>
         Reset sample data

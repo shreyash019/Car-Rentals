@@ -50,4 +50,23 @@ describe("demo panel", () => {
     await userEvent.click(cancel);
     expect(demo.getSnapshot().openBookings.find((b) => b.id === "booking-3")?.state).toBe("SEARCHING_DRIVER");
   });
+
+  it("checks a licence, and lets a customer miss the pick-up", async () => {
+    const { demo } = setUp();
+    await userEvent.click(screen.getByRole("button", { name: "Demo controls" }));
+    const approve = screen.getByRole<HTMLButtonElement>("button", { name: "Approve" });
+    expect(approve.disabled).toBe(true);
+    await userEvent.selectOptions(screen.getByLabelText("Use the site as"), "Customer: Aman Gupta");
+    await userEvent.click(approve);
+    expect(demo.getSnapshot().licence).toEqual({ state: "APPROVED", canReview: false });
+    expect(approve.disabled).toBe(true);
+
+    await userEvent.selectOptions(screen.getByLabelText("Self-drive cars come back"), "Damaged");
+    expect(demo.getSnapshot().settings.carReturn).toBe("DAMAGED");
+
+    const ready = demo.getSnapshot().openBookings.find((b) => b.state === "READY_FOR_PICKUP");
+    await userEvent.selectOptions(screen.getByLabelText("Move a booking to its next state"), ready?.id ?? "");
+    await userEvent.click(screen.getByRole("button", { name: "Customer never collects the car" }));
+    expect(demo.getSnapshot().openBookings.some((b) => b.id === ready?.id)).toBe(false);
+  });
 });

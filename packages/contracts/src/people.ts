@@ -49,3 +49,7 @@ export const DocumentRecordSchema = z.object({
   updatedAt: UtcDateTimeSchema,
 });
 export type DocumentRecord = z.infer<typeof DocumentRecordSchema>;
+
+/** A first driving licence, or a new one after a rejection. The demo sends only the file name. */
+export const SubmitLicenceSchema = z.object({ fileName: z.string().min(1).max(200) });
+export type SubmitLicence = z.infer<typeof SubmitLicenceSchema>;

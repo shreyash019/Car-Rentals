@@ -1,6 +1,6 @@
 "use client";
 
-import { LoadError, PanelSkeleton } from "@/components";
+import { LoadError, PanelSkeleton } from "@car-rentals/web-kit/views";
 import { CancelBooking } from "@/features/bookings";
 import { ExtendBooking } from "@/features/hourly-booking";
 import { useTrip } from "../hooks/use-trip";

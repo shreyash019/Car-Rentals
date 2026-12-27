@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { Alert, Button, Input, OtpInput } from "@car-rentals/ui";
+import { AuthCard, PasswordField } from "@car-rentals/web-kit/views";
 import type { ForgotPasswordState } from "../hooks/use-forgot-password";
-import { AuthCard } from "./auth-card";
-import { PasswordField } from "./password-field";
 
 type ForgotPasswordViewProps = ForgotPasswordState & { sample?: { password: string; code: string } };
 

@@ -1,11 +1,10 @@
 import { useMutation } from "@tanstack/react-query";
-import { toUserError } from "@car-rentals/core";
+import { toUserError, type SessionService } from "@car-rentals/core";
 import { toast } from "@car-rentals/ui";
-import { services } from "@/lib/services";
 
-export function useResendCode() {
+export function useResendCode(session: Pick<SessionService, "resendCode">) {
   const resend = useMutation({
-    mutationFn: (verificationId: string) => services.session.resendCode(verificationId),
+    mutationFn: (verificationId: string) => session.resendCode(verificationId),
     onSuccess: () => toast.success("We sent you a new code"),
     onError: (error) => toast.error("We couldn't send a new code", { description: toUserError(error).message }),
   });

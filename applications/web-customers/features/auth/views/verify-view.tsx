@@ -1,25 +1,14 @@
 import Link from "next/link";
-import { Button, OtpInput, buttonVariants } from "@car-rentals/ui";
+import { buttonVariants } from "@car-rentals/ui";
+import { AuthCard, CodeFormView } from "@car-rentals/web-kit/views";
 import type { VerifyState } from "../hooks/use-verify";
-import { AuthCard } from "./auth-card";
 
 type VerifyViewProps = VerifyState & {
   /** The code that works in the demo. */
   sampleCode?: string;
 };
 
-export function VerifyView({
-  sampleCode,
-  hasCode,
-  code,
-  codeError,
-  onCodeChange,
-  isBusy,
-  onSubmit,
-  isResending,
-  onResend,
-  registerHref,
-}: VerifyViewProps) {
+export function VerifyView({ sampleCode, hasCode, form, registerHref }: VerifyViewProps) {
   if (!hasCode) {
     return (
       <AuthCard title="Nothing to check" intro="This link isn't complete. Sign up again to get a new code.">
@@ -41,15 +30,7 @@ export function VerifyView({
         )
       }
     >
-      <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
-        <OtpInput label="Code" value={code} onChange={onCodeChange} error={codeError} required className="mx-auto w-fit" />
-        <Button type="submit" variant="highlight" fullWidth loading={isBusy}>
-          Finish sign-up
-        </Button>
-        <Button variant="ghost" fullWidth onClick={onResend} loading={isResending} disabled={isBusy}>
-          Send a new code
-        </Button>
-      </form>
+      <CodeFormView {...form} submitLabel="Finish sign-up" />
     </AuthCard>
   );
 }

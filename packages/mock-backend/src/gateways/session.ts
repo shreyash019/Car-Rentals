@@ -3,13 +3,14 @@ import {
   RegisterSchema,
   RequestPasswordResetSchema,
   ResetPasswordSchema,
+  UpdateProfileSchema,
   UserSchema,
   VerificationSchema,
   VerifyCodeSchema,
 } from "@car-rentals/contracts";
 import type { SessionGateway } from "@car-rentals/core";
 import { z } from "zod";
-import type { Backend, RequestContext } from "../backend";
+import { requireUser, type Backend, type RequestContext } from "../backend";
 import type { PendingVerification } from "../database";
 import { fail } from "../errors";
 import { nextId } from "../lifecycle";
@@ -51,6 +52,13 @@ export function createSessionGateway(backend: Backend): SessionGateway {
         const user = db.users.find((u) => sameEmail(u.email, email));
         if (!user || password !== SAMPLE_LOGIN.password) return fail("INVALID_CREDENTIALS", "Wrong email or password");
         db.settings.userId = user.id;
+        return user;
+      }),
+
+    updateProfile: (input) =>
+      backend.request({ schema: UpdateProfileSchema, value: input }, UserSchema, (changes, ctx) => {
+        const user = { ...requireUser(ctx), ...changes };
+        ctx.db.users = ctx.db.users.map((u) => (u.id === user.id ? user : u));
         return user;
       }),
 

@@ -2,9 +2,8 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { GatewayError, type CheckoutStatus, type CheckoutView } from "@car-rentals/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { address, renderAt } from "@car-rentals/web-kit/testing";
 import { services } from "@/lib/services";
-import { address } from "@/test/navigation";
-import { renderAt } from "@/test/render";
 import { Checkout, PaymentResult } from ".";
 
 const view = (status: CheckoutStatus, more?: Partial<CheckoutView>): CheckoutView => ({

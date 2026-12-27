@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { AuthCardSkeleton, Verify } from "@/features/auth";
+import { AuthCardSkeleton } from "@car-rentals/web-kit/views";
+import { Verify } from "@/features/auth";
 
 export const metadata: Metadata = { title: "Check your email" };
 

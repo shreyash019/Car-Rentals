@@ -1,12 +1,11 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import { address, renderAt } from "@car-rentals/web-kit/testing";
 import { CabOffers } from "@/features/cab-booking";
 import { HourlyOffers } from "@/features/hourly-booking";
 import { CarList } from "@/features/self-drive";
 import { services } from "@/lib/services";
-import { address } from "@/test/navigation";
-import { renderAt } from "@/test/render";
 import { CabSearchForm, HomeSearch, HourlySearchForm, SelfDriveSearchForm } from ".";
 
 // Far enough away that no sample booking is in the way.

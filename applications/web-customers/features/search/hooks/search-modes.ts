@@ -1,13 +1,15 @@
+import { toSearchHref } from "@car-rentals/web-kit";
 import {
   cabSearchSchema,
   hourlySearchSchema,
   selfDriveSearchSchema,
   type CabSearch,
+  type CarFilterName,
+  type CarSearch,
   type CabSearchForm,
   type HourlySearch,
   type HourlySearchForm,
   type SearchAgain,
-  type SelfDriveSearch,
   type SelfDriveSearchForm,
 } from "@car-rentals/core";
 
@@ -33,24 +35,23 @@ export const HOURLY_MODE: SearchMode<HourlySearchForm, HourlySearch> = {
   parse: (form) => hourlySearchSchema.safeParse(form).data,
 };
 
-export const SELF_DRIVE_MODE: SearchMode<SelfDriveSearchForm, SelfDriveSearch> = {
+export const SELF_DRIVE_MODE: SearchMode<SelfDriveSearchForm, CarSearch> = {
   path: "/self-drive",
   empty: { centre: "", start: "", end: "" },
-  parse: (form) => selfDriveSearchSchema.safeParse(form).data,
+  // Without times, a link can still choose a centre.
+  parse: (form) => (form.start || form.end ? selfDriveSearchSchema.safeParse(form).data : { centre: form.centre }),
 };
+
+export const toCarPath = (vehicleId: string) => `${SELF_DRIVE_MODE.path}/${vehicleId}`;
+
+/** Filters of the car list. The keys are also the names in the link. */
+export const NO_FILTERS: Record<CarFilterName, string> = { type: "", gearbox: "", fuel: "", seats: "", sort: "" };
 
 type Params = { get: (name: string) => string | null };
 
 /** Search from the link. Anything missing keeps its first value. */
 export function readForm<Form extends FormValues>(params: Params, empty: Form): Form {
   return Object.keys(empty).reduce((form, name) => ({ ...form, [name]: params.get(name) ?? empty[name] }), empty);
-}
-
-/** Link to the results. Empty values are left out. */
-export function toSearchHref(path: string, search: Record<string, string | number>): string {
-  const entries = Object.entries(search).filter(([, value]) => value !== "");
-  const query = new URLSearchParams(entries.map(([name, value]) => [name, String(value)])).toString();
-  return query ? `${path}?${query}` : path;
 }
 
 const PATHS: Record<SearchAgain["mode"], string> = { CAB: CAB_MODE.path, HOURLY: HOURLY_MODE.path, SELF_DRIVE: SELF_DRIVE_MODE.path };

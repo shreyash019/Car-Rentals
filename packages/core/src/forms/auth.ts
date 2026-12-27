@@ -5,6 +5,14 @@ import { z } from "zod";
 
 const email = z.string().trim().min(1, "Enter your email").pipe(z.email("Enter a full email address, like you@example.com"));
 
+export const COUNTRY_CODES = ["+91", "+1"] as const;
+
+export const fullName = z.string().trim().min(2, "Enter your full name").max(100, "This name is too long");
+export const phoneFields = {
+  countryCode: z.string().min(1, "Choose a code"),
+  phone: z.string().regex(/^\d{10}$/, "Enter 10 digits, without spaces"),
+};
+
 const newPassword = z
   .string()
   .min(1, "Choose a password")
@@ -23,10 +31,9 @@ export type LoginForm = z.infer<typeof loginFormSchema>;
 
 export const registerFormSchema = z
   .object({
-    name: z.string().trim().min(2, "Enter your full name").max(100, "This name is too long"),
+    name: fullName,
     email,
-    countryCode: z.string().min(1, "Choose a code"),
-    phone: z.string().regex(/^\d{10}$/, "Enter 10 digits, without spaces"),
+    ...phoneFields,
     password: newPassword,
     confirmPassword: z.string(),
     acceptTerms: z.boolean().refine((accepted) => accepted, "Please accept to continue"),

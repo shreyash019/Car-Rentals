@@ -1,7 +1,7 @@
 "use client";
 
 import { IS_DEMO } from "@car-rentals/demo-panel";
-import { FactList, LoadError, PanelSkeleton } from "@/components";
+import { FactList, LoadError, PanelSkeleton } from "@car-rentals/web-kit/views";
 import { useCheckout } from "../hooks/use-checkout";
 import { CheckoutClosedView, CheckoutView } from "../views/checkout-view";
 

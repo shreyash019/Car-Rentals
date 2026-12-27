@@ -1,6 +1,6 @@
 import type { Gateways } from "@car-rentals/core";
 import { GatewayError } from "@car-rentals/core";
-import { CabQuoteSchema, CentreSchema, HourlyQuoteSchema, PlaceOptionSchema, SelfDriveQuoteSchema, UserSchema, VehicleSchema, type TimeRange } from "@car-rentals/contracts";
+import { CabQuoteSchema, CentreSchema, DocumentRecordSchema, HourlyQuoteSchema, NotificationSchema, OfferSchema, PaymentRecordSchema, PlaceOptionSchema, RatesSchema, SelfDriveQuoteSchema, UserSchema, VehicleSchema, type TimeRange } from "@car-rentals/contracts";
 import { expect, it } from "vitest";
 
 export type ContractSetup = { gateways: Gateways; range: (startInHours: number, hours: number) => TimeRange };
@@ -104,5 +104,80 @@ export function describeGatewayContract(setUp: () => ContractSetup) {
     ]);
     expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
     expect((await gateways.fleet.searchVehicles({ range: range(510, 4) })).map((v) => v.id)).not.toContain(vehicle.id);
+  });
+
+  it("shows when a car is taken, but not by whom", async () => {
+    const { gateways, range } = setUp();
+    const [vehicle] = await gateways.fleet.searchVehicles({ range: range(500, 24) });
+    if (!vehicle) throw new Error("No vehicle");
+    const quote = await gateways.selfDrive.getQuote({ vehicleId: vehicle.id, range: range(500, 24) });
+    const { id } = await gateways.selfDrive.createBooking({ quoteId: quote.id }, "busy-1");
+    expect(await gateways.fleet.getBusyTimes(vehicle.id)).toContainEqual(range(500, 24));
+    expect((await gateways.bookings.getBooking(id)).centre?.id).toBe(vehicle.centreId);
+    expect(await errorCode(gateways.selfDrive.getQuote({ vehicleId: vehicle.id, range: range(500, 24) }))).toBe("VEHICLE_UNAVAILABLE");
+  });
+
+  it("returns the licence of the customer, and takes no new one once it is approved", async () => {
+    const { gateways } = setUp();
+    const licence = DocumentRecordSchema.parse(await gateways.documents.getLicence());
+    expect(licence).toMatchObject({ kind: "DRIVING_LICENCE", state: "APPROVED" });
+    expect(await errorCode(gateways.documents.submitLicence({ fileName: "new.jpg" }, "licence-1"))).toBe("INVALID_STATE");
+    expect(await errorCode(gateways.documents.submitLicence({ fileName: "" }, "licence-2"))).toBe("VALIDATION_FAILED");
+  });
+
+  it("changes the name and phone of the customer, but nothing else", async () => {
+    const { gateways } = setUp();
+    const before = await gateways.session.getCurrentUser();
+    const saved = await gateways.session.updateProfile({ name: "  New Name ", phone: "+915550009999" });
+    expect(saved).toEqual({ ...before, name: "New Name", phone: "+915550009999" });
+    expect(await gateways.session.getCurrentUser()).toEqual(saved);
+    expect(await errorCode(gateways.session.updateProfile({ name: "N", phone: "5550009999" }))).toBe("VALIDATION_FAILED");
+  });
+
+  it("lists payments, newest first", async () => {
+    const { gateways, range } = setUp();
+    const [quote] = await gateways.hourly.getQuotes({ pickup: PICKUP, range: range(500, 4), expectedKm: 40 });
+    if (!quote) throw new Error("No quote");
+    const booking = await gateways.hourly.createBooking({ quoteId: quote.id }, "book-1");
+    const payment = await gateways.payments.pay(booking.id, "pay-1");
+    const records = PaymentRecordSchema.array().parse(await gateways.payments.listPayments());
+    expect(records.map((r) => r.payment.id)).toContain(payment.id);
+    const times = records.map((r) => Date.parse(r.payment.createdAt));
+    expect(times).toEqual([...times].sort((a, b) => b - a));
+  });
+
+  it("tells about a payment, and remembers what was read", async () => {
+    const { gateways, range } = setUp();
+    const [quote] = await gateways.hourly.getQuotes({ pickup: PICKUP, range: range(500, 4), expectedKm: 40 });
+    if (!quote) throw new Error("No quote");
+    const { id } = await gateways.hourly.createBooking({ quoteId: quote.id }, "book-1");
+    await gateways.payments.pay(id, "pay-1");
+    const find = async () => {
+      const all = NotificationSchema.array().parse(await gateways.notifications.listNotifications());
+      return all.find((n) => n.type === "PAYMENT" && n.bookingId === id);
+    };
+    const message = await find();
+    if (!message) throw new Error("No message");
+    expect(message).toMatchObject({ result: "PAID", amountPaise: quote.price.totalPaise, isRead: false });
+    await gateways.notifications.markRead({ notificationIds: [message.id, "missing"] });
+    await gateways.notifications.markRead({ notificationIds: [message.id] });
+    expect(await find()).toEqual({ ...message, isRead: true });
+  });
+
+  it("saves how the customer wants to be reached", async () => {
+    const { gateways } = setUp();
+    const { sms } = await gateways.notifications.getPreferences();
+    const next = { email: false, sms: !sms, offers: true };
+    expect(await gateways.notifications.savePreferences(next)).toEqual(next);
+    expect(await gateways.notifications.getPreferences()).toEqual(next);
+  });
+
+  it("shows rates and offers to everyone", async () => {
+    const { gateways } = setUp();
+    await gateways.session.logout();
+    RatesSchema.parse(await gateways.info.getRates());
+    OfferSchema.array().parse(await gateways.info.listOffers());
+    expect(await errorCode(gateways.notifications.listNotifications())).toBe("UNAUTHENTICATED");
+    expect(await errorCode(gateways.payments.listPayments())).toBe("UNAUTHENTICATED");
   });
 }

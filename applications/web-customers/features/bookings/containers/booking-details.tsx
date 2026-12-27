@@ -1,6 +1,6 @@
 "use client";
 
-import { FactList, LoadError, PanelSkeleton } from "@/components";
+import { FactList, LoadError, PanelSkeleton } from "@car-rentals/web-kit/views";
 import { ExtendBooking } from "@/features/hourly-booking";
 import { useBooking } from "../hooks/use-booking";
 import { BookingDetailsView } from "../views/booking-details-view";

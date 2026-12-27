@@ -22,6 +22,7 @@ const USER_MESSAGES: Record<ErrorCode, string> = {
   INVALID_STATE: "This has changed since you opened it. Refresh the page and try again.",
   VEHICLE_UNAVAILABLE: "This car was just taken. Please choose another one.",
   EXTENSION_UNAVAILABLE: "The car or your driver has another booking soon after yours. Choose less extra time.",
+  CENTRE_CLOSED: "The centre is closed at one of these times. Choose a pick-up and return time when it is open.",
   QUOTE_EXPIRED: "This price has expired. Get a new price to continue.",
   LICENCE_NOT_APPROVED: "You need an approved driving licence to book a self-drive car.",
   PAYMENT_FAILED: "The payment didn't go through. You can try again.",

@@ -47,9 +47,9 @@ export const appLayerRules = [
       ...imports([
         OTHER_APPS,
         {
-          regex: "^(?!(@car-rentals/ui|next/link)$|\\./|\\.\\./views/)",
+          regex: "^(?!(@car-rentals/ui|@car-rentals/web-kit/views|next/link)$|\\./|\\.\\./views/)",
           allowTypeImports: true,
-          message: "Views import only @car-rentals/ui, next/link, other views and types.",
+          message: "Views import only @car-rentals/ui, @car-rentals/web-kit/views, next/link, other views and types.",
         },
       ]),
       "no-restricted-globals": ["error", "fetch", "localStorage", "sessionStorage", "window", "document"],
@@ -79,6 +79,10 @@ export const packageLayerRules = [
       ]),
       "no-restricted-globals": ["error", "window", "document", "localStorage", "sessionStorage", "fetch"],
     },
+  },
+  {
+    files: ["packages/web-kit/src/**/*.{ts,tsx}"],
+    rules: imports([OTHER_APPS, { regex: "^@car-rentals/(mock-backend|demo-panel)|^@/", message: "This package is for every web app: no mocks and nothing from one app." }]),
   },
   {
     files: ["packages/contracts/**/*.ts"],

@@ -1,6 +1,6 @@
 import type { BookingGateway, TrackingGateway } from "../gateways";
 import { isOpenCabState, toCheckoutStatus } from "../mappers/checkout";
-import { canFollow, toCarView, toTripView, type LiveCarView, type TripView } from "../mappers/trip";
+import { canFollow, toLiveCarView, toTripView, type LiveCarView, type TripView } from "../mappers/trip";
 
 export type CurrentTripView = { bookingId: string; needsPayment: boolean };
 
@@ -19,7 +19,7 @@ export function createTripService(bookings: BookingGateway, tracking: TrackingGa
     /** null when no car is on its way. */
     async getCar(bookingId: string): Promise<LiveCarView | null> {
       const location = await tracking.getLocation(bookingId);
-      return location && toCarView(location);
+      return location && toLiveCarView(location);
     },
     /** What the customer should do first: pay for a trip, or what is left of one, or else follow the newest one. */
     async getCurrent(): Promise<CurrentTripView | null> {

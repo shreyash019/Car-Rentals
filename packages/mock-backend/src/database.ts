@@ -5,6 +5,8 @@ import {
   DocumentRecordSchema,
   DriverSchema,
   IdSchema,
+  NotificationPreferencesSchema,
+  OfferSchema,
   PartnerSchema,
   PaymentSchema,
   QuoteSchema,
@@ -18,7 +20,7 @@ import { z } from "zod";
 import { seedDatabase } from "./seed";
 
 /** Raise this when the stored shape changes. Older data is then replaced with fresh sample data. */
-export const DATABASE_VERSION = 4;
+export const DATABASE_VERSION = 6;
 export const STORAGE_KEY = "car-rentals:mock-db";
 
 export const DemoSettingsSchema = z.object({
@@ -30,6 +32,8 @@ export const DemoSettingsSchema = z.object({
   carTakenDuringCheckout: z.boolean(),
   /** How the next hourly trips end, compared with the booking. */
   tripEnd: z.enum(["ON_TIME", "EARLY", "LATE"]),
+  /** How the next self-drive cars come back. */
+  carReturn: z.enum(["GOOD", "LATE", "LESS_FUEL", "DAMAGED", "BADLY_DAMAGED"]),
 });
 export type DemoSettings = z.infer<typeof DemoSettingsSchema>;
 
@@ -62,6 +66,10 @@ export const DatabaseSchema = z.object({
   payments: z.array(PaymentSchema),
   deposits: z.array(DepositSchema),
   ratings: z.array(TripRatingSchema),
+  offers: z.array(OfferSchema),
+  /** By customer. Missing = the first choice was never changed. */
+  preferences: z.record(IdSchema, NotificationPreferencesSchema),
+  readNotificationIds: z.array(IdSchema),
   /** Cab searches that will finish at a set time. The driver who just cancelled isn't asked again. */
   driverSearches: z.array(z.object({ bookingId: IdSchema, endsAt: UtcDateTimeSchema, exceptDriverId: IdSchema.optional() })),
   /** Payments the demo panel left unclear. */

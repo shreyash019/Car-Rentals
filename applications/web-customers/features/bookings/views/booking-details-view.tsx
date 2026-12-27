@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import type { BookingDetailsView as Booking } from "@car-rentals/core";
 import { Badge, Card, Price, PriceBreakdown, Timeline, buttonVariants } from "@car-rentals/ui";
+import { DepositResultView } from "./deposit-result-view";
 
 type BookingDetailsViewProps = {
   booking: Booking;
@@ -24,7 +25,7 @@ export function BookingDetailsView({ booking, facts, extend, cancel }: BookingDe
         <p className="text-small text-muted-foreground">
           {when} · <span className="font-mono">{id}</span>
         </p>
-        {message && <p>{message}</p>}
+        <p>{message}</p>
         {facts}
         <PriceBreakdown lines={price.lines} total={price.total} note={priceNote} className="border-t border-border pt-4" />
         {payment && (
@@ -37,7 +38,8 @@ export function BookingDetailsView({ booking, facts, extend, cancel }: BookingDe
             {extraPayment.label} <Badge tone={extraPayment.state.tone}>{extraPayment.state.label}</Badge>
           </p>
         )}
-        {deposit && (
+        {deposit?.result && <DepositResultView state={deposit.state} result={deposit.result} />}
+        {deposit && !deposit.result && (
           <p className="flex flex-wrap items-center justify-between gap-2">
             <span>
               Deposit of <Price amount={deposit.amount} size="sm" />

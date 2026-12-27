@@ -1,10 +1,10 @@
 import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toUserError, type UserError } from "@car-rentals/core";
+import { useOnLeave } from "@car-rentals/web-kit";
 import { useLoginLinks, useSession } from "@/features/auth";
 import { HOURLY_MODE, searchKey, useSearchResults } from "@/features/search";
 import { services } from "@/lib/services";
-import { useOnLeave } from "@/lib/use-on-leave";
 
 const OLD_PRICES = "Those prices had expired, so here are new ones. Please choose again.";
 

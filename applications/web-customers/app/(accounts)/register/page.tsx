@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { AuthCardSkeleton, Register } from "@/features/auth";
+import { AuthCardSkeleton } from "@car-rentals/web-kit/views";
+import { Register } from "@/features/auth";
 
 export const metadata: Metadata = { title: "Sign up" };
 

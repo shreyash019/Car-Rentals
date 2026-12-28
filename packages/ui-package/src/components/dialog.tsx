@@ -122,7 +122,7 @@ function ModalShell({
                 <div className="grid min-w-0 gap-1">
                   <Heading
                     slot="title"
-                    className={cn("font-display text-h4", classNames.title)}
+                    className={cn("font-display text-h3", classNames.title)}
                   >
                     {title}
                   </Heading>

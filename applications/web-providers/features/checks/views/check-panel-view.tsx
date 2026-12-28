@@ -1,20 +1,22 @@
 import type { ReactNode } from "react";
 import type { CheckView } from "@car-rentals/core";
 import { Alert, Badge, Button, Card, FileUpload } from "@car-rentals/ui";
+import { CheckStepsView } from "@car-rentals/web-kit/views";
 import type { CheckPanelState } from "../hooks/use-check-panel";
 
 export function CheckStatusView({ check, children }: { check: CheckView; children?: ReactNode }) {
-  const { state, title, message, papers, canEdit } = check;
+  const { state, title, message, progress, papers, canEdit } = check;
   return (
     <Card as="section" aria-labelledby="papers">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="papers" className="text-h3">
+        <h2 id="papers">
           Papers and check
         </h2>
         <Badge tone={state.tone}>{state.label}</Badge>
       </div>
+      <CheckStepsView progress={progress} />
       <div role="status" className="flex flex-col gap-2">
-        <h3 className="text-h4">{title}</h3>
+        <h3>{title}</h3>
         <p>{message}</p>
       </div>
       {!canEdit && (

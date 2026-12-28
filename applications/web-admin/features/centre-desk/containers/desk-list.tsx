@@ -14,7 +14,7 @@ export function DeskList() {
       </div>
       {list.status === "LOADING" && <ListSkeleton />}
       {list.status === "ERROR" && <LoadError title="We couldn't load the work of today" {...list} />}
-      {list.status === "READY" && <DeskListView sections={list.data} clearHref={clearHref} />}
+      {list.status === "READY" && <DeskListView {...list.data} clearHref={clearHref} />}
     </>
   );
 }

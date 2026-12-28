@@ -1,3 +1,4 @@
 @import "tailwindcss";
 @import "@car-rentals/ui/styles.css";
 @source "../../../packages/web-kit/src";
+@source "../../../packages/demo-panel/src";

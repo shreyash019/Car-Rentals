@@ -31,7 +31,7 @@ export function PriceBreakdown({ lines, total, totalLabel = "Total", note, class
           <div key={line.id} className={cn("flex items-start justify-between gap-4", classNames.line)}>
             <dt className="min-w-0">
               {line.label}
-              {line.detail && <span className="block text-caption text-muted-foreground">{line.detail}</span>}
+              {line.detail && <span className="block text-small text-muted-foreground">{line.detail}</span>}
             </dt>
             <dd className="shrink-0">
               <Price amount={line.amount} size="sm" />

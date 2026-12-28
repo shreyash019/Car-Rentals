@@ -5,7 +5,7 @@ export function CodeFormView({ submitLabel, code, codeError, onCodeChange, isBus
   return (
     <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
       <OtpInput label="Code" value={code} onChange={onCodeChange} error={codeError} required className="mx-auto w-fit" />
-      <Button type="submit" variant="highlight" fullWidth loading={isBusy}>
+      <Button type="submit" fullWidth loading={isBusy}>
         {submitLabel}
       </Button>
       <Button variant="ghost" fullWidth onClick={onResend} loading={isResending} disabled={isBusy}>

@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { address, renderAt } from "@car-rentals/web-kit/testing";
@@ -6,7 +6,7 @@ import { CabOffers } from "@/features/cab-booking";
 import { HourlyOffers } from "@/features/hourly-booking";
 import { CarList } from "@/features/self-drive";
 import { services } from "@/lib/services";
-import { CabSearchForm, HomeSearch, HourlySearchForm, SelfDriveSearchForm } from ".";
+import { CabSearchForm, HomeSearch, HourlySearchBar, HourlySearchForm, SelfDriveSearchBar, SelfDriveSearchForm } from ".";
 
 // Far enough away that no sample booking is in the way.
 const DAY = "2099-03-10";
@@ -54,6 +54,37 @@ describe("search forms", () => {
     expect(address()).toContain("2020-01-01");
   });
 
+  it("self-drive: shows the search in words after it, and opens the form again", async () => {
+    renderAt(`/self-drive?centre=centre-1&start=${DAY}T10%3A00&end=${DAY}T18%3A00`, <SelfDriveSearchBar />);
+    expect(screen.getByText("10 Mar 2099, 10:00 am – 6:00 pm")).toBeTruthy();
+    const edit = button("Edit search");
+    expect(edit.getAttribute("aria-expanded")).toBe("false");
+    await userEvent.click(edit);
+    expect(button("Close search").getAttribute("aria-expanded")).toBe("true");
+    await userEvent.click(await screen.findByRole("button", { name: "Find free cars" }));
+    await waitFor(() => expect(button("Edit search")).toBeTruthy());
+  });
+
+  it("hourly: shows the search in words, and closes the form after a new one", async () => {
+    renderAt(`/hourly?pickup=airport&start=${DAY}T10%3A00&minutes=240&km=40`, <HourlySearchBar />);
+    expect(screen.getByText("10 Mar 2099, 10:00 am – 2:00 pm · 40 km")).toBeTruthy();
+    await userEvent.click(button("Edit search"));
+    await userEvent.selectOptions(await screen.findByLabelText(/^Length/), "2 hours");
+    await userEvent.click(button("See hourly prices"));
+    expect(await screen.findByText("10 Mar 2099, 10:00 am – 12:00 pm · 40 km")).toBeTruthy();
+    expect(button("Edit search").getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it.each(["minutes=5", "minutes=240&km=none"])("hourly: has nothing to show in words for a wrong link: %s", (rest) => {
+    renderAt(`/hourly?pickup=airport&start=${DAY}T10%3A00&${rest}`, <HourlySearchBar />);
+    expect(screen.queryByRole("button", { name: "Edit search" })).toBeNull();
+  });
+
+  it("self-drive: has nothing to show in words without times", () => {
+    renderAt("/self-drive?centre=centre-1", <SelfDriveSearchBar />);
+    expect(screen.queryByRole("button", { name: "Edit search" })).toBeNull();
+  });
+
   it("home: keeps what was typed after changing tabs", async () => {
     renderAt("/", <HomeSearch />);
     await choosePlace(/^Pickup/, "New Delhi Railway");
@@ -72,9 +103,10 @@ describe("results", () => {
 
     renderAt("/cab?pickup=station&drop=market", <CabOffers />);
     expect(screen.getByText("Loading…")).toBeTruthy();
-    const sedan = (await screen.findByRole("heading", { name: "Sedan" })).closest("li");
-    expect(within(sedan!).getByText("Base fare")).toBeTruthy();
-    expect(screen.getAllByText("Fare")).toHaveLength(4);
+    expect(await screen.findAllByRole("radio")).toHaveLength(4);
+    expect(screen.getByRole("radio", { name: /^Sedan 4 seats · \d+ min away ₹/ })).toBeTruthy();
+    // Only the chosen car type shows every part of its price.
+    expect(screen.getAllByText("Base fare")).toHaveLength(1);
   });
 
   it.each(["/cab?pickup=station", "/cab?pickup=station&drop=moon"])("cab: explains a link that can't be used: %s", async (href) => {
@@ -102,7 +134,7 @@ describe("results", () => {
     renderAt("/cab?pickup=station&drop=market", <CabOffers />);
     expect(await screen.findByText("We couldn't load the results")).toBeTruthy();
     await userEvent.click(button("Try again"));
-    expect(await screen.findByRole("heading", { name: "Sedan" })).toBeTruthy();
+    expect(await screen.findByRole("radio", { name: /^Sedan/ })).toBeTruthy();
     load.mockRestore();
   });
 });

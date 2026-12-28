@@ -209,6 +209,46 @@ const SELF_DRIVE_BOOKINGS: SelfSpec[] = [
   [1, 6, 0.5, 24, PAID],
 ];
 
+// Finished bookings of the last weeks, so the earnings pages have something to show. They come last, and the others keep their IDs.
+const DAY = 24;
+const DONE_CAB = [...TRIP, "COMPLETED"] as const;
+const DONE_HOURLY = [...PAID, "DRIVER_ASSIGNED", "IN_PROGRESS", "COMPLETED"] as const;
+const DONE_RENTAL = [...HANDED_OVER, "RETURNED", "INSPECTED", "COMPLETED"] as const;
+
+const PAST_CABS: CabSpec[] = [
+  [2, 0, 0, -4, 1, DONE_CAB],
+  [3, 8, 4, -9, 1, DONE_CAB],
+  [2, 12, 0, -9 * DAY, 1, DONE_CAB],
+  [3, 5, 1, -10 * DAY, 1, DONE_CAB],
+  [2, 4, 8, -16 * DAY, 1, DONE_CAB],
+  [3, 10, 2, -23 * DAY, 1, DONE_CAB],
+  [2, 8, 0, -30 * DAY, 1, DONE_CAB],
+  [3, 7, 3, -38 * DAY, 1, DONE_CAB],
+];
+/** The customer hasn't paid yet, but the driver has already earned it. */
+const UNPAID_CABS: CabSpec[] = [[3, 12, 4, -28, 1, DONE_CAB]];
+const PAST_HOURLY: HourlySpec[] = [
+  [3, 12, 4, -8, 5, DONE_HOURLY],
+  [2, 13, 1, -5 * DAY, 6, DONE_HOURLY],
+  [2, 12, 0, -8 * DAY, 8, DONE_HOURLY],
+  [3, 8, 4, -15 * DAY, 6, DONE_HOURLY],
+  [3, 10, 2, -17 * DAY, 7, DONE_HOURLY],
+  [2, 12, 0, -22 * DAY, 8, DONE_HOURLY],
+  [3, 11, 3, -29 * DAY, 5, DONE_HOURLY],
+  [3, 8, 8, -36 * DAY, 4, DONE_HOURLY],
+  [2, 12, 0, -43 * DAY, 9, DONE_HOURLY],
+  [2, 5, 1, -45 * DAY, 6, DONE_HOURLY],
+];
+const PAST_RENTALS: SelfSpec[] = [
+  [3, 8, -12 * DAY, 48, DONE_RENTAL],
+  [2, 1, -20 * DAY, 72, DONE_RENTAL],
+  [3, 12, -26 * DAY, 48, DONE_RENTAL],
+  [2, 14, -33 * DAY, 48, DONE_RENTAL],
+  [3, 4, -40 * DAY, 96, DONE_RENTAL],
+  [2, 11, -47 * DAY, 48, DONE_RENTAL],
+  [3, 0, -50 * DAY, 72, DONE_RENTAL],
+];
+
 const byIndex = <T>(items: readonly T[], index: number): T => {
   const item = items[index];
   if (item === undefined) throw new Error(`Sample data is wrong: nothing at ${index}`);
@@ -269,7 +309,7 @@ export function seedDatabase(now: Date): Database {
     };
   };
 
-  for (const [customer, car, driver, start, hours, path] of CAB_BOOKINGS) {
+  function addCab([customer, car, driver, start, hours, path]: CabSpec, isPaid = true) {
     const vehicle = byIndex(VEHICLES, car);
     const state = lastState(path);
     const hasDriver = path.includes("DRIVER_ASSIGNED");
@@ -289,11 +329,11 @@ export function seedDatabase(now: Date): Database {
       distanceKm: SAMPLE_TRIP_KM,
       vehicleType: vehicle.type,
       ...(hasDriver && { vehicleId: vehicle.id, driverId: byIndex(DRIVERS, driver).id, startCode: "4821" }),
-      ...(state === "COMPLETED" && { paymentId: addPayment(base.id, price.totalPaise, "SUCCEEDED", 0, start + hours) }),
+      ...(state === "COMPLETED" && isPaid && { paymentId: addPayment(base.id, price.totalPaise, "SUCCEEDED", 0, start + hours) }),
     });
   }
 
-  for (const [customer, car, driver, start, hours, path] of HOURLY_BOOKINGS) {
+  function addHourly([customer, car, driver, start, hours, path]: HourlySpec) {
     const vehicle = byIndex(VEHICLES, car);
     const state = lastState(path);
     const base = common(customer, start, hours);
@@ -322,7 +362,7 @@ export function seedDatabase(now: Date): Database {
     });
   }
 
-  for (const [customer, car, start, hours, path] of SELF_DRIVE_BOOKINGS) {
+  function addRental([customer, car, start, hours, path]: SelfSpec) {
     const vehicle = byIndex(VEHICLES, car);
     const state = lastState(path);
     const base = common(customer, start, hours);
@@ -388,6 +428,15 @@ export function seedDatabase(now: Date): Database {
     });
   }
 
+  // The order decides the IDs.
+  for (const spec of CAB_BOOKINGS) addCab(spec);
+  for (const spec of HOURLY_BOOKINGS) addHourly(spec);
+  for (const spec of SELF_DRIVE_BOOKINGS) addRental(spec);
+  for (const spec of PAST_CABS) addCab(spec);
+  for (const spec of UNPAID_CABS) addCab(spec, false);
+  for (const spec of PAST_HOURLY) addHourly(spec);
+  for (const spec of PAST_RENTALS) addRental(spec);
+
   const licence = (n: number, user: string, state: CheckState, rejectionReason?: string): DocumentRecord => ({
     id: `document-${n}`,
     ownerType: "CUSTOMER",
@@ -426,7 +475,7 @@ export function seedDatabase(now: Date): Database {
   });
 
   const db: Omit<Database, "readNotificationIds"> = {
-    version: 12,
+    version: 13,
     revision: 0,
     sequence: 1000,
     settings: {

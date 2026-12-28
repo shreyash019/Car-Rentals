@@ -1,12 +1,14 @@
 "use client";
 
-import { DEMO_LOGIN } from "@car-rentals/demo-panel";
-import { AlreadyLoggedInView } from "@car-rentals/web-kit/views";
+import { IS_DEMO } from "@car-rentals/demo-panel";
+import { AuthCardSkeleton } from "@car-rentals/web-kit/views";
 import { useLogin } from "../hooks/use-login";
+import { AlreadyLoggedInView } from "../views/already-logged-in-view";
 import { LoginView } from "../views/login-view";
 
 export function Login() {
-  const { loggedInAs, continueHref, ...login } = useLogin(DEMO_LOGIN);
-  if (loggedInAs) return <AlreadyLoggedInView name={loggedInAs} continueHref={continueHref} />;
-  return <LoginView {...login} sample={DEMO_LOGIN} />;
+  const { isLoading, loggedIn, ...login } = useLogin();
+  // First find out who is here, so the form doesn't appear for someone who is logged in.
+  if (isLoading) return <AuthCardSkeleton fields={2} />;
+  return loggedIn ? <AlreadyLoggedInView {...loggedIn} /> : <LoginView {...login} isDemo={IS_DEMO} />;
 }

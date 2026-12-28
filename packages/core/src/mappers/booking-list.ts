@@ -1,7 +1,8 @@
-import type { Booking, Centre, PartnerBooking, RentalMode } from "@car-rentals/contracts";
+import type { Booking, Centre, PartnerBooking, RentalMode, VehicleType } from "@car-rentals/contracts";
 import type { BookingFilters, BookingTab } from "../forms/bookings";
 import type { CheckoutStatus } from "./checkout";
-import { formatRange } from "./date";
+import { formatDateTime, formatRange } from "./date";
+import { toReturnFeesNote } from "./deposit";
 import { toCurrentPrice } from "./final-bill";
 import { paiseToRupees } from "./money";
 import { toPage, type PageView } from "./page";
@@ -11,14 +12,20 @@ export type BookingSummaryView = {
   id: string;
   mode: RentalMode;
   modeLabel: string;
+  /** For the drawing. */
+  carType?: VehicleType;
   state: StateView;
   when: string;
   /** e.g. "Station → Tech Park". */
   where: string;
   /** Rupees. */
   total: number;
+  /** The customer can pay now. */
+  canPay: boolean;
   /** The trip is over, but not everything is paid. */
   needsPayment: boolean;
+  /** The car should be back already. Says since when, and what it costs. */
+  lateNote?: string;
   tab: BookingTab;
   /** For sorting. */
   startsAt: string;
@@ -51,17 +58,26 @@ export function toWhere(booking: Booking | PartnerBooking, centres: Centre[]): s
   return centres.find((c) => c.id === booking.centreId)?.name ?? "";
 }
 
-export function toBookingSummaryView(booking: Booking, checkout: CheckoutStatus, centres: Centre[]): BookingSummaryView {
-  const needsPayment = booking.state === "COMPLETED" && (checkout === "READY" || checkout === "FAILED");
+const toLateNote = (booking: Booking) =>
+  booking.mode === "SELF_DRIVE" && booking.state === "OVERDUE"
+    ? `It should have been back by ${formatDateTime(booking.range.end)}. ${toReturnFeesNote({ ...booking.returnFees, fuelPerEighthPaise: 0 })}`.trim()
+    : undefined;
+
+export function toBookingSummaryView(booking: Booking, checkout: CheckoutStatus, centres: Centre[], carType?: VehicleType): BookingSummaryView {
+  const canPay = checkout === "READY" || checkout === "FAILED";
+  const needsPayment = booking.state === "COMPLETED" && canPay;
   return {
     id: booking.id,
     mode: booking.mode,
     modeLabel: MODE_LABELS[booking.mode],
+    carType,
     state: BOOKING_STATE_VIEWS[booking.state],
     when: formatRange(booking.range),
     where: toWhere(booking, centres),
     total: paiseToRupees(toCurrentPrice(booking).totalPaise),
+    canPay,
     needsPayment,
+    lateNote: toLateNote(booking),
     tab: toTab(booking, needsPayment),
     startsAt: booking.range.start,
   };

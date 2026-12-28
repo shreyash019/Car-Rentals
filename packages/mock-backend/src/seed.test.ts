@@ -21,7 +21,7 @@ describe("sample data", () => {
   });
 
   it("has the amounts asked for in section 8", () => {
-    expect([db.vehicles, db.centres, db.partners, db.drivers, db.bookings].map((l) => l.length)).toEqual([20, 6, 8, 15, 31]);
+    expect([db.vehicles, db.centres, db.partners, db.drivers, db.bookings].map((l) => l.length)).toEqual([20, 6, 8, 15, 57]);
   });
 
   it("covers every booking, deposit and check state", () => {

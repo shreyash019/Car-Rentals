@@ -22,7 +22,7 @@ export function DriverTripListView({ listRef, hasTrips, trips, total, page, page
       <EmptyState role="status" {...EMPTY[tab]} />
     );
   return (
-    <section ref={listRef} aria-label="Trips" className="flex max-w-2xl scroll-mt-24 flex-col gap-4">
+    <section ref={listRef} aria-label="Trips" className="flex max-w-2xl scroll-mt-8 flex-col gap-4">
       <Tabs label="When" items={tabs.map(({ value, label }) => ({ value, label, content: list }))} value={tab} onValueChange={onTab} />
     </section>
   );

@@ -1,23 +1,23 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { PageMain } from "@/components/page-main";
 import { HourlyOffers } from "@/features/hourly-booking";
-import { HourlySearchForm, SearchCard, SearchFormSkeleton } from "@/features/search";
+import { HourlySearchBar, SearchBarSkeleton } from "@/features/search";
 
 export const metadata: Metadata = { title: "Hourly, with a driver" };
 
 export default function Page() {
   return (
-    <main className="page-container section stack flex-1">
-      <h1>Hourly, with a driver</h1>
-      <p className="max-w-2xl text-muted-foreground">Tell us when you need the car and compare prices.</p>
-      <SearchCard>
-        <Suspense fallback={<SearchFormSkeleton fields={4} />}>
-          <HourlySearchForm />
-        </Suspense>
-      </SearchCard>
-      <Suspense>
-        <HourlyOffers />
+    <PageMain title="Hourly, with a driver" intro="Keep a car and a driver for as long as you need them.">
+      <Suspense fallback={<SearchBarSkeleton fields={4} />}>
+        <HourlySearchBar />
       </Suspense>
-    </main>
+      {/* One thing at a time on phones: no old price below a new search. */}
+      <div className="max-lg:peer-data-editing:hidden">
+        <Suspense>
+          <HourlyOffers />
+        </Suspense>
+      </div>
+    </PageMain>
   );
 }

@@ -1,5 +1,8 @@
 import type { HelpTopic } from "./types";
 
+/** Shown on the home page too, in this order. */
+export const COMMON_QUESTION_IDS = ["cab-pay", "cab-code", "hourly-price", "self-licence", "self-deposit"];
+
 export const HELP_TOPICS: HelpTopic[] = [
   {
     title: "Cab",

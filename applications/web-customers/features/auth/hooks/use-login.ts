@@ -1,30 +1,59 @@
-import { useRouter, useSearchParams } from "next/navigation";
-import type { LoginForm } from "@car-rentals/core";
-import { safeNext, useLoginForm, withNext } from "@car-rentals/web-kit";
+import { useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useMutation } from "@tanstack/react-query";
+import { useForm } from "react-hook-form";
+import { loginFormSchema, toUserError, type LoginForm } from "@car-rentals/core";
+import { safeNext, toLoginDoor, toPageRole, useOnLeave, withNext } from "@car-rentals/web-kit";
 import { services } from "@/lib/services";
+import { useLoggedIn } from "./use-logged-in";
+import { useOpenPageAfterLogin } from "./use-open-page";
 import { useSession, useSetSession } from "./use-session";
 
-/** `sample` is a login that people can use in the demo. */
-export function useLogin(sample?: LoginForm) {
-  const router = useRouter();
+/** The one login for every role. The account decides which page opens. */
+export function useLogin() {
   const next = safeNext(useSearchParams().get("next"));
-  const session = useSession();
+  const { isLoading } = useSession();
+  const loggedIn = useLoggedIn(next);
   const setSession = useSetSession();
-  const { isUntouched, ...form } = useLoginForm({
-    session: services.session,
-    sample,
-    onLoggedIn(user) {
+  const openPage = useOpenPageAfterLogin(next);
+  const [isPasswordVisible, setPasswordVisible] = useState(false);
+  const { register, handleSubmit, reset, formState } = useForm<LoginForm>({
+    resolver: zodResolver(loginFormSchema),
+    defaultValues: { email: "", password: "" },
+  });
+  const login = useMutation({
+    mutationFn: (form: LoginForm) => services.session.login(form),
+    onSuccess(user) {
       setSession(user);
-      router.replace(next);
+      openPage(user);
     },
   });
 
+  useOnLeave(() => {
+    login.reset();
+    reset();
+    setPasswordVisible(false);
+  });
+
   return {
-    ...form,
-    loggedInAs: isUntouched ? session.user?.name : undefined,
-    continueHref: next,
+    isLoading,
+    // After a login on this page, the next page is already opening.
+    loggedIn: login.isIdle ? loggedIn : null,
+    /** Whose page they asked for. */
+    pageRole: toPageRole(next),
+    doors: { customer: toLoginDoor("CUSTOMER"), partner: toLoginDoor("PARTNER"), driver: toLoginDoor("DRIVER") },
     registerHref: withNext("/register", next),
     forgotPasswordHref: withNext("/forgot-password", next),
+    form: {
+      fields: { email: register("email"), password: register("password") },
+      errors: { email: formState.errors.email?.message, password: formState.errors.password?.message },
+      formError: login.error && toUserError(login.error).message,
+      isBusy: login.isPending || login.isSuccess,
+      isPasswordVisible,
+      onTogglePassword: () => setPasswordVisible((visible) => !visible),
+      onSubmit: handleSubmit((form) => login.mutate(form)),
+    },
   };
 }
 export type LoginState = ReturnType<typeof useLogin>;

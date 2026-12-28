@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { AuthCardSkeleton } from "@car-rentals/web-kit/views";
 import { Login } from "@/features/auth";
 
-export const metadata: Metadata = { title: "Partner log in" };
+export const metadata: Metadata = { title: "Log in" };
 
 export default function Page() {
   return (

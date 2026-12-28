@@ -5,6 +5,7 @@ import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import {
   AvailabilityCalendar,
+  BarChart,
   BottomNav,
   ConsoleLayout,
   DateTimePicker,
@@ -14,6 +15,7 @@ import {
   PriceBreakdown,
   RatingInput,
   SideNav,
+  SplitBar,
   StatCard,
   Timeline,
   UIProvider,
@@ -110,10 +112,12 @@ describe("BottomNav", () => {
   it("replaces the menu button of the console on small screens", () => {
     const { rerender } = render(<ConsoleLayout sections={[{ items }]} currentHref="/driver">page</ConsoleLayout>);
     expect(screen.getByRole("button", { name: "Menu" })).toBeTruthy();
-    rerender(<ConsoleLayout sections={[{ items }]} currentHref="/driver" smallScreenNav="bottom">page</ConsoleLayout>);
+    rerender(<ConsoleLayout sections={[{ items }]} currentHref="/driver" smallScreenNav="bottom" footer={<p>the footer</p>}>page</ConsoleLayout>);
     expect(screen.queryByRole("button", { name: "Menu" })).toBeNull();
     // The side menu of large screens, and the bar.
     expect(screen.getAllByRole("link", { name: "Trips" })).toHaveLength(2);
+    // The bar takes the place of the footer on small screens.
+    expect(screen.getByText("the footer").parentElement?.className).toContain("hidden lg:block");
   });
 });
 
@@ -148,6 +152,11 @@ describe("ImageGallery", () => {
   it("says when there are no photos", () => {
     render(<ImageGallery label="Photos" images={[]} />);
     expect(screen.getByText("No photos yet")).toBeTruthy();
+  });
+  it("shows the fallback instead, when there is one", () => {
+    render(<ImageGallery label="Photos" images={[]} fallback={<p>Drawing</p>} />);
+    expect(screen.getByText("Drawing")).toBeTruthy();
+    expect(screen.queryByText("No photos yet")).toBeNull();
   });
 });
 
@@ -187,5 +196,64 @@ describe("RatingInput", () => {
     expect(screen.queryByText("Choose 1 to 5 stars")).toBeNull();
     await userEvent.keyboard("{ArrowRight}");
     expect(screen.getByRole<HTMLInputElement>("radio", { name: "4 stars" }).checked).toBe(true);
+  });
+});
+
+describe("BarChart", () => {
+  const rupees = (value: number) => `₹${value}`;
+  const chart = (data: { id: string; label: string; detail: string; parts: { paid: number; pending: number } }[]) => (
+    <BarChart
+      label="Earned"
+      data={data}
+      series={[{ id: "paid", label: "Paid", tone: "primary" }, { id: "pending", label: "Pending", tone: "callout" }]}
+      formatValue={rupees}
+      formatShort={(value) => `~${value}`}
+    />
+  );
+  const WEEKS = [
+    { id: "a", label: "7 Dec", detail: "7 – 13 Dec", parts: { paid: 300, pending: 0 } },
+    { id: "b", label: "14 Dec", detail: "14 – 20 Dec", parts: { paid: 0, pending: 0 } },
+    { id: "c", label: "21 Dec", detail: "21 – 27 Dec", parts: { paid: 50, pending: 100 } },
+  ];
+
+  it("gives screen readers every number in a table", () => {
+    render(chart(WEEKS));
+    const table = screen.getByRole("table", { name: "Earned" });
+    expect(within(table).getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual(["Paid", "Pending"]);
+    expect(within(table).getByRole("row", { name: "21 – 27 Dec ₹50 ₹100" })).toBeTruthy();
+  });
+
+  it("shows the exact values of the latest bar, or of the one under the pointer", async () => {
+    const { container } = render(chart(WEEKS));
+    const line = () => container.querySelector("p")?.textContent;
+    expect(line()).toBe("21 – 27 Dec");
+    const first = container.querySelector('[data-bar="a"]');
+    if (!first) throw new Error("No bar");
+    await userEvent.hover(first);
+    expect(line()).toBe("7 – 13 Dec");
+    // An empty week has no number on it.
+    expect(container.querySelector('[data-bar="b"]')?.textContent).toBe("14 Dec");
+  });
+
+  it("survives an empty chart", () => {
+    render(chart(WEEKS.map((week) => ({ ...week, parts: { paid: 0, pending: 0 } }))));
+    expect(document.body.innerHTML).not.toContain("NaN");
+  });
+});
+
+describe("SplitBar", () => {
+  const parts = (keep: number, fee: number) => [
+    { id: "keep", label: "You keep", value: keep, tone: "primary" as const },
+    { id: "fee", label: "Fee", value: fee, tone: "highlight" as const },
+  ];
+
+  it("writes the amount and share of every part", () => {
+    render(<SplitBar label="Split" parts={parts(750, 250)} formatValue={(v) => `₹${v}`} />);
+    expect(within(screen.getByRole("list", { name: "Split" })).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["You keep₹75075%", "Fee₹25025%"]);
+  });
+
+  it("shows zero without dividing by it", () => {
+    render(<SplitBar label="Split" parts={parts(0, 0)} formatValue={(v) => `₹${v}`} />);
+    expect(screen.getByText("You keep").closest("li")?.textContent).toBe("You keep₹00%");
   });
 });

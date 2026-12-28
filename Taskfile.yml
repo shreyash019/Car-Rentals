@@ -15,8 +15,10 @@ env:
   NEXT_PUBLIC_THEME: '{{.THEME}}'
   THEME: '{{.THEME}}'
   NEXT_PUBLIC_DEMO_MODE: '{{.DEMO}}'
-  # Empty = simple drawings instead of street maps.
-  NEXT_PUBLIC_MAP_STYLE_URL: '{{if eq .MAP "true"}}https://tiles.openfreemap.org/styles/liberty{{end}}'
+  # MAP=true: OpenFreeMap. MAP=local: our own map (task map:up). MAP=false: simple drawings.
+  NEXT_PUBLIC_MAP_STYLE_URL: '{{if eq .MAP "true"}}https://tiles.openfreemap.org/styles/liberty{{else if eq .MAP "local"}}http://localhost:9010/maps/style.json{{end}}'
+  # Our own map has no dark style, so it stays light.
+  NEXT_PUBLIC_MAP_STYLE_URL_DARK: '{{if eq .MAP "true"}}https://tiles.openfreemap.org/styles/dark{{end}}'
 
 tasks:
   default:
@@ -133,13 +135,14 @@ tasks:
     cmds: [pnpm exec vitest run]
 
   test:e2e:
-    desc: Build all three apps, then run full trips in a real browser (the first run downloads the browser)
+    desc: "Build all three apps, then test them in real browsers. One app only: task test:e2e APP=web-admin"
     deps: [build]
+    vars:
+      APPS: '{{.APP | default "web-customers web-providers web-admin"}}'
     cmds:
-      - pnpm exec playwright install --only-shell chromium
-      - pnpm exec playwright test -c applications/web-customers/playwright.config.ts
-      - pnpm exec playwright test -c applications/web-providers/playwright.config.ts
-      - pnpm exec playwright test -c applications/web-admin/playwright.config.ts
+      - pnpm exec playwright install --only-shell chromium webkit
+      - for: { var: APPS, split: " " }
+        cmd: pnpm exec playwright test -c applications/{{.ITEM}}/playwright.config.ts
 
   check:
     desc: Lint, type-check and test everything
@@ -159,6 +162,30 @@ tasks:
         platforms: [darwin, linux]
       - cmd: powershell -NoProfile -Command "Remove-Item -Recurse -Force -ErrorAction SilentlyContinue {{.WEBADMIN}}/.next, {{.WEBPROVIDERS}}/.next, {{.WEBCUSTOMERS}}/.next"
         platforms: [windows]
+
+  map:build:
+    desc: Make our own street map of Delhi NCR in Docker (the first run downloads about 2 GB)
+    env:
+      MAP_REFRESH: '{{.REFRESH | default "false"}}'
+    cmds:
+      - docker compose -f compose.map.yaml up -d storage
+      - docker compose -f compose.map.yaml run --rm tiles
+      - docker compose -f compose.map.yaml run --rm assets
+      - docker compose -f compose.map.yaml run --rm publish
+
+  map:update:
+    desc: Download the newest OpenStreetMap data, then make the map again
+    cmds:
+      - task: map:build
+        vars: { REFRESH: "true" }
+
+  map:up:
+    desc: "Start our own street map, then use it with: MAP=local task dev"
+    cmds: [docker compose -f compose.map.yaml up -d storage]
+
+  map:down:
+    desc: Stop our own street map (keeps the map)
+    cmds: [docker compose -f compose.map.yaml down]
 
   docker:up:
     desc: "Start all apps in Docker with hot reload (THEME=dark optional)"

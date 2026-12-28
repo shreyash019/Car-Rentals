@@ -1,6 +1,6 @@
-import type { BookingDetails } from "@car-rentals/contracts";
+import type { BookingDetails, Vehicle } from "@car-rentals/contracts";
 import { describe, expect, it, vi } from "vitest";
-import type { BookingGateway } from "../gateways";
+import type { BookingGateway, FleetGateway } from "../gateways";
 import { createBookingService as createService } from "./booking-service";
 
 const details: BookingDetails = {
@@ -42,12 +42,29 @@ const gateway = (): BookingGateway => ({
   rateTrip: vi.fn(async () => details),
 });
 
+const car: Vehicle = {
+  id: "vehicle-1",
+  partnerId: "partner-1",
+  centreId: "centre-1",
+  name: "Kia Seltos",
+  plate: "XX 00 AB 0001",
+  type: "SUV",
+  year: 2021,
+  seats: 5,
+  transmission: "MANUAL",
+  fuel: "PETROL",
+  imageUrls: [],
+  dailyRatePaise: 230000,
+  rating: 4.1,
+  state: "APPROVED",
+};
+
 const notUsed = vi.fn();
-const createBookingService = (bookings: BookingGateway) =>
+const createBookingService = (bookings: BookingGateway, cars: Partial<FleetGateway> = {}) =>
   createService(
     bookings,
     { listPayments: vi.fn(async () => []), pay: notUsed, getPayment: notUsed },
-    { listCentres: vi.fn(async () => []), getCentre: notUsed, searchVehicles: notUsed, getVehicle: notUsed, getBusyTimes: notUsed },
+    { listCentres: vi.fn(async () => []), getCentre: notUsed, searchVehicles: notUsed, getVehicle: notUsed, getBusyTimes: notUsed, ...cars },
   );
 
 describe("booking service", () => {
@@ -67,6 +84,17 @@ describe("booking service", () => {
     await service.cancel("booking-1");
     expect(g.cancelBooking).toHaveBeenNthCalledWith(1, "booking-1", "cancel-booking-1");
     expect(g.cancelBooking).toHaveBeenNthCalledWith(2, "booking-1", "cancel-booking-1");
+  });
+
+  it("knows which car to draw, and still works when the cars can't be loaded", async () => {
+    const known = createBookingService(gateway(), { searchVehicles: async () => [car], getVehicle: async () => car });
+    expect((await known.get("booking-1")).carType).toBe("SUV");
+    expect((await known.list())[0]?.carType).toBe("SUV");
+
+    const down = () => Promise.reject(new Error("down"));
+    const unknown = createBookingService(gateway(), { searchVehicles: down, getVehicle: down });
+    expect((await unknown.get("booking-1")).carType).toBeUndefined();
+    expect((await unknown.list())[0]?.carType).toBeUndefined();
   });
 
   it("lets gateway errors through", async () => {

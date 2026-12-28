@@ -47,8 +47,9 @@ describe("blocking", () => {
     expect(await t.gateways.adminBookings.listBookings()).toEqual(before);
 
     t.logIn("user-4");
-    const { alerts, cars } = await t.services.partnerWork.getDashboard();
-    expect(alerts.find((a) => a.id === "partner-1")).toMatchObject({ tone: "danger", message: REASON });
+    const { needsYou, waiting, cars } = await t.services.partnerWork.getDashboard();
+    expect(needsYou.find((todo) => todo.id === "partner-1")).toMatchObject({ tone: "danger", message: REASON });
+    expect(waiting.some((check) => check.id === "partner-1")).toBe(false);
     expect(cars.listed).toBe(0);
     t.logIn(USERS.ADMIN);
     await t.services.adminPeople.unblock({ type: "PARTNER", id: "partner-1" });

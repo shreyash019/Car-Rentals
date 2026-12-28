@@ -15,7 +15,7 @@ export function DriverDetailsView({ driver, changeLabel, onChange, children }: D
       <Card as="section" aria-labelledby="driver">
         <div className="flex flex-wrap items-center gap-4">
           <Avatar name={name} />
-          <h2 id="driver" className="min-w-0 flex-1 text-h3">
+          <h2 id="driver" className="min-w-0 flex-1">
             {name}
           </h2>
           {check.isApproved && <Badge tone={isOnline ? "success" : "neutral"}>{isOnline ? "Online" : "Offline"}</Badge>}

@@ -3,12 +3,17 @@ import { MAP_FAILED, breakMapServer, heading, inDemoControls, logInWithSample, m
 
 const press = (name: string) => (panel: Locator) => panel.getByRole("button", { name }).click();
 
+async function chooseSedan(page: Page) {
+  await page.locator("label", { hasText: "Sedan" }).click();
+  await page.getByRole("link", { name: /^Confirm Sedan - ₹/ }).click();
+}
+
 async function bookSedan(page: Page) {
   await page.goto("/cab?pickup=station&drop=market");
-  await page.getByRole("link", { name: "Choose Sedan" }).click();
-  await page.getByRole("link", { name: "Log in to confirm" }).click();
+  await chooseSedan(page);
+  await page.getByRole("link", { name: "Log in to book" }).click();
   await logInWithSample(page);
-  await page.getByRole("button", { name: "Confirm Sedan" }).click();
+  await page.getByRole("button", { name: "Book Sedan" }).click();
   await expect(heading(page, "Finding a driver")).toBeVisible();
 }
 
@@ -20,7 +25,7 @@ async function finishTrip(page: Page) {
   }
 }
 
-test("a cab trip from the home page to the rating", async ({ page }) => {
+test("a cab trip from the home page to the rating", { tag: "@main" }, async ({ page }) => {
   await page.goto("/");
   for (const [field, place] of [["Pickup", "New Delhi Railway Station"], ["Drop", "Khan Market"]] as const) {
     await page.getByRole("combobox", { name: field }).first().fill(place);
@@ -73,8 +78,8 @@ test("no driver, then a cancelled search", async ({ page }) => {
 
   await page.getByRole("link", { name: "Search again" }).click();
   await expect(page).toHaveURL("/cab?pickup=station&drop=market");
-  await page.getByRole("link", { name: "Choose Sedan" }).click();
-  await page.getByRole("button", { name: "Confirm Sedan" }).click();
+  await chooseSedan(page);
+  await page.getByRole("button", { name: "Book Sedan" }).click();
   await page.getByRole("button", { name: "Cancel trip" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Cancel trip" }).click();
   await expect(heading(page, "This trip was cancelled")).toBeVisible();
@@ -83,19 +88,21 @@ test("no driver, then a cancelled search", async ({ page }) => {
 test("the map shows the way on the price page and the confirm page", async ({ page }) => {
   await useSampleMap(page);
   const map = page.getByRole("figure", { name: "Your trip from pickup to drop" });
+  await page.goto("/cab");
+  await expect(page.getByRole("figure", { name: "Map of the city" }).locator(".maplibregl-map")).toBeVisible();
   await page.goto("/cab?pickup=station&drop=noida-market");
   await expect(map.locator(".maplibregl-map")).toBeVisible();
   await expect(map.locator(".maplibregl-marker")).toHaveCount(2);
   await expect(page.getByText("Your trip is about 16.2 km.")).toBeVisible();
   await expect(map.getByText(/Approximate route/)).toBeHidden();
 
-  await page.getByRole("link", { name: "Choose Sedan" }).click();
+  await chooseSedan(page);
   await expect(page).toHaveURL(/\/cab\/confirm/);
   await expect(map.locator(".maplibregl-map")).toBeVisible();
 
   // Any two places have a way by road, not only the well-known ones.
   await page.goto("/cab?pickup=sector-29-gurugram&drop=dlf-mall-of-india");
-  await expect(page.getByRole("link", { name: "Choose Sedan" })).toBeVisible();
+  await expect(page.getByRole("radio", { name: /^Sedan/ })).toBeVisible();
   await expect(map.locator(".maplibregl-map")).toBeVisible();
   await expect(map.getByText(/Approximate route/)).toBeHidden();
 });
@@ -104,5 +111,5 @@ test("prices don't need the map server", async ({ page }) => {
   await breakMapServer(page);
   await page.goto("/cab?pickup=station&drop=tech-park");
   await expect(page.getByText(MAP_FAILED)).toBeVisible();
-  await expect(page.getByRole("link", { name: "Choose Sedan" })).toBeVisible();
+  await expect(page.getByRole("radio", { name: /^Sedan/ })).toBeVisible();
 });

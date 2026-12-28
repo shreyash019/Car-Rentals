@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { BOOKING_MODE_OPTIONS, bookingFilterSchema, toBookingPage } from "@car-rentals/core";
 import { toSearchHref, toLoadable, useScrollToList } from "@car-rentals/web-kit";
 import { services } from "@/lib/services";
+import { useNeedsYou } from "./use-needs-you";
 
 const PATH = "/bookings";
 
@@ -12,7 +13,10 @@ export function useBookingList() {
   const filters = bookingFilterSchema.parse(Object.fromEntries(useSearchParams()));
   const listRef = useScrollToList(filters.page);
   const bookings = toLoadable(useQuery({ queryKey: ["bookings"], queryFn: () => services.bookings.list() }));
+  const needsYou = useNeedsYou();
   if (bookings.status !== "READY") return bookings;
+  // Both parts appear together, so the list doesn't jump.
+  if (needsYou.isLoading) return { status: "LOADING" } as const;
 
   const { tab, mode } = filters;
   const { items, tabs, ...page } = toBookingPage(bookings.data, filters);
@@ -21,6 +25,7 @@ export function useBookingList() {
   return {
     status: "READY",
     listRef,
+    needsYou: needsYou.toList(bookings.data),
     hasBookings: bookings.data.length > 0,
     bookings: items,
     ...page,

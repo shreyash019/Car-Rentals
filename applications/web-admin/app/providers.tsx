@@ -25,8 +25,8 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       <UIProvider navigate={router.push} useHref={(href) => `/admin${href}`}>
-        <DemoPanel onDataChange={refreshData} />
         {children}
+        <DemoPanel onDataChange={refreshData} />
       </UIProvider>
     </QueryClientProvider>
   );

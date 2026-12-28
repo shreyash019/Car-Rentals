@@ -54,8 +54,10 @@ export function PricingInfoView({ cab, hourly, selfDrive, deposit, depositKept, 
 function Mode({ title, text, href, action, children }: { title: string; text: string; href: string; action: string; children: ReactNode }) {
   return (
     <section aria-label={title} className="flex flex-col gap-4">
-      <h2>{title}</h2>
-      <p>{text}</p>
+      <div className="flex flex-col gap-1">
+        <h2>{title}</h2>
+        <p>{text}</p>
+      </div>
       {children}
       <Link href={href} className={buttonVariants({ variant: "outline", className: "self-start" })}>
         {action}

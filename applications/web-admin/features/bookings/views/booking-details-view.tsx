@@ -19,7 +19,7 @@ export function BookingDetailsView({ booking, facts, carRecords, cancel }: Booki
       <div className="flex flex-col gap-gutter">
         <Card as="section" aria-labelledby="booking">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 id="booking" className="text-h3">
+            <h2 id="booking">
               {modeLabel}
             </h2>
             <Badge tone={state.tone}>{state.label}</Badge>
@@ -35,7 +35,7 @@ export function BookingDetailsView({ booking, facts, carRecords, cancel }: Booki
           {cancel}
         </Card>
         <Card as="section" aria-labelledby="people">
-          <h2 id="people" className="text-h3">
+          <h2 id="people">
             Customer and partner
           </h2>
           <p>
@@ -58,7 +58,7 @@ export function BookingDetailsView({ booking, facts, carRecords, cancel }: Booki
       </div>
       <div className="flex flex-col gap-gutter">
         <Card as="section" aria-labelledby="money">
-          <h2 id="money" className="text-h3">
+          <h2 id="money">
             Price and payments
           </h2>
           <PriceBreakdown lines={price.lines} total={price.total} />
@@ -70,7 +70,7 @@ export function BookingDetailsView({ booking, facts, carRecords, cancel }: Booki
           {deposit?.result && <PriceBreakdown lines={deposit.result.lines} total={deposit.result.total} totalLabel={deposit.result.totalLabel} className="border-t border-border pt-4" />}
         </Card>
         <Card as="section" aria-labelledby="history">
-          <h2 id="history" className="text-h3">
+          <h2 id="history">
             What happened
           </h2>
           <Timeline items={timeline.map(({ isCurrent, ...entry }) => ({ ...entry, status: isCurrent ? "current" : "complete" }))} />

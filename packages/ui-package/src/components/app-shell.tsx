@@ -1,4 +1,5 @@
 import type { HTMLAttributes, ReactNode } from "react";
+import { AREA_CLASS, BAR_CLASS, type Area } from "../lib/area";
 import { BRAND } from "../lib/brand";
 import { cn } from "../lib/cn";
 import { Logo } from "./logo";
@@ -8,6 +9,7 @@ const HEADER_VARIANT = {
   plain: "border-b border-border bg-background",
   glass: "fx-glass border-0 border-b",
   strong: "tone-strong",
+  bar: "header-bar",
 } as const;
 
 export type AppHeaderProps = Omit<HTMLAttributes<HTMLElement>, "children"> & {
@@ -18,9 +20,14 @@ export type AppHeaderProps = Omit<HTMLAttributes<HTMLElement>, "children"> & {
   /** Navigation links, rendered inside <nav>. */
   nav?: ReactNode;
   navLabel?: string;
+  /** "start" puts the links next to the brand, "end" next to the actions. Default "end". */
+  navAlign?: "start" | "end";
   /** Right side. Default <ThemeToggle />. Pass null to hide. */
   actions?: ReactNode;
+  /** "bar" fills the header with the color of the area, or of the customer site without one. */
   variant?: keyof typeof HEADER_VARIANT;
+  /** Whose pages these are. A color line at the top, the whole header with variant="bar", and the color of <Badge tone="area">. */
+  area?: Area;
   /** Stays at the top while scrolling. */
   sticky?: boolean;
   classNames?: Partial<Record<"root" | "inner" | "brand" | "nav" | "actions", string>>;
@@ -32,16 +39,25 @@ export function AppHeader({
   badge,
   nav,
   navLabel = "Main",
+  navAlign = "end",
   actions,
   variant = "plain",
+  area,
   sticky = false,
   className,
   classNames = {},
   ...props
 }: AppHeaderProps) {
+  const links = nav && (
+    <nav aria-label={navLabel} className={cn("flex items-center gap-4 text-small", navAlign === "start" && "me-auto", classNames.nav)}>
+      {nav}
+    </nav>
+  );
+  const areaClass = variant === "bar" ? BAR_CLASS[area ?? "customer"] : area && [AREA_CLASS[area], "shadow-[inset_0_4px_0_var(--area)]"];
   return (
     <header
-      className={cn(HEADER_VARIANT[variant], sticky && "sticky top-0 z-40", className, classNames.root)}
+      data-sticky-header={sticky ? "" : undefined}
+      className={cn(HEADER_VARIANT[variant], areaClass, sticky && "sticky top-0 z-40", className, classNames.root)}
       {...props}
     >
       <div className={cn("page-container flex h-16 items-center justify-between gap-4", classNames.inner)}>
@@ -49,12 +65,9 @@ export function AppHeader({
           {brand ?? <Logo />}
           {badge}
         </div>
+        {navAlign === "start" && links}
         <div className={cn("flex items-center gap-4", classNames.actions)}>
-          {nav && (
-            <nav aria-label={navLabel} className={cn("flex items-center gap-4 text-small", classNames.nav)}>
-              {nav}
-            </nav>
-          )}
+          {navAlign === "end" && links}
           {actions === undefined ? <ThemeToggle /> : actions}
         </div>
       </div>

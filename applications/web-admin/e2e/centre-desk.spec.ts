@@ -17,7 +17,7 @@ async function fillRecord(page: Page, form: "Handover" | "Return", { km, fuel }:
 const openCustomer = (page: Page, section: RegExp) => page.getByRole("region", { name: section }).getByRole("link", { name: "Priya Sharma" }).click();
 const step = (page: Page, name: string) => expect(page.getByRole("heading", { level: 2, name })).toBeVisible();
 
-test("a car is booked, handed over, taken back in good condition, and the deposit is paid back", async ({ page }) => {
+test("a car is booked, handed over, taken back in good condition, and the deposit is paid back", { tag: "@main" }, async ({ page }) => {
   // The browser's clock can jump to the day of the rental.
   await page.clock.install();
   await page.goto("/");
@@ -68,7 +68,7 @@ test("a car is booked, handed over, taken back in good condition, and the deposi
 test("a car comes back late with less fuel and damage, and the customer sees every charge", async ({ page }) => {
   await page.goto("/admin");
   await actAs(page, STAFF);
-  await page.getByRole("link", { name: "Go to Centre desk" }).click();
+  await page.getByRole("link", { name: "Go to the centre desk" }).click();
   await openCustomer(page, /^Late cars/);
   await expect(page.getByText("This car is late")).toBeVisible();
   const bookingId = new URL(page.url()).pathname.split("/").at(-2);

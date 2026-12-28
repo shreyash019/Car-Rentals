@@ -5,6 +5,9 @@ import { toSearchHref } from "@car-rentals/web-kit/links";
 export const DESK_PATH = "/centre-desk";
 export const isDeskPath = (path: string) => path === DESK_PATH || path.startsWith(`${DESK_PATH}/`);
 
+/** Says who does what. Everyone may read it. */
+export const ROLES_PATH = "/roles";
+
 type About = AdminLink["about"] | AuditEntryView["about"];
 
 /** The page about something. Drivers have no page of their own, so theirs is the check. */

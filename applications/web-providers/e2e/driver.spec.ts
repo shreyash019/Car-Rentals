@@ -1,3 +1,4 @@
+import { logInAs } from "@car-rentals/web-kit/e2e";
 import type { Page } from "@playwright/test";
 import { actAs, expect, inDemoControls, test } from "./both-apps";
 
@@ -12,8 +13,9 @@ async function bookHatchback(page: Page) {
   await waitForDrivers(page);
   await actAs(page, PRIYA);
   await page.goto("/cab?pickup=station&drop=market");
-  await page.getByRole("link", { name: "Choose Hatchback" }).click();
-  await page.getByRole("button", { name: "Confirm Hatchback" }).click();
+  await page.locator("label", { hasText: "Hatchback" }).click();
+  await page.getByRole("link", { name: /^Confirm Hatchback - ₹/ }).click();
+  await page.getByRole("button", { name: "Book Hatchback" }).click();
   await expect(heading(page, "Finding a driver")).toBeVisible();
   return page.url();
 }
@@ -24,7 +26,7 @@ async function startWithCode(page: Page, code: string) {
   await page.getByRole("button", { name: "Start trip" }).click();
 }
 
-test("a cab trip with a customer and a driver, from the request to the payment", async ({ page }) => {
+test("a cab trip with a customer and a driver, from the request to the payment", { tag: "@main" }, async ({ page }) => {
   const trip = await bookHatchback(page);
 
   await page.goto("/providers/driver");
@@ -96,10 +98,9 @@ test("an hourly trip with more km, and the customer pays the difference", async 
 
 test("a driver finds the pages from the partner site, and gets a sample request", async ({ page }) => {
   await page.goto("/providers");
-  await page.getByRole("link", { name: "Driver log in" }).click();
-  await expect(heading(page, "Driver log in")).toBeVisible();
-  await page.getByRole("button", { name: "Fill in a sample login" }).click();
-  await page.locator("form").getByRole("button", { name: "Log in" }).click();
+  await page.getByRole("main").getByRole("link", { name: "Driver log in" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Driver log in" })).toBeVisible();
+  await logInAs(page, "arjun@example.com");
   await expect(heading(page, "Your day")).toBeVisible();
   await inDemoControls(page, (panel) => panel.getByRole("button", { name: "Send a trip request" }).click());
   await expect(heading(page, "New trip request")).toBeVisible();

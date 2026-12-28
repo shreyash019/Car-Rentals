@@ -11,7 +11,12 @@ export const test = base.extend({
     for (const [zone, app] of Object.entries(APPS)) {
       await context.route(new RegExp(`^[a-z]+://[^/]+/${zone}(/|\\?|$)`), async (route) => {
         const { pathname, search } = new URL(route.request().url());
-        await route.fulfill({ response: await route.fetch({ url: `${app}${pathname}${search}` }) });
+        try {
+          await route.fulfill({ response: await route.fetch({ url: `${app}${pathname}${search}` }) });
+        } catch {
+          // The page was left before the answer came. If the page still needs it, the test fails there.
+          await route.abort().catch(() => undefined);
+        }
       });
     }
     await runTest(context);

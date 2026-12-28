@@ -12,7 +12,7 @@ export function DriverListView({ listRef, drivers, total, page, pageCount, pageS
     return <EmptyState title="You have no drivers yet" description="Without a driver, your cars can only be booked for self-drive." action={addDriver} />;
   }
   return (
-    <section ref={listRef} aria-label="Drivers" className="flex scroll-mt-24 flex-col gap-4">
+    <section ref={listRef} aria-label="Drivers" className="flex scroll-mt-8 flex-col gap-4">
       {addDriver}
       <ul className="auto-grid">
         {drivers.map(({ id, name, phone, rating, isOnline, check }) => (
@@ -20,7 +20,7 @@ export function DriverListView({ listRef, drivers, total, page, pageCount, pageS
             <div className="flex items-center gap-4">
               <Avatar name={name} />
               <div className="min-w-0 flex-1">
-                <h2 className="text-h4">
+                <h2 className="text-h3">
                   <Link href={`/drivers/${id}`} className="after:absolute after:inset-0">
                     {name}
                   </Link>

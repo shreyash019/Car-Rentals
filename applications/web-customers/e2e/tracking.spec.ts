@@ -15,7 +15,7 @@ async function openTrip(page: Page) {
   await expect(heading(page, "Your driver is on the way")).toBeVisible();
 }
 
-test("a live trip from the driver to the drop", async ({ page }) => {
+test("a live trip from the driver to the drop", { tag: "@main" }, async ({ page }) => {
   await useSampleMap(page);
   await openTrip(page);
   await expect(map(page).locator(".maplibregl-map")).toBeVisible();

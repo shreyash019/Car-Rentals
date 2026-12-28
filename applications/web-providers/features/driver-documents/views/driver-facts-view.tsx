@@ -5,7 +5,7 @@ import { FactList } from "@car-rentals/web-kit/views";
 export function DriverFactsView({ facts }: { facts: Fact[] }) {
   return (
     <Card as="section" aria-labelledby="details">
-      <h2 id="details" className="text-h3">
+      <h2 id="details">
         Your details
       </h2>
       <FactList facts={facts} />

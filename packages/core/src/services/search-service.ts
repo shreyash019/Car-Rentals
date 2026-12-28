@@ -1,12 +1,12 @@
-import type { Place, PlaceOption, Price, VehicleType } from "@car-rentals/contracts";
+import type { Centre, Place, PlaceOption, Price, Vehicle, VehicleType } from "@car-rentals/contracts";
 import type { CabSearch, HourlySearch, SelfDriveSearch } from "../forms/search";
 import type { CabGateway, FleetGateway, HourlyGateway, PlaceGateway } from "../gateways";
-import { toCarView, type CarView } from "../mappers/cars";
+import { toCarView, toPopularCars, type CarView } from "../mappers/cars";
 import { formatRange, formatTime, localToUtc, utcToLocal } from "../mappers/date";
 import { LENGTHS, toLengthLabel } from "../mappers/length";
 import { toPriceView, type PriceView } from "../mappers/price";
 import { loadRouteMap, type RouteMapView } from "../mappers/route";
-import { VEHICLE_TYPE_LABELS } from "../mappers/state";
+import { CAB_SEATS, VEHICLE_TYPE_LABELS } from "../mappers/state";
 
 const MINUTE_MS = 60_000;
 const STEP_MS = 30 * MINUTE_MS;
@@ -17,12 +17,12 @@ export type Option = { id: string; label: string; description?: string };
 
 export type SearchOptionsView = {
   places: Option[];
-  centres: Option[];
   /** Lengths for hourly bookings, in minutes. */
   lengths: Option[];
   /** Local time, e.g. "2027-01-12T10:00". */
   earliestStart: string;
 };
+export type CentreOptionsView = { centres: Option[]; earliestStart: string };
 
 export type OfferView = { id: VehicleType; quoteId: string; title: string; detail?: string; price: PriceView };
 
@@ -59,22 +59,33 @@ const toOffer = ({ id, vehicleType, price }: { id: string; vehicleType: VehicleT
 
 const toPlace = ({ id, label, lat, lng }: PlaceOption): Place => ({ id, label, lat, lng });
 
+function toCarViews(vehicles: Vehicle[], centres: Centre[]): CarView[] {
+  const centreNames = new Map(centres.map((c) => [c.id, c.name]));
+  return vehicles.map((v) => toCarView(v, centreNames.get(v.centreId) ?? ""));
+}
+
 export type SearchGateways = { places: PlaceGateway; fleet: FleetGateway; cab: CabGateway; hourly: HourlyGateway };
 
 /** Results are null when a link can't be used any more: the place or centre is gone, or the start is in the past. */
 export function createSearchService({ places, fleet, cab, hourly }: SearchGateways, now: () => Date) {
   const isPast = (utc: string) => Date.parse(utc) < now().getTime();
+  const toEarliestStart = () => utcToLocal(new Date(Math.ceil((now().getTime() + NOTICE_MS) / STEP_MS) * STEP_MS).toISOString());
 
   return {
+    /** For trips with a driver. */
     async getOptions(): Promise<SearchOptionsView> {
-      const [placeOptions, centres] = await Promise.all([places.listPlaces(), fleet.listCentres()]);
-      const earliest = Math.ceil((now().getTime() + NOTICE_MS) / STEP_MS) * STEP_MS;
+      const placeOptions = await places.listPlaces();
       return {
         places: placeOptions.map(({ id, label, area }) => ({ id, label, description: area })),
-        centres: centres.map(({ id, name, address }) => ({ id, label: name, description: address })),
         lengths: LENGTH_OPTIONS,
-        earliestStart: utcToLocal(new Date(earliest).toISOString()),
+        earliestStart: toEarliestStart(),
       };
+    },
+
+    /** For self-drive. The long list of places isn't needed there. */
+    async getCentreOptions(): Promise<CentreOptionsView> {
+      const centres = await fleet.listCentres();
+      return { centres: centres.map(({ id, name, address }) => ({ id, label: name, description: address })), earliestStart: toEarliestStart() };
     },
 
     async findCabOffers(search: CabSearch): Promise<CabOffersView | null> {
@@ -87,7 +98,7 @@ export function createSearchService({ places, fleet, cab, hourly }: SearchGatewa
       return {
         distance: `${quotes[0]?.distanceKm ?? 0} km`,
         map,
-        offers: quotes.map((q) => toOffer(q, `${q.etaMinutes} min away`)),
+        offers: quotes.map((q) => toOffer(q, `${CAB_SEATS[q.vehicleType]} seats · ${q.etaMinutes} min away`)),
       };
     },
 
@@ -113,8 +124,13 @@ export function createSearchService({ places, fleet, cab, hourly }: SearchGatewa
       const range = search.start && search.end ? { start: localToUtc(search.start), end: localToUtc(search.end) } : undefined;
       if (range && isPast(range.start)) return null;
       const vehicles = await fleet.searchVehicles({ centreId: search.centre || undefined, range });
-      const centreNames = new Map(centres.map((c) => [c.id, c.name]));
-      return { when: range && formatRange(range), cars: vehicles.map((v) => toCarView(v, centreNames.get(v.centreId) ?? "")) };
+      return { when: range && formatRange(range), cars: toCarViews(vehicles, centres) };
+    },
+
+    /** A few cars for the home page. */
+    async findPopularCars(): Promise<CarView[]> {
+      const [vehicles, centres] = await Promise.all([fleet.searchVehicles({}), fleet.listCentres()]);
+      return toPopularCars(toCarViews(vehicles, centres));
     },
   };
 }

@@ -60,6 +60,17 @@ describe("checkout", () => {
     expect(screen.getByRole("link").getAttribute("href")).toBe(href);
   });
 
+  it("shows a drawing only when the car type is known", async () => {
+    status("READY", { carType: "SUV" });
+    const known = renderAt("/checkout/b1", <Checkout bookingId="b1" />);
+    const heading = await screen.findByRole("heading", { name: "Cab" });
+    expect(heading.parentElement?.querySelector("svg")).toBeTruthy();
+    known.unmount();
+    status("READY");
+    renderAt("/checkout/b1", <Checkout bookingId="b1" />);
+    expect((await screen.findByRole("heading", { name: "Cab" })).parentElement?.querySelector("svg")).toBeNull();
+  });
+
   it("says how long the car is kept, and that an hourly price is an estimate", async () => {
     status("READY", { ...HOURLY, payBy: "10:42 am" });
     renderAt("/checkout/b1", <Checkout bookingId="b1" />);
@@ -119,6 +130,8 @@ describe("payment result", () => {
     expect(await screen.findByText(/Your booking is confirmed/)).toBeTruthy();
     expect(screen.getByRole("link", { name: "See the booking" }).getAttribute("href")).toBe("/bookings/b1");
     expect(screen.queryByText(/rate your driver/)).toBeNull();
+    // What was booked is below the result.
+    expect(screen.getByText("Station")).toBeTruthy();
   });
 
   it("leads to the receipt after paying the difference", async () => {

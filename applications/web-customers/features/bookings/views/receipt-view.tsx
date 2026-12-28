@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import type { BookingDetailsView } from "@car-rentals/core";
-import { BRAND, Badge, Button, Card, EmptyState, PriceBreakdown, buttonVariants } from "@car-rentals/ui";
+import { BRAND, Badge, Button, Card, CarIllustration, EmptyState, PriceBreakdown, buttonVariants } from "@car-rentals/ui";
 import { DepositResultView } from "./deposit-result-view";
 
 type ReceiptViewProps = {
@@ -12,12 +12,12 @@ type ReceiptViewProps = {
 };
 
 export function ReceiptView({ booking, facts, isDemo, onPrint }: ReceiptViewProps) {
-  const { modeLabel, price, priceNote, payment, extraPayment, deposit } = booking;
+  const { modeLabel, carType, price, priceNote, payment, extraPayment, deposit } = booking;
   return (
     <Card as="article" className="max-w-2xl break-inside-avoid">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="font-display text-h4 font-semibold">{BRAND.name}</p>
+          <p className="font-display text-h3">{BRAND.name}</p>
           <p className="text-small text-muted-foreground">
             Receipt <span className="font-mono">{payment.id}</span>
           </p>
@@ -30,7 +30,10 @@ export function ReceiptView({ booking, facts, isDemo, onPrint }: ReceiptViewProp
         </div>
         <Badge tone={payment.state.tone}>{payment.state.label}</Badge>
       </div>
-      <h2 className="text-h3">{modeLabel}</h2>
+      <div className="flex items-center justify-between gap-4 border-t border-border pt-4">
+        <h2>{modeLabel}</h2>
+        {carType && <CarIllustration type={carType} className="w-28 shrink-0" />}
+      </div>
       {facts}
       <PriceBreakdown lines={price.lines} total={price.total} note={priceNote} className="border-t border-border pt-4" />
       {deposit?.result && <DepositResultView state={deposit.state} result={deposit.result} />}

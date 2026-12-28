@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import type { CheckView } from "@car-rentals/core";
 import { Badge, Card, Stepper, ZoneLink, buttonVariants, type Step } from "@car-rentals/ui";
-import { AuthCard, CodeFormView, SignUpFormView } from "@car-rentals/web-kit/views";
+import { AuthCard, CheckStepsView, CodeFormView, SignUpFormView } from "@car-rentals/web-kit/views";
 import type { useAccountStep, useCodeStep } from "../hooks/use-onboarding";
 
 export function OnboardingView({ steps, current, children }: { steps: Step[]; current: number; children: ReactNode }) {
@@ -25,9 +25,9 @@ export function AccountStepView({ form, isDemo }: { form: ReturnType<typeof useA
       footer={
         <span>
           Already a partner?{" "}
-          <Link href="/login" className="link">
+          <ZoneLink zone="customers" href="/login?next=%2Fproviders%2Fdashboard" className="link">
             Log in
-          </Link>
+          </ZoneLink>
         </span>
       }
     >
@@ -76,14 +76,15 @@ export function CodeStepView({ form, sampleCode }: { form: ReturnType<typeof use
   );
 }
 
-export function DoneView({ check: { state, title, message } }: { check: CheckView }) {
+export function DoneView({ check: { state, title, message, progress } }: { check: CheckView }) {
   return (
     <Card as="section" aria-labelledby="done" className="items-center text-center">
       <Badge tone={state.tone}>{state.label}</Badge>
-      <h2 id="done" className="text-h3">
+      <h2 id="done">
         {title}
       </h2>
       <p>{message}</p>
+      <CheckStepsView progress={progress} />
       <Link href="/dashboard" className={buttonVariants()}>
         Go to your dashboard
       </Link>

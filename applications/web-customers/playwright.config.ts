@@ -17,6 +17,8 @@ export default defineConfig({
   projects: [
     { name: "desktop", use: { viewport: { width: 1280, height: 900 } } },
     { name: "phone", use: { viewport: { width: 360, height: 740 } } },
+    // The engine of Safari, on an iPhone-sized screen. Only the main trips.
+    { name: "safari", grep: /@main/, use: { browserName: "webkit", viewport: { width: 390, height: 844 } } },
   ],
   webServer: { command: `pnpm start -p ${PORT}`, url: `http://localhost:${PORT}`, reuseExistingServer: !process.env.CI },
 });

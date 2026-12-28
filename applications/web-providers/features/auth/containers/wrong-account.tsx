@@ -1,12 +1,12 @@
 "use client";
 
-import { toHomeHref } from "../hooks/home";
-import { useLogout } from "../hooks/use-logout";
-import { useSession } from "../hooks/use-session";
-import { WrongAccountView } from "../views/wrong-account-view";
+import { usePathname } from "next/navigation";
+import { toLoginHref } from "@car-rentals/web-kit";
+import { WrongAccountView } from "@car-rentals/web-kit/views";
+import { useWrongAccount } from "../hooks/use-session";
 
-/** For people who are logged in, but with an account of another role. */
-export function WrongAccount({ needed }: { needed: "partner" | "driver" }) {
-  const { user } = useSession();
-  return <WrongAccountView needed={needed} name={user?.name ?? ""} roleLabel={user?.roleLabel ?? ""} homeHref={toHomeHref(user?.role)} {...useLogout()} />;
+/** For people who are logged in, but with an account of another role. `pagesFor`: e.g. "drivers". */
+export function WrongAccount({ pagesFor }: { pagesFor: string }) {
+  const account = useWrongAccount(toLoginHref("providers", usePathname()));
+  return account && <WrongAccountView pagesFor={pagesFor} {...account} />;
 }

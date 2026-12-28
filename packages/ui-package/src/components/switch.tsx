@@ -68,7 +68,7 @@ export function Switch({
         <span className="grid gap-0.5">
           {label && <span className={cn("font-medium", classNames.label)}>{label}</span>}
           {description && (
-            <span id={descId} className={cn("text-caption text-muted-foreground", classNames.description)}>
+            <span id={descId} className={cn("text-small text-muted-foreground", classNames.description)}>
               {description}
             </span>
           )}

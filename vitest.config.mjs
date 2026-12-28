@@ -21,7 +21,7 @@ export default defineConfig({
         test: {
           name: "logic",
           environment: "node",
-          include: ["packages/{contracts,core,mock-backend,web-kit}/src/**/*.test.ts", "eslint.layers.test.mjs"],
+          include: ["packages/{contracts,core,mock-backend,web-kit}/src/**/*.test.ts", "eslint.layers.test.mjs", "text-sizes.test.mjs"],
         },
       },
       {

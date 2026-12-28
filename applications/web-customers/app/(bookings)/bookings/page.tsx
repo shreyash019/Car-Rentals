@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { PageMain } from "@/components/page-main";
 import { RequireLogin } from "@/features/auth";
 import { BookingList, BookingListSkeleton } from "@/features/bookings";
 
@@ -8,13 +9,12 @@ export const metadata: Metadata = { title: "Your bookings" };
 export default function Page() {
   const skeleton = <BookingListSkeleton />;
   return (
-    <main className="page-container section stack flex-1">
-      <h1>Your bookings</h1>
+    <PageMain title="Your bookings">
       <Suspense fallback={skeleton}>
         <RequireLogin skeleton={skeleton}>
           <BookingList />
         </RequireLogin>
       </Suspense>
-    </main>
+    </PageMain>
   );
 }

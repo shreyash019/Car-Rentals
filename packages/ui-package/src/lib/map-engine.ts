@@ -1,14 +1,23 @@
 // The only file that uses MapLibre. Load it with `import()` in the browser, so pages without a real map never download it.
-import { GeoJSONSource, LngLatBounds, Map as MapLibreMap, Marker, NavigationControl, setWorkerUrl } from "maplibre-gl";
+import { addProtocol, GeoJSONSource, LngLatBounds, Map as MapLibreMap, Marker, NavigationControl, setWorkerUrl } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
+import { Protocol } from "pmtiles";
 import type { MapPoint } from "../components/map-view";
 import { createRoadPath, distanceMetres, findOnRoad, lookAhead, shortestTurn, type RoadPath } from "./road-path";
 
 // MapLibre looks for this file next to its own script, but the bundler moves that script.
 setWorkerUrl(new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).href);
 
+// Lets a style use one big map file ("pmtiles://https://…/map.pmtiles"). Only the parts on the screen are read from it.
+addProtocol("pmtiles", new Protocol().tile);
+
 /** Space between the pins and the edge, in pixels. The credit is at the bottom. */
 const PADDING = { top: 48, right: 48, bottom: 64, left: 48 };
+/** A map as high as the screen has names or a button on it. */
+const TALL_PADDING = { ...PADDING, top: 96, bottom: 112 };
+const TALL_PX = 500;
+/** Shows a whole city. */
+const CITY_ZOOM = 10;
 /** A single pin still shows the streets around it. */
 const MAX_FIT_ZOOM = 15;
 /** Close enough to see the streets around the car. */
@@ -47,13 +56,13 @@ export type MapContent = {
   route: MapPoint[];
   /** Dashes the line. */
   isRouteApproximate: boolean;
+  /** Middle of the map while there are no pins and no route. */
+  centre?: MapPoint;
 };
 
 export type MapEngineOptions = {
   container: HTMLElement;
   styleUrl: string;
-  /** Read by screen readers when the map gets the focus. */
-  label: string;
   onReady: () => void;
   /** The map description couldn't be loaded, so there is nothing to show. */
   onFail: () => void;
@@ -64,6 +73,8 @@ export type MapEngineOptions = {
 export type MapEngine = {
   /** The pin of the car. Fill it with a picture that points up. */
   carElement: HTMLElement;
+  /** Read by screen readers when the map gets the focus. */
+  setLabel(label: string): void;
   /** Replaces the pins and the route. Then everything is shown, unless a person moved the map while a car drives. */
   show(content: MapContent): void;
   /** Slides the car to a new place, along the route when it can. undefined removes it. */
@@ -74,7 +85,7 @@ export type MapEngine = {
 };
 
 /** Throws when the browser can't draw the map, for example without WebGL2. */
-export function createMapEngine({ container, styleUrl, label, onReady, onFail, onUserMove }: MapEngineOptions): MapEngine {
+export function createMapEngine({ container, styleUrl, onReady, onFail, onUserMove }: MapEngineOptions): MapEngine {
   const map = new MapLibreMap({
     container,
     style: styleUrl,
@@ -84,7 +95,6 @@ export function createMapEngine({ container, styleUrl, label, onReady, onFail, o
     cooperativeGestures: true,
     dragRotate: false,
     touchPitch: false,
-    locale: { "Map.Title": label },
   });
   map.touchZoomRotate.disableRotation();
   map.keyboard.disableRotation();
@@ -119,14 +129,16 @@ export function createMapEngine({ container, styleUrl, label, onReady, onFail, o
 
     map.addSource(ROUTE, { type: "geojson", data: toLine(content.route) });
     map.addSource(AHEAD, { type: "geojson", data: toLine(roadAhead()) });
-    // Under the names, so they stay readable. Arrows are symbols too, but they are below the bridges, which would hide the route.
-    const below = map.getStyle().layers.find((layer) => layer.type === "symbol" && layer.layout?.["text-field"])?.id;
+    // Above every road and bridge, but under the names that come after them, so they stay readable. Some styles also have names below the roads.
+    const { layers } = map.getStyle();
+    const lastRoad = layers.findLastIndex((layer) => layer.type !== "symbol");
+    const below = layers.find((layer, i) => i > lastRoad && layer.type === "symbol" && layer.layout?.["text-field"])?.id;
     const layout = { "line-cap": "round", "line-join": "round" } as const;
     const [edge, driven, line] = LAYERS;
     const color = themeColor(container, "--primary");
     const dashes = content.isRouteApproximate ? { "line-dasharray": [0.5, 2] } : {};
     if (!content.isRouteApproximate) {
-      map.addLayer({ id: edge, type: "line", source: ROUTE, layout, paint: { "line-width": 9, "line-color": themeColor(container, "--primary-foreground") } }, below);
+      map.addLayer({ id: edge, type: "line", source: ROUTE, layout, paint: { "line-width": 9, "line-color": themeColor(container, "--background") } }, below);
     }
     map.addLayer({ id: driven, type: "line", source: ROUTE, layout, paint: { "line-width": 5, "line-color": color, "line-opacity": 0.35, ...dashes } }, below);
     map.addLayer({ id: line, type: "line", source: AHEAD, layout, paint: { "line-width": 5, "line-color": color, ...dashes } }, below);
@@ -143,9 +155,12 @@ export function createMapEngine({ container, styleUrl, label, onReady, onFail, o
   function fitAll() {
     // While a car drives, its own way matters. The other pins may be far away.
     const points = shown && content.route.length > 0 ? [...content.route, shown.point] : [...content.pins, ...content.route];
-    if (points.length === 0) return;
+    if (points.length === 0) {
+      if (content.centre) map.jumpTo({ center: [content.centre.lng, content.centre.lat], zoom: CITY_ZOOM });
+      return;
+    }
     const bounds = points.reduce((all, { lat, lng }) => all.extend([lng, lat]), new LngLatBounds());
-    map.fitBounds(bounds, { padding: PADDING, maxZoom: MAX_FIT_ZOOM, animate: false });
+    map.fitBounds(bounds, { padding: container.clientHeight > TALL_PX ? TALL_PADDING : PADDING, maxZoom: MAX_FIT_ZOOM, animate: false });
   }
 
   function placeCar(next: NonNullable<typeof shown>) {
@@ -217,6 +232,9 @@ export function createMapEngine({ container, styleUrl, label, onReady, onFail, o
 
   return {
     carElement,
+    setLabel(label) {
+      map.getCanvas().setAttribute("aria-label", label);
+    },
     show(next) {
       content = next;
       markers.forEach((marker) => marker.remove());

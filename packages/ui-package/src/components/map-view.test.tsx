@@ -5,7 +5,7 @@ import type { MapEngineOptions } from "../lib/map-engine";
 
 // jsdom can't draw a real map, so the tests play the part of MapLibre.
 const { createMapEngine, engine } = vi.hoisted(() => {
-  const engine = { carElement: document.createElement("div"), show: vi.fn(), moveCar: vi.fn(), centreOnCar: vi.fn(), destroy: vi.fn() };
+  const engine = { carElement: document.createElement("div"), setLabel: vi.fn(), show: vi.fn(), moveCar: vi.fn(), centreOnCar: vi.fn(), destroy: vi.fn() };
   return { engine, createMapEngine: vi.fn((options: unknown) => (void options, engine)) };
 });
 vi.mock("../lib/map-engine", () => ({ createMapEngine }));
@@ -127,6 +127,29 @@ describe("MapView with a real map", () => {
     fireEvent.click(screen.getByRole("button", { name: "Centre on car" }));
     expect(engine.centreOnCar).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole("button", { name: "Centre on car" })).toBeNull();
+  });
+
+  it("shows a city without places, and keeps the same map when places and a new label come", async () => {
+    const city = { lat: 28.61, lng: 77.2 };
+    const none: typeof MARKERS = [];
+    const map = (label: string, markers: typeof MARKERS) => <MapView isFullSize label={label} markers={markers} centre={city} styleUrl="https://maps.example/style" />;
+    const { rerender } = render(map("Map of the city", none));
+    await waitFor(() => expect(engine.show.mock.lastCall?.[0]).toMatchObject({ pins: [], centre: city }));
+    expect(engine.setLabel).toHaveBeenLastCalledWith("Map of the city");
+
+    rerender(map("Your trip", MARKERS));
+    expect(engine.setLabel).toHaveBeenLastCalledWith("Your trip");
+    expect(engine.show.mock.lastCall?.[0].pins).toHaveLength(2);
+    expect(createMapEngine).toHaveBeenCalledTimes(1);
+  });
+
+  it("uses the dark style in the dark theme only", async () => {
+    render(<MapView label="Trip" markers={MARKERS} styleUrl="https://maps.example/light" darkStyleUrl="https://maps.example/dark" />);
+    await waitFor(() => expect(lastOptions().styleUrl).toBe("https://maps.example/light"));
+    document.documentElement.dataset.theme = "dark";
+    await waitFor(() => expect(lastOptions().styleUrl).toBe("https://maps.example/dark"));
+    delete document.documentElement.dataset.theme;
+    await waitFor(() => expect(lastOptions().styleUrl).toBe("https://maps.example/light"));
   });
 
   it("removes the map when the page closes", async () => {

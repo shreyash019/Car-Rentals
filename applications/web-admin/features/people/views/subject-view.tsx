@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { Alert, Badge, Button, Card } from "@car-rentals/ui";
+import { CheckStepsView } from "@car-rentals/web-kit/views";
 import type { Subject } from "../hooks/use-people";
 
 type SubjectViewProps = {
@@ -12,12 +13,12 @@ type SubjectViewProps = {
 };
 
 export function SubjectView({ subject, facts, decision, block }: SubjectViewProps) {
-  const { typeLabel, name, state, papers, rejectionReason, links } = subject;
+  const { typeLabel, name, state, progress, papers, rejectionReason, links } = subject;
   return (
     <div className="grid items-start gap-gutter xl:grid-cols-2">
       <Card as="section" aria-labelledby="name">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="name" className="text-h3">
+          <h2 id="name">
             {name}
           </h2>
           <Badge tone={state.tone}>{state.label}</Badge>
@@ -38,9 +39,10 @@ export function SubjectView({ subject, facts, decision, block }: SubjectViewProp
       </Card>
       <div className="flex flex-col gap-gutter">
         <Card as="section" aria-labelledby="papers">
-          <h2 id="papers" className="text-h3">
+          <h2 id="papers">
             Papers and check
           </h2>
+          <CheckStepsView progress={progress} />
           {papers.length > 0 ? (
             <ul className="flex flex-col gap-2">
               {papers.map(({ label, file, time }) => (
@@ -92,7 +94,7 @@ type BlockPanelViewProps = { type: Subject["type"]; blockedReason?: string; isUn
 export function BlockPanelView({ type, blockedReason, isUnblocking, onUnblock, children }: BlockPanelViewProps) {
   return (
     <Card as="section" aria-labelledby="block">
-      <h2 id="block" className="text-h3">
+      <h2 id="block">
         Block
       </h2>
       <p>{EFFECTS[type]}</p>

@@ -18,7 +18,6 @@ export const metadata: Metadata = {
   title: { default: `${BRAND.name} Partners`, template: `%s · ${BRAND.name} Partners` },
   description: `List your cars on ${BRAND.name} and manage bookings.`,
   applicationName: `${BRAND.name} Partners`,
-  icons: { icon: BRAND.faviconUrl, apple: BRAND.appleIconUrl },
   robots: { index: false, follow: false },
 };
 

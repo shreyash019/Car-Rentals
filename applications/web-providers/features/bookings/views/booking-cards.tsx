@@ -9,14 +9,14 @@ export function BookingCards({ bookings, titleAs: Title = "h2" }: { bookings: Pa
       {bookings.map(({ id, modeLabel, state, when, where, car, customer, driver }) => (
         <Card key={id} as="li" interactive className="gap-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <Title className="text-h4">
+            <Title className="text-h3">
               <Link href={`/bookings/${id}`} className="after:absolute after:inset-0">
                 {modeLabel}
               </Link>
             </Title>
             <Badge tone={state.tone}>{state.label}</Badge>
           </div>
-          <p>{where}</p>
+          <p className="text-small">{where}</p>
           <p className="text-small text-muted-foreground">
             {when}
             <br />

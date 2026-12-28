@@ -45,7 +45,7 @@ export function BookingListView({ listRef, search, bookings, total, page, pageCo
       <EmptyState role="status" title="There are no bookings here" description="Look at another tab, or change the search." />
     );
   return (
-    <section ref={listRef} aria-label="Bookings" className="flex scroll-mt-24 flex-col gap-4">
+    <section ref={listRef} aria-label="Bookings" className="flex scroll-mt-8 flex-col gap-4">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
         {search}
         <Select label="Show" options={modeOptions} value={mode} onChange={(event) => onMode(event.target.value)} className="sm:w-52" />

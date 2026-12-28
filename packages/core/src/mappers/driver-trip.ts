@@ -41,6 +41,8 @@ export type DriverHomeView = {
   firstName: string;
   isOnline: boolean;
   isApproved: boolean;
+  /** Why the driver can't go online yet. Missing when the licence is approved, or the driver is blocked. */
+  licence?: { needsYou: boolean; message: string };
   /** Set while an admin blocks the driver. */
   blockedReason?: string;
   request?: TripRequestView;
@@ -106,6 +108,13 @@ export function toDriverTripView(trip: DriverTrip): DriverTripView {
   };
 }
 
+function toLicenceNote({ state, blockedReason, rejectionReason }: DriverHome["driver"]): DriverHomeView["licence"] {
+  if (state === "APPROVED" || blockedReason) return undefined;
+  if (state === "DRAFT") return { needsYou: true, message: "Send us your driving licence first. Your partner can do this too." };
+  if (state === "REJECTED") return { needsYou: true, message: `Please send your driving licence again. ${rejectionReason ?? "We couldn't approve it."}` };
+  return { needsYou: false, message: "We're checking your driving licence. This usually takes up to two working days." };
+}
+
 export function toDriverHomeView({ driver, request, trips, today }: DriverHome): DriverHomeView {
   const views = trips.map(toDriverTripView);
   const current = views.find((t) => t.tab === "active");
@@ -113,6 +122,7 @@ export function toDriverHomeView({ driver, request, trips, today }: DriverHome):
     firstName: driver.name.split(" ")[0] ?? driver.name,
     isOnline: driver.isOnline,
     isApproved: driver.state === "APPROVED",
+    licence: toLicenceNote(driver),
     blockedReason: driver.blockedReason,
     request: request && toTripRequestView(request),
     current,

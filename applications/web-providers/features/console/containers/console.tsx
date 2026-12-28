@@ -15,7 +15,7 @@ export function Console({ children }: { children: ReactNode }) {
       {gate.status === "LOADING" && <PanelSkeleton panels={2} />}
       {gate.status === "ERROR" && <LoadError title="We couldn't load your business" {...gate} />}
       {gate.status === "LOGIN_NEEDED" && <LoginNeededView loginHref={gate.loginHref} />}
-      {gate.status === "WRONG_ACCOUNT" && <WrongAccount needed="partner" />}
+      {gate.status === "WRONG_ACCOUNT" && <WrongAccount pagesFor="partners" />}
       {gate.status === "SIGN_UP_NEEDED" && <SignUpNeededView />}
       {gate.status === "OPEN" && children}
     </ConsoleView>
@@ -25,7 +25,7 @@ export function Console({ children }: { children: ReactNode }) {
 /** The same frame before the address and the user are known. */
 export function ConsoleFallback() {
   return (
-    <ConsoleView area="partners" sections={NAV_SECTIONS} currentHref="" user={null} onLogout={() => {}}>
+    <ConsoleView area="partners" sections={NAV_SECTIONS} currentHref="" user={null} accountItems={[]} onLogout={() => {}}>
       <PanelSkeleton panels={2} />
     </ConsoleView>
   );

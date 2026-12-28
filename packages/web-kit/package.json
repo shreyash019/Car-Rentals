@@ -8,7 +8,8 @@
     ".": "./src/index.ts",
     "./links": "./src/links.ts",
     "./views": "./src/views/index.ts",
-    "./testing": "./src/testing/index.ts"
+    "./testing": "./src/testing/index.ts",
+    "./e2e": "./src/testing/e2e.ts"
   },
   "dependencies": {
     "@car-rentals/core": "workspace:*",

@@ -64,3 +64,11 @@ export const VEHICLE_TYPE_LABELS: Record<VehicleType, string> = {
   SUV: "SUV",
   PREMIUM: "Premium",
 };
+
+/** Seats for passengers in a cab, without the driver. Quotes don't say it yet. An SUV may have 5 or 7 seats in all. */
+export const CAB_SEATS: Record<VehicleType, string> = {
+  HATCHBACK: "4",
+  SEDAN: "4",
+  SUV: "4 to 6",
+  PREMIUM: "4",
+};

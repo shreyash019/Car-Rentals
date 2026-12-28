@@ -1,20 +1,21 @@
 import Link from "next/link";
-import { AppHeader, Badge, Logo, ThemeToggle, ZoneLink, buttonVariants } from "@car-rentals/ui";
+import { AppHeader, BRAND, Badge, Logo, Skeleton, ThemeToggle, ZoneLink, buttonVariants } from "@car-rentals/ui";
+import { AccountMenuView } from "@car-rentals/web-kit/views";
+import type { PublicHeaderState } from "../hooks/use-public-header";
 
-/** `homeHref`: the pages of the person who is logged in. */
-export function PublicHeaderView({ homeHref }: { homeHref?: string }) {
+export function PublicHeaderView({ user, isLoading, accountItems, onLogout }: PublicHeaderState) {
   return (
     <AppHeader
       sticky
+      variant="bar"
+      area="partner"
       brand={
-        <Link href="/" className="shrink-0 rounded-control" aria-label="Home">
-          <Logo />
+        <Link href="/" className="shrink-0 rounded-control" aria-label={`${BRAND.name} home`}>
+          <Logo variant="compact" />
         </Link>
       }
       badge={
-        <Badge tone="primary" className="hidden sm:inline-flex">
-          Partners
-        </Badge>
+        <Badge tone="area">Partners</Badge>
       }
       actions={
         <>
@@ -22,9 +23,15 @@ export function PublicHeaderView({ homeHref }: { homeHref?: string }) {
             Customer site
           </ZoneLink>
           <ThemeToggle />
-          <Link href={homeHref ?? "/login"} className={buttonVariants({ size: "sm" })}>
-            {homeHref ? "Your pages" : "Log in"}
-          </Link>
+          {isLoading ? (
+            <Skeleton className="h-8 w-20" />
+          ) : user ? (
+            <AccountMenuView user={user} items={accountItems} onLogout={onLogout} />
+          ) : (
+            <ZoneLink zone="customers" href="/login?next=%2Fproviders%2Fdashboard" className={buttonVariants({ size: "sm" })}>
+              Log in
+            </ZoneLink>
+          )}
         </>
       }
     />

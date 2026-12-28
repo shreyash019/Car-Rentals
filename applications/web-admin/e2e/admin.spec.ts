@@ -1,9 +1,12 @@
+import type { Page } from "@playwright/test";
+import { logInAs } from "@car-rentals/web-kit/e2e";
 import { actAs, day, expect, openFromMenu, test, waitForMessagesToClose } from "./all-apps";
 
 const PAPER = { name: "sample.png", mimeType: "image/png", buffer: Buffer.from("sample") };
 const PREMIUM_CARS = `/self-drive?start=${day(60)}T10%3A00&end=${day(62)}T10%3A00&type=PREMIUM`;
 
-test("an admin approves a new partner and a car, and a customer finds it", async ({ page }) => {
+/** A new partner adds a car with both papers. Nothing is sent yet. */
+async function addCar(page: Page) {
   await page.goto("/providers");
   await actAs(page, "Partner: Leela Nair");
   await page.goto("/providers/vehicles/new");
@@ -22,6 +25,10 @@ test("an admin approves a new partner and a car, and a customer finds it", async
   await expect(page.getByText(/^Added: sample\.png/)).toHaveCount(1);
   await page.getByLabel("Insurance").setInputFiles(PAPER);
   await expect(page.getByText(/^Added: sample\.png/)).toHaveCount(2);
+}
+
+test("an admin approves a new partner and a car, and a customer finds it", { tag: "@main" }, async ({ page }) => {
+  await addCar(page);
   await page.getByRole("button", { name: "Send for a check" }).click();
   await expect(page.getByText("We have the papers")).toBeVisible();
 
@@ -29,8 +36,7 @@ test("an admin approves a new partner and a car, and a customer finds it", async
   await actAs(page, "Not logged in");
   await page.goto("/admin/partners/verify");
   await page.getByRole("link", { name: "Log in" }).click();
-  await page.getByRole("button", { name: "Fill in a sample login" }).click();
-  await page.getByRole("button", { name: "Log in" }).click();
+  await logInAs(page, "admin@example.com");
   await expect(page.getByRole("heading", { level: 1, name: "Checks" })).toBeVisible();
   for (const name of ["Jaguar XE", "Coastal Drives"]) {
     await openFromMenu(page, "Checks");
@@ -44,6 +50,31 @@ test("an admin approves a new partner and a car, and a customer finds it", async
   await actAs(page, "Customer: Priya Sharma");
   await page.goto(PREMIUM_CARS);
   await expect(page.getByRole("link", { name: "Jaguar XE" })).toBeVisible();
+});
+
+test("a new car goes from sent to approved, and both sides see whose turn it is", async ({ page }) => {
+  const step = (name: RegExp) => expect(page.getByRole("listitem").and(page.locator("[aria-current=step]"))).toHaveText(name);
+  await addCar(page);
+  const carUrl = page.url();
+  await step(/^1Sent.*Waiting for you$/);
+  await page.getByRole("button", { name: "Send for a check" }).click();
+  await step(/Being checked.*Waiting for our team$/);
+  await page.goto("/providers/dashboard");
+  await page.getByRole("region", { name: "Waiting for our team" }).getByRole("link", { name: "Jaguar XE" }).click();
+  await expect(page).toHaveURL(carUrl);
+
+  await actAs(page, "Admin: Maya Pinto");
+  await page.goto("/admin");
+  await page.getByRole("region", { name: "Needs you" }).getByRole("region", { name: /^Checks waiting/ }).getByRole("link", { name: "See all" }).click();
+  await page.getByRole("link", { name: "Jaguar XE" }).click();
+  await step(/Being checked.*Waiting for you$/);
+  await page.getByRole("button", { name: "Approve", exact: true }).click();
+  await expect(page.getByText(/^Waiting for/)).toHaveCount(0);
+
+  await actAs(page, "Partner: Leela Nair");
+  await page.goto(carUrl);
+  await expect(page.getByText("This car is approved")).toBeVisible();
+  await expect(page.getByText(/^Waiting for/)).toHaveCount(0);
 });
 
 test("an admin blocks a partner, whose cars disappear until the block ends", async ({ page }) => {
@@ -143,4 +174,32 @@ test("centre staff find the way to their desk, and customers see nothing", async
   await actAs(page, "Customer: Priya Sharma");
   await expect(page.getByText("You're logged in as Priya Sharma")).toBeVisible();
   await expect(page.getByRole("link", { name: "Checks" })).toHaveCount(0);
+});
+
+test("one login opens the right pages for every role", { tag: "@main" }, async ({ page }) => {
+  for (const [email, name, title, door] of [
+    ["partner1@example.com", "Asha", "Dashboard", "Partner log in"],
+    ["arjun@example.com", "Arjun", "Your day", "Driver log in"],
+    ["admin@example.com", "Maya", "Overview", "Staff log in"],
+    ["centre@example.com", "Rahul", "Centre desk", "Staff log in"],
+  ] as const) {
+    await page.goto("/login");
+    await logInAs(page, email);
+    await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+    await page.getByRole("banner").getByRole("button", { name }).click();
+    await page.getByRole("menuitem", { name: "Log out" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: door })).toBeVisible();
+  }
+});
+
+test("someone with the wrong account changes it and comes back", async ({ page }) => {
+  await page.goto("/login");
+  await logInAs(page, "partner1@example.com");
+  await expect(page.getByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible();
+  await page.goto("/admin/audit");
+  await expect(page.getByText("You're logged in as Asha Verma")).toBeVisible();
+  await page.getByRole("button", { name: "Use another account" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Staff log in" })).toBeVisible();
+  await logInAs(page, "admin@example.com");
+  await expect(page.getByRole("heading", { level: 1, name: "History" })).toBeVisible();
 });

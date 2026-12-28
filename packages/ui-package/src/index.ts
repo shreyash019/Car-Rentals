@@ -41,6 +41,7 @@ export {
 export { controlVariants, choiceVariants, choiceInputClass, choiceLayout, type ControlVariantProps } from "./lib/control";
 export { ZoneLink } from "./components/zone-link";
 export { cn } from "./lib/cn";
+export type { Area } from "./lib/area";
 export {
   DataTable,
   type DataTableColumn,
@@ -48,7 +49,11 @@ export {
   type DataTableClassNames,
 } from "./components/data-table";
 export { Badge, type BadgeProps } from "./components/badge";
-export { Logo } from "./components/logo";
+export { Logo, LogoMark, type LogoProps } from "./components/logo";
+export { CarIllustration, CarPicture, CarScene, type CarIllustrationProps, type CarPictureProps, type CarSceneProps, type CarType } from "./components/car-illustration";
+export { FleetStreet } from "./components/street";
+export { RoadStory, type RoadStoryProps } from "./components/road-story";
+export { LoadOnView, type LoadOnViewProps } from "./components/load-on-view";
 export { ThemeToggle } from "./components/theme-toggle";
 export { SplitText, type SplitTextProps, type SplitTextEffect } from "./components/split-text";
 export * from "./components/icons";
@@ -115,6 +120,9 @@ export { OtpInput, type OtpInputProps } from "./components/otp-input";
 export { PriceBreakdown, type PriceBreakdownProps, type PriceBreakdownLine } from "./components/price-breakdown";
 export { Timeline, type TimelineProps, type TimelineItem } from "./components/timeline";
 export { BottomNav, type BottomNavProps } from "./components/bottom-nav";
+export { BarChart, type BarChartItem, type BarChartProps, type BarChartSeries } from "./components/bar-chart";
+export { SplitBar, type SplitBarPart, type SplitBarProps } from "./components/split-bar";
+export type { ChartTone } from "./lib/chart-tone";
 export { StatCard, type StatCardProps } from "./components/stat-card";
 export {
   AvailabilityCalendar,
@@ -123,5 +131,6 @@ export {
 } from "./components/availability-calendar";
 export { ImageGallery, type ImageGalleryProps, type GalleryImage } from "./components/image-gallery";
 export { MapView, type MapViewProps, type MapCar, type MapMarker, type MapPoint } from "./components/map-view";
+export { MapLayout, type MapLayoutProps } from "./components/map-layout";
 export { SideNav, type SideNavProps, type NavSection } from "./components/side-nav";
 export { ConsoleLayout, type ConsoleLayoutProps } from "./components/console-layout";

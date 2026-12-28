@@ -13,6 +13,7 @@ const fake = vi.hoisted(() => ({
   fitted: 0,
   centre: undefined as Place | undefined,
   isRemoved: false,
+  protocols: new Map<string, unknown>(),
 }));
 
 vi.mock("maplibre-gl/dist/maplibre-gl.css", () => ({}));
@@ -25,6 +26,7 @@ vi.mock("maplibre-gl", () => {
   }
   return {
     setWorkerUrl: () => {},
+    addProtocol: (name: string, load: unknown) => fake.protocols.set(name, load),
     GeoJSONSource,
     NavigationControl: class {},
     LngLatBounds: class {
@@ -70,6 +72,9 @@ vi.mock("maplibre-gl", () => {
         fake.centre = center;
         fake.handlers.get("moveend")?.({});
       }
+      jumpTo({ center }: { center: Place }) {
+        fake.centre = center;
+      }
       setCenter(center: Place) {
         fake.centre = center;
       }
@@ -105,7 +110,6 @@ function start() {
   const engine = createMapEngine({
     container: document.createElement("div"),
     styleUrl: "https://maps.example/style",
-    label: "Trip",
     onReady: () => {},
     onFail: () => {},
     onUserMove,
@@ -132,6 +136,34 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
+});
+
+describe("our own map file", () => {
+  it("draws the route above every road, also when the style has names below its roads", () => {
+    fake.layers = [
+      { id: "water-names", type: "symbol", layout: { "text-field": "{name}" } },
+      { id: "road", type: "line" },
+      { id: "place-names", type: "symbol", layout: { "text-field": "{name}" } },
+    ];
+    const { engine, loadStyle } = start();
+    engine.show(ON_ROAD);
+    loadStyle();
+    expect(ids()).toEqual(["water-names", "road", "route-edge", "route-driven", "route-line", "place-names"]);
+  });
+
+  it("shows the city while there is nothing else to show", () => {
+    const { engine } = start();
+    const centre = { lat: 28.61, lng: 77.2 };
+    engine.show({ pins: [], route: [], isRouteApproximate: false, centre });
+    expect(fake.centre).toEqual([77.2, 28.61]);
+    expect(fake.fitted).toBe(0);
+    engine.show({ ...ON_ROAD, centre });
+    expect(fake.fitted).toBe(1);
+  });
+
+  it("can be read by the map", () => {
+    expect(fake.protocols.get("pmtiles")).toBeTypeOf("function");
+  });
 });
 
 describe("route on the street map", () => {

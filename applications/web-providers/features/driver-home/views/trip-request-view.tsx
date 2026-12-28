@@ -7,11 +7,9 @@ type TripRequestViewProps = TripRequestState & { request: Request };
 export function TripRequestView({ request, timeLeft, isClosed, isAccepting, isRefusing, onAccept, onRefuse }: TripRequestViewProps) {
   const { pickup, drop, toPickup, distance, car, earn, mapLabel, markers, route } = request;
   return (
-    <Card as="section" aria-labelledby="request" className="border-primary">
+    <Card as="section" aria-labelledby="request" className="fx-pop-in border-primary">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="request" className="text-h3">
-          New trip request
-        </h2>
+        <h3 id="request">New trip request</h3>
         <p className="font-medium tabular-nums">{timeLeft}</p>
       </div>
       <p>

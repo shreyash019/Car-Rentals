@@ -1,25 +1,25 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { Card, EmptyState, StatCard } from "@car-rentals/ui";
+import { Card, StatCard } from "@car-rentals/ui";
 import type { OverviewState } from "../hooks/use-overview";
 
-export function OverviewView({ numbers, todo, history }: Omit<OverviewState, "status">) {
+type OverviewViewProps = Omit<OverviewState, "status"> & {
+  /** What is earned, to pay and pending. */
+  money: ReactNode;
+};
+
+export function OverviewView({ numbers, todo, history, money }: OverviewViewProps) {
   return (
     <>
-      <section aria-label="Numbers" className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-        {numbers.map(({ label, value }) => (
-          <StatCard key={label} label={label} value={value} />
-        ))}
-      </section>
       <div className="grid items-start gap-gutter xl:grid-cols-2">
         <section aria-labelledby="todo" className="flex flex-col gap-4">
-          <h2 id="todo" className="text-h3">
+          <h2 id="todo">
             Needs you
           </h2>
-          {todo.length === 0 && <EmptyState size="sm" title="Nothing is waiting" description="New checks and problems appear here." />}
+          {todo.length === 0 && <p className="text-muted-foreground">Nothing needs you right now.</p>}
           {todo.map(({ id, title, allHref, count, items }) => (
             <Card key={id} as="section" aria-labelledby={id} className="gap-2">
-              <h3 id={id} className="text-h4">
+              <h3 id={id}>
                 {title} ({count})
               </h3>
               <LinkListView items={items} />
@@ -28,7 +28,7 @@ export function OverviewView({ numbers, todo, history }: Omit<OverviewState, "st
           ))}
         </section>
         <section aria-labelledby="history" className="flex flex-col gap-4">
-          <h2 id="history" className="text-h3">
+          <h2 id="history">
             Last changes
           </h2>
           <Card className="gap-2">
@@ -37,6 +37,12 @@ export function OverviewView({ numbers, todo, history }: Omit<OverviewState, "st
           </Card>
         </section>
       </div>
+      <section aria-label="Numbers" className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+        {numbers.map(({ label, value }) => (
+          <StatCard key={label} label={label} value={value} />
+        ))}
+      </section>
+      {money}
     </>
   );
 }

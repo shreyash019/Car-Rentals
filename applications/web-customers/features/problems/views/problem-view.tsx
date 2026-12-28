@@ -1,15 +1,15 @@
 import Link from "next/link";
 import type { SupportRequestView } from "@car-rentals/core";
-import { Badge, Button, Card, buttonVariants } from "@car-rentals/ui";
+import { Badge, Button, buttonVariants } from "@car-rentals/ui";
 import { ConversationView, ReplyFormView } from "@car-rentals/web-kit/views";
 import type { ProblemActions } from "../hooks/use-problems";
 
 export function ProblemView({ problem, reply, isClosing, onClose }: ProblemActions & { problem: SupportRequestView }) {
   const { topic, state, bookingId, messages, isOpen } = problem;
   return (
-    <Card as="section" aria-labelledby="topic" className="max-w-3xl">
+    <section aria-labelledby="topic" className="flex max-w-3xl flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="topic" className="text-h3">
+        <h2 id="topic">
           {topic}
         </h2>
         <span role="status">
@@ -40,6 +40,6 @@ export function ProblemView({ problem, reply, isClosing, onClose }: ProblemActio
           </Link>
         </div>
       )}
-    </Card>
+    </section>
   );
 }

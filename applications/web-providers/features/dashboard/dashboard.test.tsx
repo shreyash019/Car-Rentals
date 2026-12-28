@@ -1,5 +1,5 @@
-import { screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderAt } from "@car-rentals/web-kit/testing";
 import { Documents, Settings } from "@/features/business";
 import { Earnings } from "@/features/earnings";
@@ -9,7 +9,16 @@ import { Dashboard } from ".";
 const logIn = (email: string) => services.session.login({ email, password: "Demo@1234" });
 beforeEach(async () => void (await logIn("partner1@example.com")));
 
+afterEach(() => vi.restoreAllMocks());
+
 describe("overview pages", () => {
+  it("say when nothing waits", async () => {
+    vi.spyOn(services.partnerWork, "getDashboard").mockResolvedValue({ needsYou: [], waiting: [], today: [], cars: { listed: 1, all: 1 }, drivers: { online: 0, all: 1 } });
+    renderAt("/dashboard", <Dashboard />);
+    expect(await screen.findByText("Nothing needs you right now.")).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Waiting for our team" })).toBeNull();
+  });
+
   it("show what is late and what runs today", async () => {
     renderAt("/dashboard", <Dashboard />);
     expect(await screen.findByText("Maruti Swift is late")).toBeTruthy();
@@ -20,7 +29,9 @@ describe("overview pages", () => {
   it("tell a new partner what to do", async () => {
     await logIn("partner5@example.com");
     renderAt("/dashboard", <Dashboard />);
-    expect(await screen.findByText("Coastal Drives: We're checking your business")).toBeTruthy();
+    const waiting = within(await screen.findByRole("region", { name: "Waiting for our team" }));
+    expect(waiting.getByRole("link", { name: "Coastal Drives" }).getAttribute("href")).toBe("/documents");
+    expect(waiting.getByText(/We're checking your business/)).toBeTruthy();
     expect(screen.getByRole("link", { name: "Add a car" }).getAttribute("href")).toBe("/vehicles/new");
     expect(screen.getByText("Nothing is planned for today")).toBeTruthy();
   });

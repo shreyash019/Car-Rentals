@@ -1,61 +1,65 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { BRAND, Card } from "@car-rentals/ui";
+import type { ServiceMode } from "../hooks/use-starting-price";
+import { HomeSection } from "./home-section";
+import { HowItWorks } from "./how-it-works";
+import { PartnerBand } from "./partner-band";
+import { Promises } from "./promises";
+import { Services } from "./services";
 
-const MODES = [
-  { href: "/cab", title: "Cab", body: "Go from A to B. See the fare and how far away the car is before you choose." },
-  { href: "/hourly", title: "Hourly", body: "Keep a car and a driver, from one hour to many days." },
-  { href: "/self-drive", title: "Self-drive", body: "Pick a car at one of our centres and drive it yourself." },
-];
+export type HomeViewProps = {
+  search: ReactNode;
+  popularCars: ReactNode;
+  prices: Record<ServiceMode, ReactNode>;
+  offers: ReactNode;
+  centres: ReactNode;
+  questions: ReactNode;
+  /** Each one fills its box. */
+  photos: Record<"hero" | "partner" | ServiceMode, ReactNode>;
+};
 
-const REASONS = [
-  { title: "Clear prices", body: "You see every part of the price, with taxes on their own line, before you pay." },
-  { title: "Checked partners", body: "We check a partner's papers before their cars appear here." },
-  { title: "Fair estimates", body: "Hourly trips use your real time and distance at the end. If you paid too much, you get it back." },
-];
-
-export function HomeView({ search }: { search: ReactNode }) {
+export function HomeView({ search, popularCars, prices, offers, centres, questions, photos }: HomeViewProps) {
   return (
     <>
-      <section className="fx-bg-aurora">
-        <div className="page-container section stack items-start">
-          <h1 className="max-w-3xl">
-            <span className="fx-text-gradient fx-grad-brand">{BRAND.tagline}</span>
-          </h1>
-          <p className="max-w-2xl text-body-lg text-muted-foreground">
-            Take a cab, book a car with a driver by the hour, or drive yourself.
-          </p>
-          {search}
+      <section className="relative overflow-clip bg-sky">
+        <div className="page-container relative z-10 py-4 sm:py-6 lg:py-8">
+          <div className="flex w-full flex-col gap-4 rounded-card bg-surface p-4 text-surface-foreground shadow-overlay sm:p-5 lg:w-112">
+            <h1 className="text-display">Ride, hire or drive yourself</h1>
+            {search}
+          </div>
         </div>
+        {/* Under the search on small screens, next to it on large ones. The road goes on behind the search. */}
+        <div className="relative h-44 sm:h-60 lg:absolute lg:inset-y-0 lg:end-0 lg:h-auto lg:w-3/5">{photos.hero}</div>
       </section>
 
-      <section className="page-container section stack">
-        <h2>Three ways to travel</h2>
-        <div className="auto-grid [--auto-grid-min:20rem]">
-          {MODES.map(({ href, title, body }) => (
-            <Card key={href} interactive className="gap-2">
-              <h3>
-                <Link href={href} className="after:absolute after:inset-0">
-                  {title}
-                </Link>
-              </h3>
-              <p className="text-muted-foreground">{body}</p>
-            </Card>
-          ))}
-        </div>
-      </section>
+      <Promises />
+      <Services photos={photos} prices={prices} />
 
-      <section className="page-container section stack pt-0">
-        <h2>Why book with {BRAND.name}</h2>
-        <div className="auto-grid [--auto-grid-min:20rem]">
-          {REASONS.map(({ title, body }) => (
-            <Card key={title} variant="outline" className="gap-2">
-              <h3>{title}</h3>
-              <p className="text-muted-foreground">{body}</p>
-            </Card>
-          ))}
-        </div>
-      </section>
+      <HomeSection id="popular-cars" title="Popular cars" intro="The best rated car of each type, to drive yourself." band="bg-primary-subtle">
+        {popularCars}
+      </HomeSection>
+
+      <HowItWorks>
+        {offers}
+
+        <HomeSection id="centres" title="Collect your car near you" intro="Staff hand over the car, and check it when you bring it back." band="bg-sky">
+          {centres}
+        </HomeSection>
+
+        <HomeSection
+          id="questions"
+          title="Common questions"
+          intro={
+            <Link href="/help" className="link">
+              See all answers
+            </Link>
+          }
+        >
+          {questions}
+        </HomeSection>
+
+        <PartnerBand photo={photos.partner} />
+      </HowItWorks>
     </>
   );
 }

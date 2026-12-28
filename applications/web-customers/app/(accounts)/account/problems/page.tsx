@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { ListSkeleton } from "@car-rentals/web-kit/views";
+import { AccountListSkeleton } from "@/features/account";
 import { RequireLogin } from "@/features/auth";
 import { ProblemList } from "@/features/problems";
 
 export const metadata: Metadata = { title: "Reported problems" };
 
 export default function Page() {
-  const skeleton = <ListSkeleton />;
+  const skeleton = <AccountListSkeleton />;
   return (
     <>
       <h1>Reported problems</h1>

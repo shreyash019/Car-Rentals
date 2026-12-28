@@ -14,7 +14,7 @@ export function CarDetailsView({ car, availabilityHref, changeLabel, onChange, c
     <div className="grid items-start gap-gutter xl:grid-cols-2">
       <Card as="section" aria-labelledby="car">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="car" className="text-h3">
+          <h2 id="car">
             {car.name}
           </h2>
           <Price amount={car.dailyRate} period="/day" />

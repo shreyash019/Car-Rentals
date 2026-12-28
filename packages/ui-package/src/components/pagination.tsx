@@ -59,7 +59,7 @@ export function Pagination({
     );
     if (opts.disabled) {
       return (
-        <span aria-disabled="true" aria-label={opts.label} className={cn(cls, "pointer-events-none opacity-50")}>
+        <span role={getHref ? "link" : "button"} aria-disabled="true" aria-label={opts.label} className={cn(cls, "pointer-events-none opacity-50")}>
           {content}
         </span>
       );

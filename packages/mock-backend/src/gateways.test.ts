@@ -144,7 +144,7 @@ describe("who can see what", () => {
     expect((await listAs("user-1")).every((b) => b.customerId === "user-1")).toBe(true);
     expect((await listAs("user-7")).every((b) => b.mode === "SELF_DRIVE" && b.centreId === "centre-1")).toBe(true);
     expect((await listAs("user-7")).length).toBeGreaterThan(0);
-    expect(await listAs("user-6")).toHaveLength(31);
+    expect(await listAs("user-6")).toHaveLength(57);
     t.demo.changeSettings({ userId: "user-2" });
     expect(await errorCode(t.gateways.bookings.getBooking("booking-3"))).toBe("NOT_FOUND");
   });
@@ -161,7 +161,7 @@ describe("storage", () => {
     const t = setUp();
     t.store.setItem(STORAGE_KEY, bad);
     t.demo.changeSettings({ userId: "user-6" });
-    expect(await t.gateways.bookings.listBookings({})).toHaveLength(31);
+    expect(await t.gateways.bookings.listBookings({})).toHaveLength(57);
   });
 
   it("keeps working in memory when storage is blocked or full", () => {

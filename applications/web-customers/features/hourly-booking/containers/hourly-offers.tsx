@@ -1,24 +1,44 @@
 "use client";
 
 import { LoadError } from "@car-rentals/web-kit/views";
-import { OfferList, OfferListSkeleton, SearchStatus } from "@/features/search";
+import { ActionBox, ActionLayout, ActionLayoutSkeleton } from "@/components/action-box";
+import { CarTypePicker, CarTypePickerSkeleton, SearchStatus } from "@/features/search";
 import { useHourlyOffers } from "../hooks/use-hourly-offers";
-import { HourlyOffersView, NoCarFreeView } from "../views/hourly-offers-view";
+import { BookHourlyAction, EstimateView, HourlyTypesView, NoCarFreeView, ProblemView } from "../views/hourly-offers-view";
 
 export function HourlyOffers() {
   const results = useHourlyOffers();
   if (results.status === "ERROR") return <LoadError title="We couldn't load the results" {...results} />;
-  if (results.status !== "READY") {
-    return <SearchStatus {...results} prompt="Choose a pickup and a start time to see prices." skeleton={<OfferListSkeleton />} />;
+  if (results.status === "LOADING") {
+    return (
+      <ActionLayoutSkeleton>
+        <CarTypePickerSkeleton />
+      </ActionLayoutSkeleton>
+    );
   }
-  const { search, problem, offers, busyId, onChoose } = results;
-  return (
-    <HourlyOffersView {...search} problem={problem}>
-      {offers.length > 0 ? (
-        <OfferList offers={offers} totalLabel="Estimate" linkLabel="Log in to book" busyId={busyId} onChoose={onChoose} />
-      ) : (
+  if (results.status !== "READY") {
+    return <SearchStatus {...results} prompt="Choose a pickup and a start time to see prices." skeleton={null} />;
+  }
+  const { search, offers, chosen, onChoose, ...booking } = results;
+  if (!chosen) {
+    return (
+      <HourlyTypesView {...search}>
+        {booking.problem && <ProblemView problem={booking.problem} />}
         <NoCarFreeView />
-      )}
-    </HourlyOffersView>
+      </HourlyTypesView>
+    );
+  }
+  return (
+    <ActionLayout
+      box={
+        <ActionBox title={`Estimate for ${chosen.title}`} action={<BookHourlyAction {...booking} title={chosen.title} />}>
+          <EstimateView price={chosen.price} />
+        </ActionBox>
+      }
+    >
+      <HourlyTypesView {...search}>
+        <CarTypePicker offers={offers} value={chosen.id} onChoose={onChoose} disabled={booking.isBusy} />
+      </HourlyTypesView>
+    </ActionLayout>
   );
 }

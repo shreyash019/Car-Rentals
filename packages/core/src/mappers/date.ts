@@ -11,8 +11,9 @@ export function formatDate(utc: string): string {
   return DATE.format(new Date(utc));
 }
 
+/** e.g. "9:00 am". Safari writes "9:00 AM", sometimes with another kind of space. */
 export function formatTime(utc: string): string {
-  return TIME.format(new Date(utc));
+  return TIME.format(new Date(utc)).replace(/\s/g, " ").toLowerCase();
 }
 
 export function formatDateTime(utc: string): string {

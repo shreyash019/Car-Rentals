@@ -25,7 +25,7 @@ async function startWithCode(page: Page, code: string) {
   await page.getByRole("button", { name: "Start trip" }).click();
 }
 
-test("a cab trip with a customer and a driver, from the request to the payment", async ({ page }) => {
+test("a cab trip with a customer and a driver, from the request to the payment", { tag: "@main" }, async ({ page }) => {
   const trip = await bookHatchback(page);
 
   await page.goto("/providers/driver");

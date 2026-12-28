@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import {
+  BRAND,
   Badge,
   ConsoleLayout,
   DropdownMenu,
@@ -29,7 +30,7 @@ export function ConsoleView({ area, sections, currentHref, user, onLogout, child
       currentHref={currentHref}
       smallScreenNav={smallScreenNav}
       brand={
-        <Link href="/" className="shrink-0 rounded-control" aria-label="Home">
+        <Link href="/" className="shrink-0 rounded-control" aria-label={`${BRAND.name} home`}>
           <Logo />
         </Link>
       }

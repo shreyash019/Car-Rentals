@@ -6,8 +6,3 @@
 :root:has(aside[aria-label="Demo"]) {
   --map-bottom: 2.5rem;
 }
-
-/* The header covers the top of the page. Next.js needs this too: it scrolls up only when a new page isn't in view. */
-html {
-  scroll-padding-top: 4rem;
-}

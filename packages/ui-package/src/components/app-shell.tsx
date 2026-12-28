@@ -49,6 +49,7 @@ export function AppHeader({
   );
   return (
     <header
+      data-sticky-header={sticky ? "" : undefined}
       className={cn(HEADER_VARIANT[variant], sticky && "sticky top-0 z-40", className, classNames.root)}
       {...props}
     >

@@ -24,7 +24,7 @@ export function BookingListView({ listRef, hasBookings, bookings, total, page, p
       <EmptyState role="status" {...EMPTY[tab]} />
     );
   return (
-    <section ref={listRef} aria-label="Bookings" className="flex max-w-3xl scroll-mt-24 flex-col gap-4">
+    <section ref={listRef} aria-label="Bookings" className="flex max-w-3xl scroll-mt-8 flex-col gap-4">
       <Select label="Show" options={modeOptions} value={mode} onChange={(event) => onMode(event.target.value)} className="sm:max-w-60" />
       <Tabs label="When" items={tabs.map(({ value, label }) => ({ value, label, content: list }))} value={tab} onValueChange={onTab} />
     </section>

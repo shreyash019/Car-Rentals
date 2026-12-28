@@ -3,7 +3,7 @@ import { actAs, day, expect, openFromMenu, test, waitForMessagesToClose } from "
 const PAPER = { name: "sample.png", mimeType: "image/png", buffer: Buffer.from("sample") };
 const PREMIUM_CARS = `/self-drive?start=${day(60)}T10%3A00&end=${day(62)}T10%3A00&type=PREMIUM`;
 
-test("an admin approves a new partner and a car, and a customer finds it", async ({ page }) => {
+test("an admin approves a new partner and a car, and a customer finds it", { tag: "@main" }, async ({ page }) => {
   await page.goto("/providers");
   await actAs(page, "Partner: Leela Nair");
   await page.goto("/providers/vehicles/new");

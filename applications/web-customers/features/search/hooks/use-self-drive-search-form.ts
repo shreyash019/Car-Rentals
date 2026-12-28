@@ -6,13 +6,13 @@ import type { CalendarDateTime } from "@car-rentals/ui";
 import { useFocusFirstError, toSearchHref } from "@car-rentals/web-kit";
 import { TOO_EARLY, fromPickerTime, toPickerTime } from "./picker-time";
 import { NO_FILTERS, SELF_DRIVE_MODE, readForm, toCarPath } from "./search-modes";
-import { earliestStartOf, useSearchOptions } from "./use-search-options";
+import { earliestStartOf, useCentreOptions } from "./use-search-options";
 
 /** With a car, the search stays on the page of that car. `onSearch` runs after a complete search was sent. */
 export function useSelfDriveSearchForm(vehicleId?: string, onSearch?: () => void) {
   const router = useRouter();
   const params = useSearchParams();
-  const options = useSearchOptions();
+  const options = useCentreOptions();
   const earliestStart = earliestStartOf(options);
   const { control, setValue, setError, handleSubmit, formState } = useForm({
     resolver: zodResolver(selfDriveSearchSchema),

@@ -12,7 +12,7 @@ export function CarListView({ listRef, cars, total, page, pageCount, pageSize, g
     return <EmptyState title="You have no cars yet" description="Add your first car. Customers can book it as soon as we have checked it." action={addCar} />;
   }
   return (
-    <section ref={listRef} aria-label="Cars" className="flex scroll-mt-24 flex-col gap-4">
+    <section ref={listRef} aria-label="Cars" className="flex scroll-mt-8 flex-col gap-4">
       {addCar}
       <ul className="auto-grid">
         {cars.map(({ id, name, plate, details, centre, dailyRate, check }) => (

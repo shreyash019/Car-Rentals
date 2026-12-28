@@ -3,7 +3,7 @@ import { actAs, check, day, expect, inDemoControls, test } from "./both-apps";
 const PAPER = { name: "sample.png", mimeType: "image/png", buffer: Buffer.from("sample") };
 const search = (from: number, to: number) => `/self-drive?start=${day(from)}T10%3A00&end=${day(to)}T10%3A00&type=PREMIUM`;
 
-test("a new partner signs up, is approved and adds a car that a customer can find", async ({ page }) => {
+test("a new partner signs up, is approved and adds a car that a customer can find", { tag: "@main" }, async ({ page }) => {
   await page.goto("/providers");
   await page.getByRole("link", { name: "Become a partner" }).click();
   await page.getByLabel("Full name").fill("Omar Aziz");

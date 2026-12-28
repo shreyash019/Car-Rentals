@@ -632,7 +632,12 @@
   }
 }
 
-/* Keyboard focus never ends up under the bottom bar. */
+/* Keyboard focus and links to a part of the page never end up under the header. Next.js needs this too: it scrolls up
+   only when a new page isn't in view. */
+html:has([data-sticky-header]) {
+  scroll-padding-top: 4rem;
+}
+/* Nor under the bottom bar. */
 @media (width < 64rem) {
   html:has([data-bottom-nav]) {
     scroll-padding-bottom: 5rem;
@@ -666,9 +671,12 @@
 /* Inline text link */
 @utility link {
   color: var(--link);
+  /* Always underlined: the color alone isn't enough to see a link inside a text. */
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
   text-underline-offset: 4px;
   &:hover {
-    text-decoration-line: underline;
+    text-decoration-thickness: 2px;
   }
 }
 

@@ -6,18 +6,18 @@ const FIELDS = "grid grid-cols-2 items-start gap-4 *:col-span-2 @xl:*:col-span-1
 export const WIDE_FIELD = "@xl:col-span-2!";
 const SUBMIT = "w-full @2xl:w-auto @2xl:self-start";
 
-/** "row": all fields and the button in one line, where there is room for it. */
+/** "row": all fields in one line where there is room for it, and the button too on wide screens. */
 export type SearchFormLayout = "stack" | "row";
 const ROW = {
   form: "@5xl:flex-row @5xl:gap-4",
-  fields: "@5xl:flex-1 @5xl:*:col-span-1!",
+  fields: "@5xl:flex-1 @4xl:*:col-span-1!",
   // As high as the fields, and below their labels.
   submit: "@5xl:mt-6.5 @5xl:h-10.5",
 };
 /** Widths in one line, by the number of fields. */
 const ROW_COLUMNS: Record<number, string> = {
-  3: "@5xl:grid-cols-[4fr_5fr_5fr]",
-  4: "@5xl:grid-cols-[8fr_10fr_5fr_7fr]",
+  3: "@4xl:grid-cols-[4fr_5fr_5fr]",
+  4: "@4xl:grid-cols-[8fr_10fr_5fr_7fr]",
 };
 
 type SearchFormFrameProps = {

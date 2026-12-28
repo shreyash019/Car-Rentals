@@ -41,8 +41,13 @@ jobs:
       - run: task ${{ matrix.check }}
 
   e2e:
+    name: e2e ${{ matrix.app }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [web-customers, web-providers, web-admin]
     env:
       NEXT_TELEMETRY_DISABLED: "1"
       ADMIN_APP_URL: http://localhost:3005
@@ -59,5 +64,10 @@ jobs:
           version: 3.x
           repo-token: ${{ secrets.GITHUB_TOKEN }}
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps --only-shell chromium
-      - run: task test:e2e
+      - run: pnpm exec playwright install --with-deps --only-shell chromium webkit
+      - run: task test:e2e APP=${{ matrix.app }}
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: e2e-${{ matrix.app }}
+          path: applications/${{ matrix.app }}/test-results

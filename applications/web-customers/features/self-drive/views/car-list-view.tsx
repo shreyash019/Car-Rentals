@@ -29,7 +29,7 @@ export function CarListView({ listRef, when, hasCars, cars, total, page, pageCou
             </h2>
             {total > 0 && (
               <p role="status" className="text-small text-muted-foreground">
-                {when ? `${total} free: ${when}` : `${total} cars. Choose a pick-up and return time to see which are free.`}
+                {when ? `${total} free: ${when}` : `${total} cars`}
               </p>
             )}
           </div>

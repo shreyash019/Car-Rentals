@@ -2,7 +2,7 @@
 
 import { useSelfDriveSearchBar } from "../hooks/use-search-bar";
 import { SearchBarView } from "../views/search-bar-view";
-import { SelfDriveSearchForm } from "./self-drive-search-form";
+import { SelfDriveSearchForm } from "./lazy-search-forms";
 
 /** Search above the car list. */
 export function SelfDriveSearchBar() {

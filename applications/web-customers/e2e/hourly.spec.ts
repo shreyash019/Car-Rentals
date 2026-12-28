@@ -36,7 +36,7 @@ async function finishTrip(page: Page) {
   for (let i = 0; i < 3; i++) await inDemoControls(page, moveForward);
 }
 
-test("an hourly trip from the payment to the receipt, with more time and a difference to pay", async ({ page }) => {
+test("an hourly trip from the payment to the receipt, with more time and a difference to pay", { tag: "@main" }, async ({ page }) => {
   await chooseSedan(page);
   await payEstimate(page);
 

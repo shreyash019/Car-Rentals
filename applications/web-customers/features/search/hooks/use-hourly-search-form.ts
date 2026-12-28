@@ -8,7 +8,8 @@ import { TOO_EARLY, fromPickerTime, toPickerTime } from "./picker-time";
 import { HOURLY_MODE, readForm } from "./search-modes";
 import { earliestStartOf, useSearchOptions } from "./use-search-options";
 
-export function useHourlySearchForm() {
+/** `onSearch` runs after a complete search was sent. */
+export function useHourlySearchForm(onSearch?: () => void) {
   const router = useRouter();
   const options = useSearchOptions();
   const earliestStart = earliestStartOf(options);
@@ -38,8 +39,9 @@ export function useHourlySearchForm() {
       onChange: (value: number | null) => change("km", value === null ? "" : String(value)),
     },
     onSubmit: handleSubmit((search) => {
-      if (search.start < earliestStart) setError("start", { message: TOO_EARLY });
-      else router.push(toSearchHref(HOURLY_MODE.path, search));
+      if (search.start < earliestStart) return setError("start", { message: TOO_EARLY });
+      router.push(toSearchHref(HOURLY_MODE.path, search));
+      onSearch?.();
     }),
   };
 }

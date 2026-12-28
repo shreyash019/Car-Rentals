@@ -1,5 +1,5 @@
 import type { BookingDetailsView } from "@car-rentals/core";
-import { Alert, Button, Card, Rating, RatingInput, Textarea } from "@car-rentals/ui";
+import { Alert, Button, Rating, RatingInput, Textarea } from "@car-rentals/ui";
 import type { RateTripState } from "../hooks/use-rate-trip";
 
 type RateTripViewProps = RateTripState & { driverName: string };
@@ -16,7 +16,7 @@ export function RateTripView({
   onSubmit,
 }: RateTripViewProps) {
   return (
-    <Card as="section" aria-labelledby="rate" className="max-w-2xl print:hidden">
+    <section aria-labelledby="rate" className="flex max-w-2xl flex-col gap-4 print:hidden">
       <h2 id="rate" className="text-h3">
         Rate your driver
       </h2>
@@ -28,18 +28,18 @@ export function RateTripView({
           Send rating
         </Button>
       </form>
-    </Card>
+    </section>
   );
 }
 
 export function RatingGivenView({ stars, comment }: NonNullable<BookingDetailsView["rating"]>) {
   return (
-    <Card as="section" aria-labelledby="rate" className="max-w-2xl print:hidden">
+    <section aria-labelledby="rate" className="flex max-w-2xl flex-col gap-4 print:hidden">
       <h2 id="rate" className="text-h3">
         Your rating
       </h2>
       <Rating value={stars} />
       {comment && <p className="break-words">{comment}</p>}
-    </Card>
+    </section>
   );
 }

@@ -61,6 +61,13 @@ describe("booking details", () => {
     expect(screen.queryByRole("link", { name: /^Pay / })).toBeNull();
   });
 
+  it("offers the payment as the next step while it is open", async () => {
+    const result = await services.search.findHourlyOffers({ pickup: "airport", start: "2099-07-10T10:00", minutes: 240, km: 40 });
+    const { bookingId } = await services.hourly.book(result?.offers[0]?.quoteId ?? "");
+    renderAt(`/bookings/${bookingId}`, <BookingDetails bookingId={bookingId} />);
+    expect((await screen.findByRole("link", { name: /^Pay ₹/ })).getAttribute("href")).toBe(`/checkout/${bookingId}`);
+  });
+
   it("cancels an hourly booking and shows the refund", async () => {
     const result = await services.search.findHourlyOffers({ pickup: "airport", start: "2099-05-10T10:00", minutes: 240, km: 40 });
     const { bookingId } = await services.hourly.book(result?.offers[0]?.quoteId ?? "");

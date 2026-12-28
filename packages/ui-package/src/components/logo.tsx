@@ -1,25 +1,35 @@
-/* eslint-disable @next/next/no-img-element -- plain <img>: works in every app without next.config image setup */
-import type { ImgHTMLAttributes } from "react";
+import type { HTMLAttributes, SVGProps } from "react";
 import { BRAND } from "../lib/brand";
 import { cn } from "../lib/cn";
 
-type LogoProps = Omit<ImgHTMLAttributes<HTMLImageElement>, "src" | "alt"> & {
-  /** "full" = icon + name (headers). "mark" = square icon only. Default "full". */
+/** A road that goes round like a C, from an open dot (pickup) to a full dot (drop). */
+export function LogoMark({ className, ...props }: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" focusable="false" className={cn("text-link", className)} {...props}>
+      <path d="M20.2 6.3A11 11 0 1 0 23.2 23.4" strokeWidth="4.4" />
+      <circle cx="23.7" cy="9.2" r="3.2" strokeWidth="2.6" />
+      <circle cx="23.2" cy="23.4" r="4.7" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+export type LogoProps = Omit<HTMLAttributes<HTMLSpanElement>, "children"> & {
+  /** "full" = mark and name (headers). "mark" = the mark only. Default "full". */
   variant?: "full" | "mark";
 };
 
-/** Brand logo from BRAND (lib/brand.ts). Size it with a height class, e.g. className="h-8". */
+/** Brand logo. The name takes the text color around it, so it works on light and dark. */
 export function Logo({ variant = "full", className, ...props }: LogoProps) {
-  const full = variant === "full";
   return (
-    <img
-      src={full ? BRAND.logoUrl : BRAND.logoMarkUrl}
-      alt={BRAND.name}
-      width={full ? 160 : 40}
-      height={40}
-      decoding="async"
-      className={cn("h-8 w-auto shrink-0 object-contain", full ? "rounded-control" : "rounded-full", className)}
-      {...props}
-    />
+    <span className={cn("flex h-8 w-fit shrink-0 items-center gap-2", className)} {...props}>
+      {variant === "full" ? (
+        <>
+          <LogoMark aria-hidden="true" className="h-full w-auto" />
+          <span className="font-display text-h3 leading-none font-bold tracking-tight whitespace-nowrap">{BRAND.name}</span>
+        </>
+      ) : (
+        <LogoMark role="img" aria-label={BRAND.name} className="h-full w-auto" />
+      )}
+    </span>
   );
 }

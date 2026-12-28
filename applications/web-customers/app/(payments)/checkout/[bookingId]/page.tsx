@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { PanelSkeleton } from "@car-rentals/web-kit/views";
+import { ActionLayoutSkeleton } from "@/components/action-box";
+import { PageMain } from "@/components/page-main";
 import { RequireLogin } from "@/features/auth";
 import { Checkout } from "@/features/checkout";
 
 export const metadata: Metadata = { title: "Pay for your booking" };
 
 export default function Page({ params }: PageProps<"/checkout/[bookingId]">) {
-  const skeleton = <PanelSkeleton />;
+  const skeleton = <ActionLayoutSkeleton />;
   return (
-    <main className="page-container section stack flex-1">
-      <h1>Pay for your booking</h1>
+    <PageMain title="Pay for your booking">
       <Suspense fallback={skeleton}>
         {params.then(({ bookingId }) => (
           <RequireLogin skeleton={skeleton}>
@@ -18,6 +18,6 @@ export default function Page({ params }: PageProps<"/checkout/[bookingId]">) {
           </RequireLogin>
         ))}
       </Suspense>
-    </main>
+    </PageMain>
   );
 }

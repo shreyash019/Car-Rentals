@@ -12,8 +12,9 @@ async function bookHatchback(page: Page) {
   await waitForDrivers(page);
   await actAs(page, PRIYA);
   await page.goto("/cab?pickup=station&drop=market");
-  await page.getByRole("link", { name: "Choose Hatchback" }).click();
-  await page.getByRole("button", { name: "Confirm Hatchback" }).click();
+  await page.locator("label", { hasText: "Hatchback" }).click();
+  await page.getByRole("link", { name: /^Confirm Hatchback - ₹/ }).click();
+  await page.getByRole("button", { name: "Book Hatchback" }).click();
   await expect(heading(page, "Finding a driver")).toBeVisible();
   return page.url();
 }

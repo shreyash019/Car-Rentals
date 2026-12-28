@@ -10,6 +10,14 @@ export const TRANSMISSION_LABELS: Record<Vehicle["transmission"], string> = { MA
 export const FUEL_LABELS: Record<Vehicle["fuel"], string> = { PETROL: "Petrol", DIESEL: "Diesel", CNG: "CNG", ELECTRIC: "Electric" };
 
 export type CarView = Pick<Vehicle, "id" | "name" | "type" | "seats" | "transmission" | "fuel" | "rating"> & {
+  /** e.g. "Hatchback". */
+  typeLabel: string;
+  /** e.g. "Automatic". */
+  gearboxLabel: string;
+  /** e.g. "Diesel". */
+  fuelLabel: string;
+  /** Address of the first photo. Missing when the car has none. */
+  photo?: string;
   /** e.g. "SUV · 5 seats · Automatic · Diesel". */
   details: string;
   centre: string;
@@ -18,11 +26,15 @@ export type CarView = Pick<Vehicle, "id" | "name" | "type" | "seats" | "transmis
 };
 
 export function toCarView(vehicle: Vehicle, centre: string): CarView {
-  const { id, name, type, seats, transmission, fuel, rating, dailyRatePaise } = vehicle;
+  const { id, name, type, seats, transmission, fuel, rating, dailyRatePaise, imageUrls } = vehicle;
   return {
     id,
     name,
     type,
+    typeLabel: VEHICLE_TYPE_LABELS[type],
+    gearboxLabel: TRANSMISSION_LABELS[transmission],
+    fuelLabel: FUEL_LABELS[fuel],
+    photo: imageUrls[0],
     seats,
     transmission,
     fuel,
@@ -64,6 +76,11 @@ const ORDER: Record<CarFilters["sort"], (a: CarView, b: CarView) => number> = {
   "price-high": (a, b) => b.dailyRate - a.dailyRate,
   rating: (a, b) => b.rating - a.rating || a.dailyRate - b.dailyRate,
 };
+
+/** The best rated car of each type, from small to large. Bookings aren't counted anywhere yet. */
+export function toPopularCars(cars: CarView[]): CarView[] {
+  return Object.keys(VEHICLE_TYPE_LABELS).flatMap((type) => cars.filter((car) => car.type === type).sort(ORDER.rating).slice(0, 1));
+}
 
 const PAGE_SIZE = 8;
 

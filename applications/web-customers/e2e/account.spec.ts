@@ -5,7 +5,7 @@ import { heading, logInWithSample } from "./helpers";
 
 test("a customer finds a past booking in the list", async ({ page }) => {
   await page.goto("/bookings?tab=past&mode=SELF_DRIVE");
-  await page.getByRole("link", { name: "Log in" }).last().click();
+  await page.getByRole("main").getByRole("link", { name: "Log in" }).click();
   await logInWithSample(page);
   // The choices survive the login.
   await expect(page).toHaveURL(/\/bookings\?tab=past&mode=SELF_DRIVE$/);

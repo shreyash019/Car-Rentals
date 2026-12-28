@@ -1,19 +1,18 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { PanelSkeleton } from "@car-rentals/web-kit/views";
+import { MapPageSkeleton } from "@/components/map-page";
 import { RequireLogin } from "@/features/auth";
 import { TripTracker } from "@/features/trip";
 
 export const metadata: Metadata = { title: "Your trip" };
 
 export default function Page({ params }: PageProps<"/bookings/[bookingId]/track">) {
-  const skeleton = <PanelSkeleton panels={2} />;
+  const skeleton = <MapPageSkeleton title="Your trip" />;
   return (
-    <main className="page-container section stack flex-1">
-      <h1>Your trip</h1>
+    <main className="flex-1">
       <Suspense fallback={skeleton}>
         {params.then(({ bookingId }) => (
-          <RequireLogin skeleton={skeleton}>
+          <RequireLogin title="Your trip" skeleton={skeleton}>
             <TripTracker bookingId={bookingId} />
           </RequireLogin>
         ))}

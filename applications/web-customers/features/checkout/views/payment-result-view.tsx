@@ -1,6 +1,7 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import type { CheckoutView, PaymentStage } from "@car-rentals/core";
-import { AlertTriangleIcon, CheckCircleIcon, EmptyState, Spinner, buttonVariants } from "@car-rentals/ui";
+import { AlertTriangleIcon, CheckCircleIcon, EmptyState, Skeleton, Spinner, buttonVariants } from "@car-rentals/ui";
 
 type PaymentResultViewProps = Pick<CheckoutView, "bookingId" | "status" | "stage" | "total" | "payBy">;
 
@@ -11,7 +12,20 @@ const PAID: Record<PaymentStage, string> = {
   DIFFERENCE: TRIP_PAID,
 };
 
-export function PaymentResultView({ bookingId, status, stage, total, payBy }: PaymentResultViewProps) {
+/** The result, and what was booked. */
+export function PaymentResultView({ trip, ...result }: PaymentResultViewProps & { trip: ReactNode }) {
+  return (
+    <div className="flex max-w-2xl flex-col gap-8">
+      <ResultMessage {...result} />
+      {trip}
+    </div>
+  );
+}
+
+/** Close to the title, and in line with it. */
+const MESSAGE = "items-start py-0 text-start";
+
+function ResultMessage({ bookingId, status, stage, total, payBy }: PaymentResultViewProps) {
   const details = (
     <Link href={`/bookings/${bookingId}`} className={buttonVariants({ variant: "outline" })}>
       See the booking
@@ -22,6 +36,7 @@ export function PaymentResultView({ bookingId, status, stage, total, payBy }: Pa
       return (
         <EmptyState
           role="status"
+          className={MESSAGE}
           icon={<CheckCircleIcon className="size-8" />}
           classNames={{ icon: "bg-success-subtle text-success-subtle-foreground" }}
           title={`You paid ${total}`}
@@ -44,6 +59,7 @@ export function PaymentResultView({ bookingId, status, stage, total, payBy }: Pa
       return (
         <EmptyState
           role="status"
+          className={MESSAGE}
           icon={<Spinner aria-hidden="true" className="size-8" />}
           title="We're still waiting for the result"
           description="Please don't pay again. This page updates by itself, and you can also close it and come back later."
@@ -54,6 +70,7 @@ export function PaymentResultView({ bookingId, status, stage, total, payBy }: Pa
       return (
         <EmptyState
           role="status"
+          className={MESSAGE}
           icon={<AlertTriangleIcon className="size-8" />}
           classNames={{ icon: "bg-danger-subtle text-danger-subtle-foreground" }}
           title="The payment didn't go through"
@@ -66,6 +83,22 @@ export function PaymentResultView({ bookingId, status, stage, total, payBy }: Pa
         />
       );
     default:
-      return <EmptyState title="There's no payment yet" description="Open the booking to see what comes next." action={details} />;
+      return <EmptyState className={MESSAGE} title="There's no payment yet" description="Open the booking to see what comes next." action={details} />;
   }
+}
+
+export function PaymentResultSkeleton() {
+  return (
+    <div role="status" className="flex max-w-2xl flex-col gap-4">
+      <span className="sr-only">Loading…</span>
+      <Skeleton className="size-14 rounded-full" />
+      <Skeleton className="h-7 w-48" />
+      <Skeleton className="w-2/3" />
+      <Skeleton className="h-10 w-60" />
+      <Skeleton className="mt-4 h-16 w-60" />
+      <Skeleton />
+      <Skeleton />
+      <Skeleton />
+    </div>
+  );
 }

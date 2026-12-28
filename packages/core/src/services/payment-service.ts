@@ -1,5 +1,5 @@
-import type { BookingDetails, Payment, PaymentRecord } from "@car-rentals/contracts";
-import type { BookingGateway, PaymentGateway } from "../gateways";
+import type { BookingDetails, Payment, PaymentRecord, VehicleType } from "@car-rentals/contracts";
+import type { BookingGateway, FleetGateway, PaymentGateway } from "../gateways";
 import { toCharge, toCheckoutStatus, type CheckoutStatus, type PaymentStage } from "../mappers/checkout";
 import { formatDateTime, formatRange, formatTime } from "../mappers/date";
 import { toFacts, type Fact } from "../mappers/facts";
@@ -8,12 +8,15 @@ import { formatPaise, paiseToRupees } from "../mappers/money";
 import { toPriceView, type PriceView } from "../mappers/price";
 import { toSearchAgain, type SearchAgain } from "../mappers/search-again";
 import { DEPOSIT_STATE_VIEWS, MODE_LABELS, PAYMENT_STATE_VIEWS, type StateView } from "../mappers/state";
+import { findCarType } from "./car-type";
 
 export type CheckoutView = {
   bookingId: string;
   status: CheckoutStatus;
   stage: PaymentStage;
   modeLabel: string;
+  /** For the drawing. */
+  carType?: VehicleType;
   facts: Fact[];
   /** The total is what is paid now. */
   price: PriceView;
@@ -34,7 +37,7 @@ function toDifferencePrice(price: PriceView, differencePaise: number): PriceView
   return { lines: [...price.lines, { id: "PAID", label: "Already paid", amount: total - price.total }], total };
 }
 
-function toCheckoutView(details: BookingDetails): CheckoutView {
+function toCheckoutView(details: BookingDetails, carType?: VehicleType): CheckoutView {
   const { booking } = details;
   const status = toCheckoutStatus(details);
   const { stage, amountPaise } = toCharge(details);
@@ -46,6 +49,7 @@ function toCheckoutView(details: BookingDetails): CheckoutView {
     status,
     stage,
     modeLabel: MODE_LABELS[booking.mode],
+    carType,
     facts: toFacts(details),
     price: isDifference ? toDifferencePrice(price, amountPaise) : price,
     totalLabel: isDifference ? "Still to pay" : undefined,
@@ -89,14 +93,15 @@ function toPaymentRecordView({ payment, mode, range, deposit }: PaymentRecord): 
 /** No attempt yet, or the last one failed. */
 const canStart = (payment: Payment | undefined) => payment === undefined || payment.state === "FAILED";
 
-export function createPaymentService(bookings: BookingGateway, payments: PaymentGateway) {
+export function createPaymentService(bookings: BookingGateway, payments: PaymentGateway, fleet: FleetGateway) {
   return {
     /** Newest first. */
     async list(): Promise<PaymentRecordView[]> {
       return (await payments.listPayments()).map(toPaymentRecordView);
     },
     async getCheckout(bookingId: string): Promise<CheckoutView> {
-      return toCheckoutView(await bookings.getBooking(bookingId));
+      const details = await bookings.getBooking(bookingId);
+      return toCheckoutView(details, await findCarType(details.booking, fleet));
     },
     /**
      * Pays once per attempt. The key belongs to the last failed attempt, so sending the same attempt again

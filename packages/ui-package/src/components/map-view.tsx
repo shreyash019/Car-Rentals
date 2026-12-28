@@ -2,8 +2,9 @@
 
 import { useMemo, type ReactNode } from "react";
 import { cn } from "../lib/cn";
+import { useTheme } from "../lib/use-theme";
 import { CarIcon } from "./icons";
-import { LiveMap } from "./live-map";
+import { LiveMap, MAP_NOTE } from "./live-map";
 
 export type MapPoint = { lat: number; lng: number };
 export type MapMarker = MapPoint & {
@@ -42,6 +43,14 @@ export type MapViewProps = {
   isRouteApproximate?: boolean;
   /** Address of a MapLibre style. It turns the drawing into a real map with streets. */
   styleUrl?: string;
+  /** The same for the dark theme. Without it, the map looks the same in both themes. */
+  darkStyleUrl?: string;
+  /** Fills its box, without a frame, for `MapLayout`. The names lie on top of the map, and on phones only screen readers get them. */
+  isFullSize?: boolean;
+  /** For `isFullSize`: phones show the names below the map. Use it when the page doesn't name the places anywhere else. */
+  hasNamesOnPhones?: boolean;
+  /** Middle of the street map while `markers` is empty. Keep this object stable. */
+  centre?: MapPoint;
   className?: string;
   classNames?: Partial<Record<"root" | "map" | "legend", string>>;
 };
@@ -118,23 +127,40 @@ function MapDrawing({ markers, car, route, isRouteApproximate, className }: MapD
 }
 
 /** Places on a real map when `styleUrl` is set, or else on a simple drawing. The names are always listed below as text. */
-export function MapView({ label, markers, car, route = NO_ROUTE, isRouteApproximate = false, styleUrl, className, classNames = {} }: MapViewProps) {
-  const drawing = <MapDrawing markers={markers} car={car} route={route} isRouteApproximate={isRouteApproximate} className={classNames.map} />;
+export function MapView({
+  label,
+  markers,
+  car,
+  route = NO_ROUTE,
+  isRouteApproximate = false,
+  styleUrl,
+  darkStyleUrl,
+  isFullSize = false,
+  hasNamesOnPhones = false,
+  centre,
+  className,
+  classNames = {},
+}: MapViewProps) {
+  const theme = useTheme();
+  const shape = cn(isFullSize && "aspect-auto h-full", classNames.map);
+  const drawing = <MapDrawing markers={markers} car={car} route={route} isRouteApproximate={isRouteApproximate} className={cn(isFullSize && "rounded-none border-0", shape)} />;
   const content = useMemo(
     () => ({
       pins: markers.map(({ id, lat, lng, kind }, i) => ({ id, lat, lng, text: String(i + 1), className: cn(PIN_SHAPE, PIN[kind ?? "place"]) })),
       route,
       isRouteApproximate,
+      centre,
     }),
-    [markers, route, isRouteApproximate],
+    [markers, route, isRouteApproximate, centre],
   );
 
   return (
-    <figure aria-label={label} className={cn("m-0 flex min-w-0 flex-col gap-3", className, classNames.root)}>
+    <figure aria-label={label} className={cn("m-0 flex min-w-0 flex-col gap-3", isFullSize && "relative h-full", className, classNames.root)}>
       {styleUrl ? (
         <LiveMap
           label={label}
-          styleUrl={styleUrl}
+          styleUrl={(theme === "dark" && darkStyleUrl) || styleUrl}
+          isFullSize={isFullSize}
           content={content}
           car={car}
           carPin={
@@ -142,14 +168,25 @@ export function MapView({ label, markers, car, route = NO_ROUTE, isRouteApproxim
               <CarIcon className="size-5" />
             </span>
           }
-          className={cn("aspect-video", classNames.map)}
+          className={cn("aspect-video", shape)}
           fallback={drawing}
         />
       ) : (
         drawing
       )}
-      <figcaption>
-        <ol className={cn("flex flex-wrap gap-x-4 gap-y-2 text-small", classNames.legend)}>
+      <figcaption 
+        className={cn(
+          isFullSize && "pointer-events-none absolute top-3 right-16 left-3 z-1 flex flex-col items-start gap-2",
+          hasNamesOnPhones && "max-lg:static max-lg:px-gutter",
+        )}
+      >
+        <ol
+          className={cn(
+            "flex flex-wrap gap-x-4 gap-y-2 text-small",
+            isFullSize && [hasNamesOnPhones ? "max-lg:border-0 max-lg:bg-transparent max-lg:p-0 max-lg:shadow-none" : "max-lg:sr-only", markers.length === 0 && !car ? "hidden" : MAP_NOTE],
+            classNames.legend,
+          )}
+        >
           {markers.map((marker, i) => (
             <li key={marker.id} className="flex min-w-0 items-center gap-2">
               <span aria-hidden="true" className={cn("grid size-5 shrink-0 place-items-center rounded-full text-caption font-semibold", PIN[marker.kind ?? "place"])}>
@@ -167,7 +204,7 @@ export function MapView({ label, markers, car, route = NO_ROUTE, isRouteApproxim
             </li>
           )}
         </ol>
-        {isRouteApproximate && <p className="mt-2 text-small text-muted-foreground">Approximate route: the line doesn&apos;t follow the roads.</p>}
+        {isRouteApproximate && <p className={cn("text-small", isFullSize ? MAP_NOTE : "mt-2 text-muted-foreground")}>Approximate route: the line doesn&apos;t follow the roads.</p>}
       </figcaption>
     </figure>
   );

@@ -21,6 +21,18 @@ describe("booking list", () => {
     for (const item of items()) expect(within(item).getByRole("link", { name: "Self-drive" }).getAttribute("href")).toMatch(/^\/bookings\/booking-/);
   });
 
+  it("draws the kind of car, or nothing when it isn't known", async () => {
+    const [first] = await services.bookings.list();
+    if (!first) throw new Error("No booking");
+    vi.spyOn(services.bookings, "list").mockResolvedValue([
+      { ...first, tab: "active", carType: "SUV" },
+      { ...first, id: "booking-x", tab: "active", carType: undefined },
+    ]);
+    renderAt("/bookings", <BookingList />);
+    await screen.findByRole("tabpanel");
+    expect(items().map((item) => item.querySelectorAll("svg").length)).toEqual([1, 0]);
+  });
+
   it("starts at the first page when the group changes", async () => {
     renderAt("/bookings?tab=past&page=2", <BookingList />);
     await userEvent.click(await screen.findByRole("tab", { name: /^Upcoming/ }));

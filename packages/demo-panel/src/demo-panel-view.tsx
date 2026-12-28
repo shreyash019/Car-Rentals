@@ -5,13 +5,13 @@ import { CAR_RETURN_OPTIONS, DRIVER_OPTIONS, PAYMENT_OPTIONS, TRIP_END_OPTIONS, 
 export function DemoPanelView({ panel }: { panel?: DemoPanelState }) {
   return (
     <aside aria-label="Demo" className="tone-warning-subtle relative print:hidden">
-      <div className="page-container flex min-h-10 flex-wrap items-center justify-between gap-x-4 gap-y-1 py-1 text-caption">
+      <div className="page-container flex min-h-10 items-center justify-between gap-4 py-1 text-caption">
         <p>Demo: sample data, no real bookings or payments.</p>
         <Drawer
           title="Demo controls"
           description="Changes apply at once, in every open tab."
           trigger={
-            <TriggerButton variant="outline" size="sm" isDisabled={!panel}>
+            <TriggerButton variant="outline" size="sm" isDisabled={!panel} className="shrink-0">
               Demo controls
             </TriggerButton>
           }

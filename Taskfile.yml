@@ -17,6 +17,8 @@ env:
   NEXT_PUBLIC_DEMO_MODE: '{{.DEMO}}'
   # MAP=true: OpenFreeMap. MAP=local: our own map (task map:up). MAP=false: simple drawings.
   NEXT_PUBLIC_MAP_STYLE_URL: '{{if eq .MAP "true"}}https://tiles.openfreemap.org/styles/liberty{{else if eq .MAP "local"}}http://localhost:9010/maps/style.json{{end}}'
+  # Our own map has no dark style, so it stays light.
+  NEXT_PUBLIC_MAP_STYLE_URL_DARK: '{{if eq .MAP "true"}}https://tiles.openfreemap.org/styles/dark{{end}}'
 
 tasks:
   default:

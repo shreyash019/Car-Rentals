@@ -1,4 +1,4 @@
-import type { CabQuote } from "@car-rentals/contracts";
+import type { CabQuote, VehicleType } from "@car-rentals/contracts";
 import type { CabGateway } from "../gateways";
 import { formatTime } from "../mappers/date";
 import type { Fact } from "../mappers/facts";
@@ -8,6 +8,7 @@ import { loadRouteMap, type RouteMapView } from "../mappers/route";
 
 export type CabQuoteView = {
   id: string;
+  type: VehicleType;
   title: string;
   facts: Fact[];
   /** e.g. "6 min away". */
@@ -21,6 +22,7 @@ export type CabQuoteView = {
 function toCabQuoteView({ id, vehicleType, request, distanceKm, etaMinutes, expiresAt, price }: CabQuote, map: RouteMapView): CabQuoteView {
   return {
     id,
+    type: vehicleType,
     title: VEHICLE_TYPE_LABELS[vehicleType],
     facts: [
       { label: "From", value: request.pickup.label },

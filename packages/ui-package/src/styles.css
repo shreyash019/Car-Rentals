@@ -184,6 +184,20 @@
 
   --rating: var(--gold-400); /* stars, review scores (same gold as accent) */
   --rating-foreground: var(--ink-900);
+
+  /* Drawings (CarIllustration, CarScene). Not classes: only the drawings use them. */
+  --car-hatchback: var(--brand-500);
+  --car-sedan: var(--gray-300);
+  --car-suv: var(--gray-600);
+  --car-premium: var(--indigo-600);
+  --car-glass: var(--brand-950);
+  --car-tyre: var(--gray-900);
+  --car-rim: var(--gray-300);
+  --scene-far: color-mix(in oklab, var(--navy-600) 10%, var(--sky));
+  --scene-near: color-mix(in oklab, var(--navy-600) 22%, var(--sky));
+  --scene-roof: color-mix(in oklab, var(--navy-600) 55%, var(--sky));
+  --scene-ground: var(--gray-200);
+  --scene-road: var(--gray-500);
 }
 
 /* Dark: only active when <html data-theme="dark">, and never on paper: light text would be invisible there. */
@@ -239,6 +253,17 @@
 
     --sky: var(--sky-900);
     --sky-foreground: var(--navy-200);
+
+    --car-sedan: var(--gray-400);
+    --car-suv: var(--gray-500);
+    --car-premium: color-mix(in oklab, var(--indigo-300) 40%, var(--indigo-600));
+    --car-tyre: var(--gray-950);
+    --car-rim: var(--gray-400);
+    --scene-far: color-mix(in oklab, var(--navy-200) 9%, var(--sky));
+    --scene-near: color-mix(in oklab, var(--navy-200) 18%, var(--sky));
+    --scene-roof: color-mix(in oklab, var(--navy-200) 38%, var(--sky));
+    --scene-ground: var(--gray-700);
+    --scene-road: var(--gray-800);
   }
 }
 
@@ -339,26 +364,26 @@
    Use: text-display text-h1 … text-h4 text-body-lg text-body text-small text-caption
    -------------------------------------------------------------------------- */
 @theme {
-  --text-display: clamp(2.5rem, 1.75rem + 3.75vw, 4.5rem);
-  --text-display--line-height: 1.05;
+  --text-display: clamp(2rem, 1.45rem + 2vw, 3rem);
+  --text-display--line-height: 1.1;
   --text-display--letter-spacing: -0.03em;
   --text-display--font-weight: 800;
 
-  --text-h1: clamp(2rem, 1.5rem + 2.5vw, 3.5rem);
-  --text-h1--line-height: 1.1;
+  --text-h1: clamp(1.75rem, 1.375rem + 1.4vw, 2.5rem);
+  --text-h1--line-height: 1.15;
   --text-h1--letter-spacing: -0.02em;
   --text-h1--font-weight: 700;
 
-  --text-h2: clamp(1.5rem, 1.2rem + 1.5vw, 2.5rem);
+  --text-h2: clamp(1.375rem, 1.15rem + 0.9vw, 1.875rem);
   --text-h2--line-height: 1.2;
   --text-h2--letter-spacing: -0.01em;
   --text-h2--font-weight: 700;
 
-  --text-h3: clamp(1.25rem, 1.1rem + 0.75vw, 1.75rem);
+  --text-h3: clamp(1.125rem, 1rem + 0.5vw, 1.375rem);
   --text-h3--line-height: 1.3;
   --text-h3--font-weight: 600;
 
-  --text-h4: clamp(1.125rem, 1.05rem + 0.4vw, 1.375rem);
+  --text-h4: clamp(1.0625rem, 1rem + 0.2vw, 1.125rem);
   --text-h4--line-height: 1.4;
   --text-h4--font-weight: 600;
 
@@ -376,7 +401,7 @@
 
   /* Fluid spacing: p-gutter, gap-gutter, py-section … */
   --spacing-gutter: clamp(1rem, 0.5rem + 2vw, 2rem);
-  --spacing-section: clamp(3rem, 2rem + 4vw, 6rem);
+  --spacing-section: clamp(2rem, 1.25rem + 2.75vw, 4rem);
 
   /* Shape: rounded-control, rounded-card */
   --radius-control: 0.5rem;
@@ -498,7 +523,7 @@
    5. REUSABLE UTILITIES  (write once, use as a class name everywhere)
    -------------------------------------------------------------------------- */
 
-/* Centered page width (max 1280px) with fluid side padding. Use on every page wrapper.
+/* Centered page width (max 1440px) with fluid side padding. Use on every page wrapper.
    Named page-container because Tailwind's own `container` adds breakpoint widths. */
 @utility page-container {
   width: 100%;

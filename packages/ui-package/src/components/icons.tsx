@@ -116,3 +116,52 @@ export const PhoneIcon = createIcon(
   "PhoneIcon",
   <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.14 4.2 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.8a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.9.34 1.84.58 2.8.7A2 2 0 0 1 22 16.92z" />,
 );
+/** A car from the side, for buttons, tabs and lists. On maps, use CarIcon. */
+export const CabIcon = createIcon(
+  "CabIcon",
+  <>
+    <path d="M4.5 17H3a1 1 0 0 1-1-1v-2.5a2 2 0 0 1 1.5-1.9L6 11l2.2-3.6A2 2 0 0 1 9.9 6.5h4.3a2 2 0 0 1 1.5.7L19 11l1.6.5a2 2 0 0 1 1.4 1.9V16a1 1 0 0 1-1 1h-1.5" />
+    <path d="M9.5 17h5" />
+    <path d="M6 11h13" />
+    <circle cx="7" cy="17" r="2.5" />
+    <circle cx="17" cy="17" r="2.5" />
+  </>,
+);
+export const ClockIcon = createIcon("ClockIcon", <><circle cx="12" cy="12" r="10" /><path d="M12 6.5V12l3.5 2" /></>);
+export const KeyIcon = createIcon(
+  "KeyIcon",
+  <><circle cx="7.5" cy="16.5" r="4.5" /><path d="M10.7 13.3 20.5 3.5" /><path d="m16.5 7.5 3 3" /></>,
+);
+export const SeatIcon = createIcon(
+  "SeatIcon",
+  <>
+    <path d="M7 4.5a1.5 1.5 0 0 1 3 0L11 13h5.5a2 2 0 0 1 2 2v2H9.8a2 2 0 0 1-2-1.6Z" />
+    <path d="M10 17v4" />
+    <path d="M17 17v4" />
+  </>,
+);
+/** Gear lever with its gears. */
+export const GearboxIcon = createIcon(
+  "GearboxIcon",
+  <>
+    <circle cx="5" cy="5" r="2" />
+    <circle cx="12" cy="5" r="2" />
+    <circle cx="19" cy="5" r="2" />
+    <circle cx="5" cy="19" r="2" />
+    <circle cx="12" cy="19" r="2" />
+    <path d="M5 7v10" />
+    <path d="M12 7v10" />
+    <path d="M19 7v3a2 2 0 0 1-2 2H5" />
+  </>,
+);
+/** Fuel pump. */
+export const FuelIcon = createIcon(
+  "FuelIcon",
+  <>
+    <path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16" />
+    <path d="M2.5 21h13" />
+    <path d="M7 7h4v4H7z" />
+    <path d="M14 13h1.5a2 2 0 0 1 2 2v2a1.75 1.75 0 0 0 3.5 0V9.5L17.5 6" />
+  </>,
+);
+export const ArrowRightIcon = createIcon("ArrowRightIcon", <><path d="M5 12h14" /><path d="m13 6 6 6-6 6" /></>);

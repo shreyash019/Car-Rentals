@@ -34,36 +34,26 @@ export function SiteHeaderView({ items, currentHref, user, isLoading, loginHref,
   return (
     <AppHeader
       sticky
-      variant="glass"
+      navAlign="start"
       className="print:hidden"
       brand={
         <Link href="/" className="shrink-0 rounded-control" aria-label="Home">
           <Logo />
         </Link>
       }
-      classNames={{ nav: "hidden lg:flex", actions: "gap-2 lg:gap-4" }}
-      nav={
-        <>
-          {items.map(({ href, label }) => (
-            <Link
-              key={href}
-              href={href}
-              aria-current={href === currentHref ? "page" : undefined}
-              className="fx-underline py-1 aria-[current=page]:font-semibold aria-[current=page]:text-link"
-            >
-              {label}
-            </Link>
-          ))}
-          <ZoneLink zone="providers" href="/" className="fx-underline py-1 text-muted-foreground">
-            For partners
-          </ZoneLink>
-        </>
-      }
+      classNames={{ nav: "ms-4 hidden gap-1 self-stretch lg:flex", actions: "gap-2" }}
+      nav={items.map(({ href, label }) => (
+        <Link
+          key={href}
+          href={href}
+          aria-current={href === currentHref ? "page" : undefined}
+          className="flex items-center self-stretch border-y-2 border-transparent px-3 font-medium hover:text-link aria-[current=page]:border-b-primary aria-[current=page]:text-link"
+        >
+          {label}
+        </Link>
+      ))}
       actions={
         <>
-          <span className="hidden lg:inline-flex">
-            <ThemeToggle />
-          </span>
           {isLoading ? (
             <Skeleton className="h-8 w-20" />
           ) : user ? (
@@ -73,7 +63,7 @@ export function SiteHeaderView({ items, currentHref, user, isLoading, loginHref,
                 <TriggerButton variant="outline" size="sm" className="max-w-40">
                   <span className="truncate">{user.firstName}</span>
                   {newCount > 0 && (
-                    <Badge tone="highlight">
+                    <Badge tone="primary">
                       {newCount}
                       <span className="sr-only"> new messages</span>
                     </Badge>

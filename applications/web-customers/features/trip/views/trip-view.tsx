@@ -2,10 +2,11 @@ import type { ComponentProps, ReactNode } from "react";
 import Link from "next/link";
 import type { TripView as Trip } from "@car-rentals/core";
 import {
+  Accordion,
   Avatar,
   Badge,
-  Card,
   EmptyState,
+  MapLayout,
   MapView,
   PhoneIcon,
   Rating,
@@ -15,10 +16,10 @@ import {
 } from "@car-rentals/ui";
 
 type TripViewProps = {
+  title: string;
   trip: Trip;
   map: Pick<ComponentProps<typeof MapView>, "markers" | "route" | "isRouteApproximate" | "car">;
-  /** Without it, the map is a simple drawing. */
-  mapStyleUrl?: string;
+  mapStyle: Pick<ComponentProps<typeof MapView>, "styleUrl" | "darkStyleUrl">;
   progress: {
     /** e.g. "Arrives in about 5 min". */
     eta?: string;
@@ -37,74 +38,86 @@ type TripViewProps = {
   demoControls?: ReactNode;
 };
 
-/** The map comes first, so it is at the top on a phone. */
-export function TripView({ trip, map, mapStyleUrl, progress, nextLink, extend, cancel, demoControls }: TripViewProps) {
+/** Most important first: what happens now, the start code, the driver, what you can do, then what has happened. */
+export function TripView({ title, trip, map, mapStyle, progress, nextLink, extend, cancel, demoControls }: TripViewProps) {
   return (
-    <div className="grid items-start gap-gutter lg:grid-cols-5">
-      <div className="flex min-w-0 flex-col gap-gutter lg:sticky lg:top-24 lg:col-span-3">
-        <MapView {...map} label={trip.mapLabel} styleUrl={mapStyleUrl} classNames={{ map: "aspect-square sm:aspect-video lg:aspect-4/3" }} />
-        {demoControls}
+    <MapLayout
+      classNames={{ map: "max-lg:h-[38dvh] max-lg:min-h-64" }}
+      map={<MapView {...map} {...mapStyle} isFullSize hasNamesOnPhones label={trip.mapLabel} />}
+      action={
+        nextLink && (
+          <Link href={nextLink.href} className={buttonVariants({ size: "lg", fullWidth: true })}>
+            {nextLink.label}
+          </Link>
+        )
+      }
+    >
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-4">
+          <h1 className="text-small font-medium text-muted-foreground">{title}</h1>
+          <Badge tone={trip.state.tone}>{trip.state.label}</Badge>
+        </div>
+        <div role="status" className="flex flex-col gap-1">
+          <h2 className="flex items-center gap-3">
+            {trip.isSearching && <Spinner aria-hidden="true" />}
+            {trip.title}
+          </h2>
+          <p className="text-muted-foreground">{trip.message}</p>
+        </div>
+        <TripProgress {...progress} />
       </div>
 
-      <div className="flex min-w-0 flex-col gap-gutter lg:col-span-2">
-        <Card>
-          <div role="status" className="flex flex-col items-start gap-2">
-            <Badge tone={trip.state.tone}>{trip.state.label}</Badge>
-            <h2 className="flex items-center gap-3 text-h3">
-              {trip.isSearching && <Spinner aria-hidden="true" />}
-              {trip.title}
-            </h2>
-            <p className="text-muted-foreground">{trip.message}</p>
+      {trip.startCode && (
+        <div className="rounded-card bg-muted p-4 text-center">
+          <p className="text-small text-muted-foreground">Start code</p>
+          <p className="font-mono text-h2 font-semibold tracking-widest">{trip.startCode}</p>
+          <p className="text-small text-muted-foreground">Share it only when you are at the car.</p>
+        </div>
+      )}
+
+      {trip.driver && (
+        <section aria-label="Driver and car" className="flex items-center gap-4 border-t border-border pt-6">
+          <Avatar name={trip.driver.name} size="lg" />
+          <div className="min-w-0 flex-1">
+            <h3 className="text-h4">{trip.driver.name}</h3>
+            {trip.driver.rating > 0 ? <Rating value={trip.driver.rating} size="sm" /> : <Badge>New</Badge>}
           </div>
-          <TripProgress {...progress} />
-          {trip.startCode && (
-            <div className="rounded-control bg-muted p-4 text-center">
-              <p className="text-small text-muted-foreground">Start code</p>
-              <p className="font-mono text-h2 tracking-widest">{trip.startCode}</p>
-              <p className="text-small text-muted-foreground">Share it only when you are at the car.</p>
-            </div>
-          )}
-          {nextLink && (
-            <Link href={nextLink.href} className={buttonVariants({ size: "lg", fullWidth: true })}>
-              {nextLink.label}
-            </Link>
+          <div className="min-w-0 text-end">
+            <p className="font-mono font-semibold">{trip.driver.plate}</p>
+            <p className="text-small text-muted-foreground">{trip.driver.car}</p>
+          </div>
+        </section>
+      )}
+
+      {(trip.driver || extend || cancel) && (
+        <div className="flex flex-col gap-3">
+          {trip.driver && (
+            <a href={`tel:${trip.driver.phone}`} className={buttonVariants({ variant: "outline", fullWidth: true })}>
+              <PhoneIcon />
+              Call {trip.driver.phone}
+            </a>
           )}
           {extend}
           {cancel}
-        </Card>
+        </div>
+      )}
 
-        {trip.driver && (
-          <Card as="section" aria-label="Driver and car">
-            <div className="flex items-center gap-4">
-              <Avatar name={trip.driver.name} />
-              <div className="min-w-0 flex-1">
-                <h3 className="text-h4">{trip.driver.name}</h3>
-                {trip.driver.rating > 0 ? <Rating value={trip.driver.rating} size="sm" /> : <Badge>New</Badge>}
-              </div>
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-              <p>
-                {trip.driver.car} <span className="font-mono font-semibold">{trip.driver.plate}</span>
-              </p>
-              <p className="flex items-center gap-2 text-small">
-                <PhoneIcon />
-                <span className="sr-only">Phone: </span>
-                {trip.driver.phone}
-              </p>
-            </div>
-          </Card>
-        )}
-
-        <Card as="section" aria-labelledby="trip-history">
-          <h3 id="trip-history" className="text-h4">
-            What has happened
-          </h3>
-          <Timeline
-            items={trip.timeline.map(({ isCurrent, ...entry }) => ({ ...entry, status: isCurrent && trip.isOpen ? "current" : "complete" }))}
-          />
-        </Card>
-      </div>
-    </div>
+      <Accordion
+        items={[
+          {
+            id: "history",
+            title: "Trip history",
+            content: (
+              <Timeline
+                className="pt-1 text-foreground"
+                items={trip.timeline.map(({ isCurrent, ...entry }) => ({ ...entry, status: isCurrent && trip.isOpen ? "current" : "complete" }))}
+              />
+            ),
+          },
+        ]}
+      />
+      {demoControls}
+    </MapLayout>
   );
 }
 

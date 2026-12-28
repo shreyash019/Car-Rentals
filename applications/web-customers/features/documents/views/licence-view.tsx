@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import type { LicenceView } from "@car-rentals/core";
-import { Alert, Badge, Button, Card, FileUpload, buttonVariants } from "@car-rentals/ui";
+import { Alert, Badge, Button, FileUpload, buttonVariants } from "@car-rentals/ui";
 import type { LicenceFormState } from "../hooks/use-licence-form";
 
 type LicenceStatusViewProps = { licence: LicenceView; nextHref?: string; children?: ReactNode };
@@ -9,7 +9,7 @@ type LicenceStatusViewProps = { licence: LicenceView; nextHref?: string; childre
 export function LicenceStatusView({ licence, nextHref, children }: LicenceStatusViewProps) {
   const { state, title, message, file, isApproved } = licence;
   return (
-    <Card as="section" aria-labelledby="licence" className="max-w-2xl">
+    <section aria-labelledby="licence" className="flex max-w-2xl flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="licence" className="text-h3">
           Driving licence
@@ -17,7 +17,7 @@ export function LicenceStatusView({ licence, nextHref, children }: LicenceStatus
         <Badge tone={state.tone}>{state.label}</Badge>
       </div>
       <div role="status" className="flex flex-col gap-2">
-        <h3>{title}</h3>
+        <h3 className="text-h4">{title}</h3>
         <p>{message}</p>
         {file && (
           <p className="text-small break-words text-muted-foreground">
@@ -37,7 +37,7 @@ export function LicenceStatusView({ licence, nextHref, children }: LicenceStatus
           </Link>
         )
       )}
-    </Card>
+    </section>
   );
 }
 

@@ -6,7 +6,7 @@ import { useFocusFirstError, toSearchHref } from "@car-rentals/web-kit";
 import { CAB_MODE, readForm } from "./search-modes";
 import { useSearchOptions } from "./use-search-options";
 
-export function useCabSearchForm() {
+export function useCabSearchForm(onSearch?: () => void) {
   const router = useRouter();
   const options = useSearchOptions();
   const { control, setValue, handleSubmit, formState } = useForm({
@@ -29,7 +29,10 @@ export function useCabSearchForm() {
       error: errors.drop?.message,
       onChange: (id: string) => setValue("drop", id, { shouldValidate: isSubmitted }),
     },
-    onSubmit: handleSubmit((search) => router.push(toSearchHref(CAB_MODE.path, search))),
+    onSubmit: handleSubmit((search) => {
+      router.push(toSearchHref(CAB_MODE.path, search));
+      onSearch?.();
+    }),
   };
 }
 export type CabSearchFormState = Omit<ReturnType<typeof useCabSearchForm>, "options">;

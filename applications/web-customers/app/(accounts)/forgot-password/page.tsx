@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Reset password" };
 
 export default function Page() {
   return (
-    <main className="page-container section flex-1">
+    <main className="page-container flex-1 py-6 lg:py-10">
       <Suspense fallback={<AuthCardSkeleton fields={1} />}>
         <ForgotPassword />
       </Suspense>

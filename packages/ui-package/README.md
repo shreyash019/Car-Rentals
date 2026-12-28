@@ -15,9 +15,18 @@ has a light/dark toggle, and copies a class name when you click its label.
 |---|---|---|
 | **Brand 1: blue** `#1d4ed8` | Role `primary`: main actions, links, focus, info | `styles.css` section 1 (`--brand-*`) |
 | **Brand 2: pink** `#e21266` | Role `highlight`: promos, offers, emphasis | `styles.css` section 1 (`--pink-*`) |
-| Brand gradient | `fx-text-gradient fx-grad-brand` (blue → pink) | follows the two colors above |
-| Name, tagline, logo, favicon, share image | `BRAND` object | `src/lib/brand.ts` (logo and icon URLs are placeholders for now) |
+| Name and tagline | `BRAND` object | `src/lib/brand.ts` |
+| Logo | A road shaped like a C, from an open dot (pickup) to a full dot (drop) | `src/components/logo.tsx`, plus the icon files (see [Logo](#logo)) |
+| Cars | Our own side views: hatchback, sedan, SUV, premium. No car maker's logo | `src/components/car-illustration.tsx` |
 | Fonts | Geist (body), `font-display` for headings | each app's `layout.tsx` (`next/font`) |
+
+**How the customer app looks:**
+
+- White or very light grey backgrounds, with at most **one** dark section on a page.
+- Blue is the only color for main buttons. Pink is only for offers.
+- Cards are only for things people choose. Use space and dividers for the rest.
+- No `StarField`, `fx-bg-aurora`, gradient text or looping animations. The only thing that keeps moving is the car on the map. (Loading placeholders may pulse.)
+- The main action is visible without scrolling at 1280×800 and 390×844.
 
 Pages should only use the classes and components listed below. If you need something that
 isn't here, add it to this package first; don't hard-code it in a page.
@@ -137,11 +146,11 @@ one element look like another (for example a `<p>` styled as a heading).
 
 | Class | Phone → desktop | Weight | Use for |
 |---|---|---|---|
-| `text-display` | 40 → 72px | 800 | Landing-page hero only |
-| `text-h1` | 32 → 56px | 700 | Page title (one per page) |
-| `text-h2` | 24 → 40px | 700 | Section titles |
-| `text-h3` | 20 → 28px | 600 | Card titles, sub-sections |
-| `text-h4` | 18 → 22px | 600 | Small headings, dialog titles |
+| `text-display` | 32 → 48px | 800 | Home page hero only |
+| `text-h1` | 28 → 40px | 700 | Page title (one per page) |
+| `text-h2` | 22 → 30px | 700 | Section titles |
+| `text-h3` | 18 → 22px | 600 | Card titles, sub-sections |
+| `text-h4` | 17 → 18px | 600 | Small headings, dialog titles |
 | `text-body-lg` | 17 → 20px | 400 | Intro paragraphs |
 | `text-body` | 15 → 16px | 400 | Default text (already on `<body>`) |
 | `text-small` | 14px | 400 | Table cells, buttons, helper text |
@@ -160,12 +169,12 @@ Headings get `font-display` and `text-wrap: balance`, and paragraphs get `text-w
 
 | Class | What it does |
 |---|---|
-| `page-container` | Full width up to 80rem (1280px), centered, side padding that grows with the screen. Put it on every page wrapper. (Tailwind's own `container` jumps between breakpoint widths, so don't use it.) |
-| `section` | Vertical padding between big page sections (48 → 96px). |
+| `page-container` | Full width up to 90rem (1440px), centered, side padding that grows with the screen. Put it on every page wrapper. (Tailwind's own `container` jumps between breakpoint widths, so don't use it.) |
+| `section` | Vertical padding between big page sections (32 → 64px). |
 | `stack` | Vertical flex column with `gap-gutter` between children. |
 | `auto-grid` | Grid that fits as many 16rem (256px) columns as there is room for. One column on phones. Change the minimum with `[--auto-grid-min:20rem]`. |
 | `p-gutter`, `px-gutter`, `gap-gutter`, `m-gutter` … | Fluid spacing step (16 → 32px). Use it for card padding and grid gaps. |
-| `py-section`, `mt-section` … | Fluid spacing step (48 → 96px) between sections. |
+| `py-section`, `mt-section` … | Fluid spacing step (32 → 64px) between sections. |
 | `xs:` `sm:` `md:` `lg:` `xl:` `2xl:` | Breakpoints at 480 / 640 / 768 / 1024 / 1280 / 1536px, mobile-first. |
 
 Normal Tailwind spacing (`p-4`, `gap-2`, `mt-6` …) is fine for small, fixed gaps inside components.
@@ -351,8 +360,6 @@ Don't combine it with `fx-text-gradient`, because the gradient may not show on t
   Reserve now
 </Button>
 
-<h1 className="fx-text-gradient">Drive away today</h1>
-
 {cars.map((car, i) => (
   <Card key={car.id} className="fx-fade-up fx-lift" style={{ "--fx-delay": `${i * 80}ms` } as React.CSSProperties}>
     …
@@ -372,7 +379,7 @@ Don't combine it with `fx-text-gradient`, because the gradient may not show on t
   `fx-lift`, `fx-press`, `fx-tilt-hover`, `fx-zoom-hover`, `fx-pop-hover`, `fx-underline`,
   `fx-text-gradient`, `fx-text-glow`, `fx-text-3d`, `fx-text-stroke`, the `fx-grad-*` presets and
   `fx-color-*`.
-- **Use them sparingly:** at most one looping effect (`fx-glow`, `fx-shine`, `fx-pulse-ring`,
+- **Use them sparingly.** The customer app uses no looping effects. In the other apps: at most one looping effect (`fx-glow`, `fx-shine`, `fx-pulse-ring`,
   `fx-float`) per screen. Several moving things at once look busy and pull attention from each other.
 - **Inline delays:** for a computed delay in a loop, set `--fx-delay` inline as shown above.
   Tailwind only generates classes it can find written out in your code, so a built class like
@@ -439,12 +446,35 @@ See the props documented in `src/components/data-table.tsx`. Main ones: `data`, 
 ### Logo
 
 ```tsx
-<Logo />                          // full logo (icon + name), 32px tall
-<Logo variant="mark" />           // square icon only
-<Logo className="h-10" />         // size with a height class
+<Logo />                          // mark and name, 32px tall
+<Logo variant="mark" />           // the mark only
+<Logo className="h-10" />         // a taller mark
 ```
 
-The image URLs come from `BRAND` in `src/lib/brand.ts`. They are placeholders until the real logo exists.
+It is drawn in the page, so it needs no image file. The name takes the text color around it and the mark uses `text-link`.
+On a dark band, give the mark the same color as the text: `<LogoMark className="text-current" />`.
+
+The icons are files in each app's `app/` folder: `icon.svg` (browser tab) and `apple-icon.png` (phone, 180×180). The customer app
+also has `opengraph-image.png` (shared links, 1200×630). If the logo changes, change these too.
+
+### CarIllustration, CarPicture and CarScene
+
+Our own car drawings, in theme colors. `type` is `HATCHBACK`, `SEDAN`, `SUV` or `PREMIUM`.
+
+```tsx
+<CarIllustration type="SUV" />                       // side view, as wide as its box
+<CarIllustration type="SUV" label="Grey SUV" />      // with a text for screen readers
+<CarScene type="SEDAN" />                            // the car on a city street, fills its box like a photo
+<CarScene type="SUV" place="home" />                 // in front of a house
+<CarPicture type="SUV" photo={car.photo} />          // 16:9 picture of a card: the photo, or the drawing without one
+```
+
+Leave out `label` when the name of the car is next to the drawing. Use `CarScene` where a photo is missing. The paint is set in
+`styles.css` section 2 (`--car-*`, `--scene-*`).
+
+### AppHeader
+
+`navAlign="start"` puts the links next to the logo, `"end"` (default) next to the buttons on the right.
 
 ### ThemeToggle
 
@@ -474,8 +504,9 @@ Import them from `@car-rentals/ui`. Each prop is described in the component's fi
 | Data | `Price` `PriceBreakdown` `Avatar` `Rating` `Tabs` `Accordion` `Stepper` `Timeline` `StatCard` `ImageGallery` `MapView` `AvailabilityCalendar` |
 | Feedback | `Alert` `toast` `Toaster` `Spinner` `Skeleton` `TableSkeleton` `EmptyState` `Tooltip` |
 | Overlays | `Dialog` `ConfirmDialog` `Drawer` `Popover` `DropdownMenu`. Open them with a `TriggerButton`. If a focused button inside is disabled, the dialog takes the focus, so Esc keeps working. |
-| Page frame | `AppHeader` `AppFooter` `ConsoleLayout` `SideNav` `BottomNav` `Breadcrumbs` `Pagination` `UIProvider` |
-| Other | icons such as `CalendarIcon`, `StarField`, `formatPrice`, and date helpers such as `today` and `parseDate` |
+| Page frame | `AppHeader` `AppFooter` `MapLayout` `ConsoleLayout` `SideNav` `BottomNav` `Breadcrumbs` `Pagination` `UIProvider` |
+| Pictures | `Logo` `LogoMark` `CarIllustration` `CarPicture` `CarScene` |
+| Other | icons such as `CalendarIcon`, `CabIcon` (side view, for menus) and `CarIcon` (from above, for maps), `SeatIcon`, `GearboxIcon` and `FuelIcon`, `StarField`, `formatPrice`, and date helpers such as `today` and `parseDate` |
 
 ### BottomNav
 
@@ -564,7 +595,10 @@ Always-open calendar. Taken days are crossed out. Both ends of a range are inclu
 
 ```tsx
 <ImageGallery label="Photos of Honda City" images={[{ src: "/city-front.jpg", alt: "Front of the car" }]} />
+<ImageGallery label="Photos of Honda City" images={[]} fallback={<CarScene type="SEDAN" />} />
 ```
+
+Without images it shows the `fallback`, which fills the same box, or else a text.
 
 ### MapView
 
@@ -583,13 +617,33 @@ Keep the `markers` and `route` lists stable between renders: a new list moves th
 **A moving car:** pass `car` and change only its place. It slides to each new place, on a street map along the `route`, and the driven part
 of the line fades. It jumps when the visitor prefers less motion. When someone moves the map, a "Centre on car" button appears; the map then
 follows the car. Set `isStale` when the place is old. Say in text what the car does: the map is hidden from screen readers.
-The map is 16:9. For several places, use a taller shape on phones: `classNames={{ map: "aspect-square sm:aspect-video" }}`.
+
+**Two themes:** `darkStyleUrl` is the same map for the dark theme. Without it, the map stays light.
+
+**In `MapLayout`:** set `isFullSize`. The map then fills its box without a frame. The names lie on top of it on large screens; on phones only
+screen readers get them, so show the places in the panel too, or set `hasNamesOnPhones` to list them below the map. Set `centre` for a map that has no `markers` yet, and keep that object stable.
+
+Without `isFullSize`, the map is 16:9. For several places, use a taller shape on phones: `classNames={{ map: "aspect-square sm:aspect-video" }}`.
 
 ```tsx
 <MapView label="Trip to the airport" markers={[{ id: "a", label: "Station", kind: "pickup", lat: 12.98, lng: 77.57 }]} route={points} />
 <MapView label="Your trip" markers={places} route={road} car={{ label: "Your car", lat: 28.63, lng: 77.21, heading: 90 }} styleUrl={style} />
 <MapView label="Our centres" markers={centres} styleUrl="https://tiles.openfreemap.org/styles/liberty" />
 ```
+
+### MapLayout
+
+A page around one map: panel on the left (420px) and a map as high as the screen, or on phones the map on top and the panel below.
+`action` is the main button of the page. It stays at the bottom of the screen. The page scrolls, not the panel, so the footer can be reached.
+
+```tsx
+<MapLayout map={<MapView isFullSize label="Your trip" markers={places} route={road} />} action={<Button size="lg" fullWidth>Book Sedan</Button>}>
+  <h1 className="text-h2">Confirm your cab</h1>
+</MapLayout>
+```
+
+It needs `<AppHeader sticky>` above it. If something else is above the header, the map ends below the screen: set `--map-bottom` to that
+height, and the credit of the map moves up.
 
 ### ConsoleLayout and SideNav
 
@@ -614,7 +668,8 @@ Merges class names and resolves Tailwind conflicts (the last one wins):
 | Want to… | Edit |
 |---|---|
 | Rebrand (new blue, new pink) | `styles.css` → section **1. Palette** (hex values only). Also update `themeColor` in `src/lib/brand.ts`. |
-| Change the name, tagline, logo, favicon or share image | `src/lib/brand.ts` (`BRAND`) |
+| Change the name or tagline | `src/lib/brand.ts` (`BRAND`) |
+| Change the logo, browser icon or share image | `src/components/logo.tsx` and the files in each app's `app/` folder |
 | Change the default theme for new visitors | `NEXT_PUBLIC_THEME` = `light` / `dark` / `system` |
 | Change what a role uses (for example primary uses a darker blue) | `styles.css` → section **2** (`:root` for light, `[data-theme="dark"]` for dark) |
 | Change text sizes, spacing, radius, shadows | `styles.css` → section **3b** |

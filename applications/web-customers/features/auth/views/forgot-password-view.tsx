@@ -18,7 +18,7 @@ export function ForgotPasswordView({ sample, loginHref, emailStep, resetStep }: 
         <form key="email" noValidate onSubmit={emailStep.onSubmit} className="flex flex-col gap-4">
           {emailStep.formError && <Alert tone="danger">{emailStep.formError}</Alert>}
           <Input {...emailStep.field} label="Email" type="email" autoComplete="email" placeholder="you@example.com" error={emailStep.error} required />
-          <Button type="submit" variant="highlight" fullWidth loading={emailStep.isBusy}>
+          <Button type="submit" fullWidth loading={emailStep.isBusy}>
             Send code
           </Button>
         </form>
@@ -58,7 +58,7 @@ export function ForgotPasswordView({ sample, loginHref, emailStep, resetStep }: 
           autoComplete="new-password"
           isVisible={resetStep.isPasswordVisible}
         />
-        <Button type="submit" variant="highlight" fullWidth loading={resetStep.isBusy}>
+        <Button type="submit" fullWidth loading={resetStep.isBusy}>
           Change password
         </Button>
         <Button variant="ghost" fullWidth onClick={resetStep.onResend} loading={resetStep.isResending} disabled={resetStep.isBusy}>

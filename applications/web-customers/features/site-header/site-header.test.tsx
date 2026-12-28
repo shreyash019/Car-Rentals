@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { address, renderAt } from "@car-rentals/web-kit/testing";
@@ -12,6 +12,12 @@ describe("site header", () => {
     const login = await screen.findByRole("link", { name: "Log in" });
     expect(login.getAttribute("href")).toBe("/login?next=%2Fcab%3Fpickup%3Dstation%26drop%3Dmarket");
     expect(screen.getByRole("link", { name: "Cab" }).getAttribute("aria-current")).toBe("page");
+  });
+
+  it("shows the main pages only", async () => {
+    renderAt("/", <SiteHeader />);
+    const nav = await screen.findByRole("navigation", { name: "Main" });
+    expect(within(nav).getAllByRole("link").map((link) => link.textContent)).toEqual(["Cab", "Hourly", "Self-drive", "Offers", "Help"]);
   });
 
   it("logs out from the account menu", async () => {

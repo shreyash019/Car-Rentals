@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- this package doesn't depend on Next.js */
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { cn } from "../lib/cn";
 import { Button } from "./button";
 import { ChevronLeftIcon, ChevronRightIcon } from "./icons";
@@ -12,19 +12,24 @@ export type ImageGalleryProps = {
   images: GalleryImage[];
   /** Read by screen readers, e.g. "Photos of Honda City". */
   label: string;
-  /** Shown when there are no images. Default "No photos yet". */
+  /** Shown when there are no images, e.g. a drawing that fills its box. */
+  fallback?: ReactNode;
+  /** Text when there are no images and no `fallback`. Default "No photos yet". */
   emptyText?: string;
   className?: string;
   classNames?: Partial<Record<"root" | "main" | "thumbnails" | "thumbnail", string>>;
 };
 
 /** One large photo with previous/next buttons and small photos to jump to. */
-export function ImageGallery({ images, label, emptyText = "No photos yet", className, classNames = {} }: ImageGalleryProps) {
+export function ImageGallery({ images, label, fallback, emptyText = "No photos yet", className, classNames = {} }: ImageGalleryProps) {
   const [index, setIndex] = useState(0);
   // The list may get shorter while the page is open.
   const current = Math.min(index, images.length - 1);
   const image = images[current];
 
+  if (!image && fallback) {
+    return <div className={cn("aspect-video w-full overflow-hidden rounded-card", className, classNames.root)}>{fallback}</div>;
+  }
   if (!image) {
     return (
       <div className={cn("tone-muted grid aspect-video w-full place-items-center rounded-card text-small", className, classNames.root)}>

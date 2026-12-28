@@ -8,8 +8,8 @@ import { TOO_EARLY, fromPickerTime, toPickerTime } from "./picker-time";
 import { NO_FILTERS, SELF_DRIVE_MODE, readForm, toCarPath } from "./search-modes";
 import { earliestStartOf, useSearchOptions } from "./use-search-options";
 
-/** With a car, the search stays on the page of that car. */
-export function useSelfDriveSearchForm(vehicleId?: string) {
+/** With a car, the search stays on the page of that car. `onSearch` runs after a complete search was sent. */
+export function useSelfDriveSearchForm(vehicleId?: string, onSearch?: () => void) {
   const router = useRouter();
   const params = useSearchParams();
   const options = useSearchOptions();
@@ -39,9 +39,10 @@ export function useSelfDriveSearchForm(vehicleId?: string) {
       onChange: (value: CalendarDateTime | null) => change("end", fromPickerTime(value)),
     },
     onSubmit: handleSubmit((search) => {
-      if (search.start < earliestStart) setError("start", { message: TOO_EARLY });
-      else if (vehicleId) router.push(toSearchHref(toCarPath(vehicleId), { start: search.start, end: search.end }), { scroll: false });
+      if (search.start < earliestStart) return setError("start", { message: TOO_EARLY });
+      if (vehicleId) router.push(toSearchHref(toCarPath(vehicleId), { start: search.start, end: search.end }), { scroll: false });
       else router.push(toSearchHref(SELF_DRIVE_MODE.path, { ...search, ...readForm(params, NO_FILTERS) }));
+      onSearch?.();
     }),
   };
 }

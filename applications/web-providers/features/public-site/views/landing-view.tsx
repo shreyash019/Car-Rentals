@@ -15,11 +15,15 @@ export function LandingView() {
           <div className="page-container section stack items-start">
             <h1 className="max-w-3xl">Grow your rental business with {BRAND.name}</h1>
             <p className="max-w-2xl text-body-lg">Reach more customers, fill empty days and get paid every week.</p>
-            <div className="flex flex-wrap gap-3">
-              <Link href="/onboarding" className={buttonVariants({ size: "lg", variant: "highlight" })}>
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+              {/* The background is dark blue in both themes, so the button is light in both. */}
+              <Link
+                href="/onboarding"
+                className={buttonVariants({ size: "lg", className: "bg-strong-foreground text-strong hover:bg-strong-foreground/90" })}
+              >
                 Become a partner
               </Link>
-              <Link href="/login" className={buttonVariants({ size: "lg", variant: "secondary" })}>
+              <Link href="/login" className="font-medium underline underline-offset-4">
                 Log in
               </Link>
             </div>

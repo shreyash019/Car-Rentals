@@ -1,61 +1,40 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
-import { BRAND, Card } from "@car-rentals/ui";
+import { HowItWorks } from "./how-it-works";
+import { PartnerBand } from "./partner-band";
+import { Services } from "./services";
 
-const MODES = [
-  { href: "/cab", title: "Cab", body: "Go from A to B. See the fare and how far away the car is before you choose." },
-  { href: "/hourly", title: "Hourly", body: "Keep a car and a driver, from one hour to many days." },
-  { href: "/self-drive", title: "Self-drive", body: "Pick a car at one of our centres and drive it yourself." },
-];
+export type HomeViewProps = {
+  search: ReactNode;
+  popularCars: ReactNode;
+  /** Each one fills its box. */
+  photos: Record<"hero" | "cab" | "hourly" | "selfDrive" | "partner", ReactNode>;
+};
 
-const REASONS = [
-  { title: "Clear prices", body: "You see every part of the price, with taxes on their own line, before you pay." },
-  { title: "Checked partners", body: "We check a partner's papers before their cars appear here." },
-  { title: "Fair estimates", body: "Hourly trips use your real time and distance at the end. If you paid too much, you get it back." },
-];
-
-export function HomeView({ search }: { search: ReactNode }) {
+export function HomeView({ search, popularCars, photos }: HomeViewProps) {
   return (
     <>
-      <section className="fx-bg-aurora">
-        <div className="page-container section stack items-start">
-          <h1 className="max-w-3xl">
-            <span className="fx-text-gradient fx-grad-brand">{BRAND.tagline}</span>
-          </h1>
-          <p className="max-w-2xl text-body-lg text-muted-foreground">
-            Take a cab, book a car with a driver by the hour, or drive yourself.
-          </p>
+      <section className="page-container grid gap-gutter py-6 lg:grid-cols-[28rem_minmax(0,1fr)] lg:gap-12 lg:py-8">
+        <div className="flex flex-col gap-5">
+          <h1 className="text-display">Ride, hire or drive yourself</h1>
           {search}
         </div>
+        <div className="relative aspect-4/3 overflow-hidden rounded-card sm:aspect-video lg:aspect-auto lg:h-120">{photos.hero}</div>
       </section>
 
-      <section className="page-container section stack">
-        <h2>Three ways to travel</h2>
-        <div className="auto-grid [--auto-grid-min:20rem]">
-          {MODES.map(({ href, title, body }) => (
-            <Card key={href} interactive className="gap-2">
-              <h3>
-                <Link href={href} className="after:absolute after:inset-0">
-                  {title}
-                </Link>
-              </h3>
-              <p className="text-muted-foreground">{body}</p>
-            </Card>
-          ))}
+      <Services photos={photos} />
+
+      <section aria-labelledby="popular-cars" className="bg-muted/50">
+        <div className="page-container section flex flex-col gap-6">
+          <div>
+            <h2 id="popular-cars">Popular cars</h2>
+            <p className="mt-1 text-muted-foreground">The best rated car of each type, to drive yourself.</p>
+          </div>
+          {popularCars}
         </div>
       </section>
 
-      <section className="page-container section stack pt-0">
-        <h2>Why book with {BRAND.name}</h2>
-        <div className="auto-grid [--auto-grid-min:20rem]">
-          {REASONS.map(({ title, body }) => (
-            <Card key={title} variant="outline" className="gap-2">
-              <h3>{title}</h3>
-              <p className="text-muted-foreground">{body}</p>
-            </Card>
-          ))}
-        </div>
-      </section>
+      <HowItWorks />
+      <PartnerBand photo={photos.partner} />
     </>
   );
 }

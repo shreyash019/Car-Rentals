@@ -84,6 +84,16 @@ describe("follow a cab", () => {
     expect(screen.getByText("Your car")).toBeTruthy();
   });
 
+  it("can call the driver, and keeps the history closed", async () => {
+    renderAt("/bookings/booking-3/track", <TripTracker bookingId="booking-3" />);
+    const call = await screen.findByRole("link", { name: /^Call \+91/ });
+    expect(call.getAttribute("href")).toMatch(/^tel:\+91/);
+    const history = screen.getByText("Trip history").closest("details");
+    expect(history?.open).toBe(false);
+    await userEvent.click(screen.getByText("Trip history"));
+    expect(history?.open).toBe(true);
+  });
+
   it("asks before it cancels", async () => {
     renderAt("/bookings/booking-3/track", <TripTracker bookingId="booking-3" />);
     await userEvent.click(await screen.findByRole("button", { name: "Cancel trip" }));

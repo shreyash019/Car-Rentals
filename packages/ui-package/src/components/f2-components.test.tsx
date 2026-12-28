@@ -149,6 +149,11 @@ describe("ImageGallery", () => {
     render(<ImageGallery label="Photos" images={[]} />);
     expect(screen.getByText("No photos yet")).toBeTruthy();
   });
+  it("shows the fallback instead, when there is one", () => {
+    render(<ImageGallery label="Photos" images={[]} fallback={<p>Drawing</p>} />);
+    expect(screen.getByText("Drawing")).toBeTruthy();
+    expect(screen.queryByText("No photos yet")).toBeNull();
+  });
 });
 
 describe("display components", () => {

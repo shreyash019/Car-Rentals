@@ -16,7 +16,7 @@ export function LoginFormView({ fields, errors, formError, isBusy, isPasswordVis
         isVisible={isPasswordVisible}
         onToggle={onTogglePassword}
       />
-      <Button type="submit" variant="highlight" fullWidth loading={isBusy}>
+      <Button type="submit" fullWidth loading={isBusy}>
         Log in
       </Button>
     </form>

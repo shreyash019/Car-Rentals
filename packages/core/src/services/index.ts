@@ -49,7 +49,7 @@ export function createServices(gateways: Gateways, now: () => Date = () => new D
     partnerCars: createPartnerCarService(gateways.partnerVehicles, gateways.fleet, now),
     partnerDrivers: createPartnerDriverService(gateways.partnerDrivers),
     partnerWork: createPartnerWorkService(gateways, now),
-    payments: createPaymentService(gateways.bookings, gateways.payments),
+    payments: createPaymentService(gateways.bookings, gateways.payments, gateways.fleet),
     search: createSearchService(gateways, now),
     selfDrive: createSelfDriveService(gateways.fleet, gateways.selfDrive, now),
     session: createSessionService(gateways.session),

@@ -1,6 +1,7 @@
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { toUserError, type UserError } from "@car-rentals/core";
+import { toUserError, type OfferView, type UserError } from "@car-rentals/core";
 import { useOnLeave } from "@car-rentals/web-kit";
 import { useLoginLinks, useSession } from "@/features/auth";
 import { HOURLY_MODE, searchKey, useSearchResults } from "@/features/search";
@@ -15,12 +16,13 @@ const SOLVED_BY_NEW_PRICES: Partial<Record<UserError["code"], string>> = {
   VEHICLE_UNAVAILABLE: "The last car of that type was just taken. These are still free.",
 };
 
-/** Car types for the search in the link. Choosing one keeps a car and opens the checkout. */
+/** Car types for the search in the link. Booking one keeps a car and opens the checkout. */
 export function useHourlyOffers() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { user, isLoading } = useSession();
   const { loginHref } = useLoginLinks();
+  const [chosenType, setChosenType] = useState<OfferView["id"]>();
   const results = useSearchResults(HOURLY_MODE, { find: services.search.findHourlyOffers, isUsedOnce: true });
   const book = useMutation({
     mutationFn: (quoteId: string) => services.hourly.book(quoteId),
@@ -37,13 +39,18 @@ export function useHourlyOffers() {
   if (results.status !== "READY") return results;
   if (isLoading) return { status: "LOADING" } as const;
   const { offers, ...search } = results.data;
+  const chosen = offers.find((offer) => offer.id === chosenType) ?? offers[0];
   const error = book.error && toUserError(book.error);
   return {
     status: "READY",
     search,
-    offers: offers.map((offer) => ({ ...offer, href: user ? undefined : loginHref })),
+    offers,
+    chosen,
+    onChoose: (type: string) => setChosenType(offers.find((offer) => offer.id === type)?.id),
+    loginHref: user ? undefined : loginHref,
     problem: error ? (SOLVED_BY_NEW_PRICES[error.code] ?? error.message) : undefined,
-    busyId: book.isPending || book.isSuccess ? book.variables : undefined,
-    onChoose: (quoteId: string) => book.mutate(quoteId),
+    isBusy: book.isPending || book.isSuccess,
+    onBook: () => chosen && book.mutate(chosen.quoteId),
   } as const;
 }
+export type HourlyOffersState = Extract<ReturnType<typeof useHourlyOffers>, { status: "READY" }>;

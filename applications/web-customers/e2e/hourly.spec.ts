@@ -12,6 +12,7 @@ async function chooseSedan(page: Page) {
   await page.getByRole("link", { name: "Log in to book" }).first().click();
   await logInWithSample(page);
   await expect(page).toHaveURL(RESULTS);
+  await page.locator("label", { hasText: "Sedan" }).click();
   await page.getByRole("button", { name: "Choose Sedan" }).click();
   await expect(heading(page, "Pay for your booking")).toBeVisible();
   await expect(page.getByText(/We keep this car for you until/)).toBeVisible();
@@ -67,7 +68,8 @@ test("an hourly trip from the payment to the receipt, with more time and a diffe
   await expect(page.getByText("You paid ₹620")).toBeVisible();
   await page.getByRole("link", { name: "See the receipt" }).click();
   await expect(page.getByText("You paid ₹1,480 before the trip and ₹620 after it.")).toBeVisible();
-  await expect(page.getByText("5 h 50 min, charged as 6 hours")).toBeVisible();
+  // The payment page, which is still in the document, shows the same facts.
+  await expect(page.getByRole("article").getByText("5 h 50 min, charged as 6 hours")).toBeVisible();
   await expect(heading(page, "Rate your driver")).toBeVisible();
 });
 
@@ -113,5 +115,5 @@ test("the payment fails once, then the car is taken", async ({ page }) => {
 
   await page.getByRole("link", { name: "Search again" }).click();
   await expect(page).toHaveURL(RESULTS);
-  await expect(page.getByRole("button", { name: "Choose Sedan" })).toBeVisible();
+  await expect(page.getByRole("radio", { name: /^Sedan/ })).toBeVisible();
 });

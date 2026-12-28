@@ -61,6 +61,19 @@ MAP=local task dev  # the map now comes from your computer
 The storage works like S3. Later, `task map:up` starts it again and `task map:update` gets newer map data.
 Outside Delhi NCR this map is empty. To delete it and its downloads, run `docker compose -f compose.map.yaml down -v`.
 
+**Your photos** go in `applications/web-customers/public/images`. Until a photo is there, a drawing is shown. After adding one,
+reload the page, or build again for production. Use only photos you may use.
+
+| File | Shows | Size |
+|---|---|---|
+| `hero.jpg` | People with a car | 1600 × 1400 |
+| `service-cab.jpg` | A passenger and a cab | 1600 × 1000 |
+| `service-hourly.jpg` | A driver with a customer | 1200 × 1200 |
+| `service-self-drive.jpg` | A person driving | 1600 × 1000 |
+| `partner.jpg` | A car owner with a car | 1400 × 1000 |
+
+If a photo shows something else, change its text for screen readers in `applications/web-customers/lib/photos.ts`.
+
 To use Docker instead, run `task docker:up`.
 
 ## Check your work

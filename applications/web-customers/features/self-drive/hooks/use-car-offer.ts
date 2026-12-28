@@ -1,10 +1,10 @@
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { selfDriveSearchSchema, toUserError, type SelfDriveSearch, type UserError } from "@car-rentals/core";
 import { useOnLeave } from "@car-rentals/web-kit";
 import { useLoginLinks, useReturnHref, useSession } from "@/features/auth";
 import { useLicence } from "@/features/documents";
-import { searchKey, toCarPath, useSearchResults, type SearchMode } from "@/features/search";
+import { readForm, searchKey, toCarPath, toChosenTimes, useEditSearch, useSearchResults, type SearchMode } from "@/features/search";
 import { services } from "@/lib/services";
 import { carKey } from "./use-car";
 
@@ -26,6 +26,8 @@ export function useCarOffer(vehicleId: string) {
   const licenceHref = useReturnHref("/account/documents");
   const licence = useLicence();
   const mode = toMode(vehicleId);
+  const times = readForm(useSearchParams(), mode.empty);
+  const common = { ...useEditSearch(Object.values(times).join()), when: toChosenTimes(times) };
   const results = useSearchResults(mode, { find: (search) => services.selfDrive.getOffer(vehicleId, search), isUsedOnce: true });
   const book = useMutation({
     mutationFn: (quoteId: string) => services.selfDrive.book(quoteId),
@@ -42,10 +44,11 @@ export function useCarOffer(vehicleId: string) {
   });
   useOnLeave(book.reset);
 
-  if (results.status !== "READY") return results;
-  if (isLoading || (user && licence.status === "LOADING")) return { status: "LOADING" } as const;
+  if (results.status !== "READY") return { ...common, ...results };
+  if (isLoading || (user && licence.status === "LOADING")) return { ...common, status: "LOADING" } as const;
   const error = book.error && toUserError(book.error);
   return {
+    ...common,
     status: "READY",
     offer: results.data,
     loginHref: user ? undefined : loginHref,

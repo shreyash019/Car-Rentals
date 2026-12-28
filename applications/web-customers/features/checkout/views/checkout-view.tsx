@@ -1,35 +1,34 @@
-import type { ReactNode } from "react";
 import Link from "next/link";
 import type { CheckoutStatus } from "@car-rentals/core";
-import { Alert, Button, Card, EmptyState, PriceBreakdown, buttonVariants } from "@car-rentals/ui";
+import { Alert, Button, EmptyState, PriceBreakdown, buttonVariants } from "@car-rentals/ui";
 import type { CheckoutState } from "../hooks/use-checkout";
 
-type CheckoutViewProps = Pick<CheckoutState, "checkout" | "hasFailed" | "error" | "isBusy" | "onPay"> & { facts: ReactNode; isDemo: boolean };
+type PaymentViewProps = Pick<CheckoutState, "checkout" | "hasFailed"> & { isDemo: boolean };
 
-export function CheckoutView({ checkout, facts, isDemo, hasFailed, error, isBusy, onPay }: CheckoutViewProps) {
+/** What is paid now, and until when. */
+export function PaymentView({ checkout, hasFailed, isDemo }: PaymentViewProps) {
   return (
-    <Card className="max-w-2xl">
-      <h2 className="text-h3">{checkout.modeLabel}</h2>
-      {facts}
-      <PriceBreakdown
-        lines={checkout.price.lines}
-        total={checkout.price.total}
-        totalLabel={checkout.totalLabel}
-        note={checkout.priceNote}
-        className="border-t border-border pt-4"
-      />
+    <>
+      <PriceBreakdown lines={checkout.price.lines} total={checkout.price.total} totalLabel={checkout.totalLabel} note={checkout.priceNote} />
       {hasFailed && (
         <Alert tone="warning" title="The last payment didn't go through">
           You can try again.
         </Alert>
       )}
-      {error && <Alert tone="danger">{error}</Alert>}
-      {checkout.payBy && <p>We keep this car for you until {checkout.payBy}.</p>}
+      {checkout.payBy && <p className="text-small">We keep this car for you until {checkout.payBy}.</p>}
       {isDemo && <Alert title="This is a demo">No real money is taken, and we never ask for card details.</Alert>}
-      <Button size="lg" variant="highlight" fullWidth onClick={onPay} loading={isBusy}>
-        Pay {checkout.total}
+    </>
+  );
+}
+
+export function PayAction({ total, error, isBusy, onPay }: Pick<CheckoutState, "error" | "isBusy" | "onPay"> & { total: string }) {
+  return (
+    <>
+      {error && <Alert tone="danger">{error}</Alert>}
+      <Button size="lg" fullWidth onClick={onPay} loading={isBusy}>
+        Pay {total}
       </Button>
-    </Card>
+    </>
   );
 }
 

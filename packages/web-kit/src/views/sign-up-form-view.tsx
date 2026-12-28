@@ -46,7 +46,7 @@ export function SignUpFormView({
         isVisible={isPasswordVisible}
       />
       <Checkbox {...fields.acceptTerms} label={terms} error={errors.acceptTerms} required />
-      <Button type="submit" variant="highlight" fullWidth loading={isBusy}>
+      <Button type="submit" fullWidth loading={isBusy}>
         {submitLabel}
       </Button>
     </form>

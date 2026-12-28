@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
+import { PageMain } from "@/components/page-main";
 import { Terms } from "@/features/info";
 
 export const metadata: Metadata = { title: "Terms & Conditions" };
 
 export default function Page() {
   return (
-    <main className="page-container section stack flex-1">
+    <PageMain>
       <Terms />
-    </main>
+    </PageMain>
   );
 }

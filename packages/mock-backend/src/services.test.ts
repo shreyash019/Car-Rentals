@@ -26,7 +26,7 @@ describe("search service", () => {
   it("finds cab prices for a trip", async () => {
     const result = await services().search.findCabOffers({ pickup: "station", drop: "market" });
     expect(result?.offers.map((o) => o.title)).toEqual(["Hatchback", "Sedan", "SUV", "Premium"]);
-    expect(result?.offers[0]).toMatchObject({ detail: "4 min away", price: { total: expect.any(Number) } });
+    expect(result?.offers[0]).toMatchObject({ detail: "4 seats · 4 min away", price: { total: expect.any(Number) } });
     expect(result?.map.markers.map((m) => m.label)).toEqual(["New Delhi Railway Station", "Khan Market"]);
   });
 
@@ -60,6 +60,14 @@ describe("search service", () => {
     const centre = await search.findCars({ centre: "centre-2", start: "2027-02-10T12:30", end: "2027-02-11T12:30" });
     expect(new Set(centre?.cars.map((c) => c.centre))).toEqual(new Set(["Connaught Place Centre"]));
     expect(all?.cars[0]?.details).toBe("Hatchback · 5 seats · Manual · Petrol");
+  });
+
+  it("finds the best rated car of each type", async () => {
+    const { search } = services();
+    const cars = (await search.findCars())?.cars ?? [];
+    const popular = await search.findPopularCars();
+    expect(popular.map((c) => c.typeLabel)).toEqual(["Hatchback", "Sedan", "SUV", "Premium"]);
+    for (const { type, rating } of popular) expect(rating).toBe(Math.max(...cars.filter((c) => c.type === type).map((c) => c.rating)));
   });
 
   it("returns null for links that can't be used any more", async () => {

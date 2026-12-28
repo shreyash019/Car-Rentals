@@ -21,7 +21,6 @@ export const metadata: Metadata = {
   },
   description: `Manage partners, cars and bookings for ${BRAND.name}.`,
   applicationName: `${BRAND.name} Admin`,
-  icons: { icon: BRAND.faviconUrl, apple: BRAND.appleIconUrl },
   robots: { index: false, follow: false },
 };
 

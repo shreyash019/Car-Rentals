@@ -1,4 +1,4 @@
-import { Alert, Card, Switch } from "@car-rentals/ui";
+import { Alert, Switch } from "@car-rentals/ui";
 import type { PreferencesState } from "../hooks/use-preferences";
 
 const CHOICES = [
@@ -9,7 +9,7 @@ const CHOICES = [
 
 export function PreferencesView({ preferences, isBusy, isDemo, onChange }: Omit<PreferencesState, "status"> & { isDemo: boolean }) {
   return (
-    <Card as="section" aria-labelledby="preferences" className="max-w-3xl">
+    <section aria-labelledby="preferences" className="flex max-w-3xl flex-col gap-4 pt-4">
       <h2 id="preferences" className="text-h3">
         How we reach you
       </h2>
@@ -27,6 +27,6 @@ export function PreferencesView({ preferences, isBusy, isDemo, onChange }: Omit<
           />
         ))}
       </div>
-    </Card>
+    </section>
   );
 }

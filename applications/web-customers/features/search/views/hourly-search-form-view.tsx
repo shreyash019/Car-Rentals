@@ -2,13 +2,13 @@ import type { Option } from "@car-rentals/core";
 import { DateTimePicker, NumberInput, Select } from "@car-rentals/ui";
 import type { HourlySearchFormState } from "../hooks/use-hourly-search-form";
 import { PlaceField } from "./place-field";
-import { SearchFormFrame } from "./search-form-frame";
+import { SearchFormFrame, type SearchFormLayout } from "./search-form-frame";
 
-type HourlySearchFormViewProps = HourlySearchFormState & { places: Option[]; lengths: Option[] };
+type HourlySearchFormViewProps = HourlySearchFormState & { places: Option[]; lengths: Option[]; layout?: SearchFormLayout };
 
 export function HourlySearchFormView({ places, lengths, pickup, start, length, km, ...form }: HourlySearchFormViewProps) {
   return (
-    <SearchFormFrame {...form} label="Hourly search" submitLabel="See hourly prices">
+    <SearchFormFrame {...form} fields={4} label="Hourly search" submitLabel="See hourly prices">
       <PlaceField {...pickup} label="Pickup" places={places} />
       <DateTimePicker {...start} label="Start" required />
       <Select
@@ -27,7 +27,7 @@ export function HourlySearchFormView({ places, lengths, pickup, start, length, k
         max={10000}
         step={10}
         error={km.error}
-        hint="Your best guess. The real distance is compared at the end."
+        hint="A good guess is enough."
         required
       />
     </SearchFormFrame>

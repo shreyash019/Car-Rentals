@@ -18,7 +18,24 @@ beforeEach(async () => {
 });
 afterEach(() => vi.restoreAllMocks());
 
+async function chooseSedan() {
+  await userEvent.click(await screen.findByRole("radio", { name: /^Sedan/ }));
+  return screen.getByRole<HTMLButtonElement>("button", { name: "Choose Sedan" });
+}
+
 describe("choose a car", () => {
+  it("shows the full price and the button of the chosen car type only", async () => {
+    renderAt(HREF, <HourlyOffers />);
+    expect(await screen.findAllByRole("radio")).toHaveLength(4);
+    // The first one is chosen from the start.
+    expect(screen.getByRole("heading", { name: "Estimate for Hatchback" })).toBeTruthy();
+    expect(screen.getAllByText("Car and driver")).toHaveLength(1);
+    await chooseSedan();
+    expect(screen.getByRole("heading", { name: "Estimate for Sedan" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Choose Hatchback" })).toBeNull();
+    expect(screen.getAllByText("Car and driver")).toHaveLength(1);
+  });
+
   it("shows prices to everyone, but asks people to log in before booking", async () => {
     await services.session.logout();
     renderAt(HREF, <HourlyOffers />);
@@ -31,7 +48,7 @@ describe("choose a car", () => {
   it("books once and opens the checkout", async () => {
     const book = vi.spyOn(services.hourly, "book");
     renderAt(HREF, <HourlyOffers />);
-    await userEvent.dblClick(await screen.findByRole("button", { name: "Choose Sedan" }));
+    await userEvent.dblClick(await chooseSedan());
     await waitFor(() => expect(address()).toMatch(/^\/checkout\/booking-\d+$/));
     expect(book).toHaveBeenCalledTimes(1);
   });
@@ -43,18 +60,18 @@ describe("choose a car", () => {
     const find = vi.spyOn(services.search, "findHourlyOffers");
     vi.spyOn(services.hourly, "book").mockRejectedValueOnce(failure(code));
     renderAt(HREF, <HourlyOffers />);
-    await userEvent.click(await screen.findByRole("button", { name: "Choose Sedan" }));
+    await userEvent.click(await chooseSedan());
     expect(await screen.findByText(message)).toBeTruthy();
     expect(find).toHaveBeenCalledTimes(2);
     expect(address()).toBe(HREF);
-    expect(screen.getByRole<HTMLButtonElement>("button", { name: "Choose Sedan" }).disabled).toBe(false);
+    expect((await screen.findByRole<HTMLButtonElement>("button", { name: "Choose Sedan" })).disabled).toBe(false);
   });
 
   it("shows other problems and keeps the prices", async () => {
     const find = vi.spyOn(services.search, "findHourlyOffers");
     vi.spyOn(services.hourly, "book").mockRejectedValueOnce(failure("INTERNAL_ERROR"));
     renderAt(HREF, <HourlyOffers />);
-    await userEvent.click(await screen.findByRole("button", { name: "Choose Sedan" }));
+    await userEvent.click(await chooseSedan());
     expect(await screen.findByText(/Something went wrong on our side/)).toBeTruthy();
     expect(find).toHaveBeenCalledTimes(1);
   });

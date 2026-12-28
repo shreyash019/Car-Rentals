@@ -1,16 +1,16 @@
-import { Card, Skeleton } from "@car-rentals/ui";
+import { Skeleton } from "@car-rentals/ui";
 
-/** Loading placeholder for payments and messages. */
+/** Loading placeholder for payments, messages and problems. */
 export function AccountListSkeleton() {
   return (
-    <div role="status" className="flex max-w-3xl flex-col gap-4">
+    <div role="status" className="max-w-3xl divide-y divide-border border-y border-border">
       <span className="sr-only">Loading…</span>
-      {["a", "b", "c", "d"].map((id) => (
-        <Card key={id} className="gap-3">
-          <Skeleton className="h-7 w-48" />
-          <Skeleton />
-          <Skeleton className="w-1/2" />
-        </Card>
+      {["a", "b", "c", "d", "e"].map((id) => (
+        <div key={id} className="flex flex-col gap-2 py-4">
+          <Skeleton className="h-6 w-48" />
+          <Skeleton className="w-2/3" />
+          <Skeleton className="w-1/3" />
+        </div>
       ))}
     </div>
   );

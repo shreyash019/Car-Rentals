@@ -11,7 +11,7 @@ const MORE = [
 
 export function HelpView({ topics }: { topics: HelpTopic[] }) {
   return (
-    <div className="flex max-w-3xl flex-col gap-10">
+    <div className="flex max-w-3xl flex-col gap-8">
       {topics.map(({ title, questions }) => (
         <section key={title} aria-label={title} className="flex flex-col gap-4">
           <h2 className="text-h3">{title}</h2>

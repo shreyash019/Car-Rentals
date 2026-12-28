@@ -48,7 +48,8 @@ export {
   type DataTableClassNames,
 } from "./components/data-table";
 export { Badge, type BadgeProps } from "./components/badge";
-export { Logo } from "./components/logo";
+export { Logo, LogoMark, type LogoProps } from "./components/logo";
+export { CarIllustration, CarPicture, CarScene, type CarIllustrationProps, type CarPictureProps, type CarSceneProps, type CarType } from "./components/car-illustration";
 export { ThemeToggle } from "./components/theme-toggle";
 export { SplitText, type SplitTextProps, type SplitTextEffect } from "./components/split-text";
 export * from "./components/icons";
@@ -123,5 +124,6 @@ export {
 } from "./components/availability-calendar";
 export { ImageGallery, type ImageGalleryProps, type GalleryImage } from "./components/image-gallery";
 export { MapView, type MapViewProps, type MapCar, type MapMarker, type MapPoint } from "./components/map-view";
+export { MapLayout, type MapLayoutProps } from "./components/map-layout";
 export { SideNav, type SideNavProps, type NavSection } from "./components/side-nav";
 export { ConsoleLayout, type ConsoleLayoutProps } from "./components/console-layout";

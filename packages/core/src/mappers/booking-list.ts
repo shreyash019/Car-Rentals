@@ -1,4 +1,4 @@
-import type { Booking, Centre, PartnerBooking, RentalMode } from "@car-rentals/contracts";
+import type { Booking, Centre, PartnerBooking, RentalMode, VehicleType } from "@car-rentals/contracts";
 import type { BookingFilters, BookingTab } from "../forms/bookings";
 import type { CheckoutStatus } from "./checkout";
 import { formatRange } from "./date";
@@ -11,6 +11,8 @@ export type BookingSummaryView = {
   id: string;
   mode: RentalMode;
   modeLabel: string;
+  /** For the drawing. */
+  carType?: VehicleType;
   state: StateView;
   when: string;
   /** e.g. "Station → Tech Park". */
@@ -51,12 +53,13 @@ export function toWhere(booking: Booking | PartnerBooking, centres: Centre[]): s
   return centres.find((c) => c.id === booking.centreId)?.name ?? "";
 }
 
-export function toBookingSummaryView(booking: Booking, checkout: CheckoutStatus, centres: Centre[]): BookingSummaryView {
+export function toBookingSummaryView(booking: Booking, checkout: CheckoutStatus, centres: Centre[], carType?: VehicleType): BookingSummaryView {
   const needsPayment = booking.state === "COMPLETED" && (checkout === "READY" || checkout === "FAILED");
   return {
     id: booking.id,
     mode: booking.mode,
     modeLabel: MODE_LABELS[booking.mode],
+    carType,
     state: BOOKING_STATE_VIEWS[booking.state],
     when: formatRange(booking.range),
     where: toWhere(booking, centres),

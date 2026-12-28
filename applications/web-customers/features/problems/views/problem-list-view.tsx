@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { SupportRequestView } from "@car-rentals/core";
-import { Badge, Card, EmptyState, buttonVariants } from "@car-rentals/ui";
+import { Badge, EmptyState, buttonVariants } from "@car-rentals/ui";
 
 export function ProblemListView({ problems }: { problems: SupportRequestView[] }) {
   const report = (
@@ -14,11 +14,11 @@ export function ProblemListView({ problems }: { problems: SupportRequestView[] }
   return (
     <div className="flex max-w-3xl flex-col gap-4">
       {report}
-      <ul className="flex flex-col gap-4">
+      <ul className="-mx-3 divide-y divide-border border-y border-border">
         {problems.map(({ id, topic, state, problem, time }) => (
-          <Card key={id} as="li" interactive className="gap-2">
+          <li key={id} className="relative flex flex-col gap-1 px-3 py-4 hover:bg-muted/50">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-h4">
+              <h2 className="text-body font-semibold">
                 <Link href={`/account/problems/${id}`} className="after:absolute after:inset-0">
                   {topic}
                 </Link>
@@ -27,7 +27,7 @@ export function ProblemListView({ problems }: { problems: SupportRequestView[] }
             </div>
             <p className="line-clamp-2 break-words">{problem}</p>
             <p className="text-small text-muted-foreground">{time}</p>
-          </Card>
+          </li>
         ))}
       </ul>
     </div>

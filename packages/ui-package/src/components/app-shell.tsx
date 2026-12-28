@@ -18,6 +18,8 @@ export type AppHeaderProps = Omit<HTMLAttributes<HTMLElement>, "children"> & {
   /** Navigation links, rendered inside <nav>. */
   nav?: ReactNode;
   navLabel?: string;
+  /** "start" puts the links next to the brand, "end" next to the actions. Default "end". */
+  navAlign?: "start" | "end";
   /** Right side. Default <ThemeToggle />. Pass null to hide. */
   actions?: ReactNode;
   variant?: keyof typeof HEADER_VARIANT;
@@ -32,6 +34,7 @@ export function AppHeader({
   badge,
   nav,
   navLabel = "Main",
+  navAlign = "end",
   actions,
   variant = "plain",
   sticky = false,
@@ -39,6 +42,11 @@ export function AppHeader({
   classNames = {},
   ...props
 }: AppHeaderProps) {
+  const links = nav && (
+    <nav aria-label={navLabel} className={cn("flex items-center gap-4 text-small", navAlign === "start" && "me-auto", classNames.nav)}>
+      {nav}
+    </nav>
+  );
   return (
     <header
       className={cn(HEADER_VARIANT[variant], sticky && "sticky top-0 z-40", className, classNames.root)}
@@ -49,12 +57,9 @@ export function AppHeader({
           {brand ?? <Logo />}
           {badge}
         </div>
+        {navAlign === "start" && links}
         <div className={cn("flex items-center gap-4", classNames.actions)}>
-          {nav && (
-            <nav aria-label={navLabel} className={cn("flex items-center gap-4 text-small", classNames.nav)}>
-              {nav}
-            </nav>
-          )}
+          {navAlign === "end" && links}
           {actions === undefined ? <ThemeToggle /> : actions}
         </div>
       </div>

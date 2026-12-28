@@ -1,11 +1,11 @@
 "use client";
 
-import { PanelSkeleton } from "@car-rentals/web-kit/views";
+import { SectionSkeleton } from "@/components/section-skeleton";
 import { useProfile } from "../hooks/use-profile";
 import { ProfileView } from "../views/profile-view";
 
 export function Profile() {
   const profile = useProfile();
-  if (profile.status === "LOADING") return <PanelSkeleton />;
+  if (profile.status === "LOADING") return <SectionSkeleton />;
   return <ProfileView {...profile} />;
 }

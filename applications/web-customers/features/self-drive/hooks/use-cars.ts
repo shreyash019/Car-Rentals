@@ -4,13 +4,11 @@ import { toSearchHref, useScrollToList } from "@car-rentals/web-kit";
 import { NO_FILTERS, SELF_DRIVE_MODE, readForm, toCarPath, useSearchResults } from "@/features/search";
 import { services } from "@/lib/services";
 
-
-const FILTERS: { name: CarFilterName; label: string }[] = [
+const FILTERS: { name: Exclude<CarFilterName, "sort">; label: string }[] = [
   { name: "type", label: "Car type" },
   { name: "gearbox", label: "Gearbox" },
   { name: "fuel", label: "Fuel" },
   { name: "seats", label: "Seats" },
-  { name: "sort", label: "Sort by" },
 ];
 
 /** Cars for the search, filters and page in the link. */
@@ -28,6 +26,9 @@ export function useCars() {
   const kept = readForm(params, NO_FILTERS);
   const page = toCarPage(cars, filters);
   const { start, end } = search;
+  // The page is left out: other cars start at page 1.
+  const change = (name: CarFilterName) => (value: string) =>
+    router.replace(toSearchHref(SELF_DRIVE_MODE.path, { ...search, ...kept, [name]: value }), { scroll: false });
 
   return {
     status: "READY",
@@ -36,14 +37,10 @@ export function useCars() {
     hasCars: cars.length > 0,
     ...page,
     cars: page.items.map((car) => ({ ...car, href: toSearchHref(toCarPath(car.id), { start, end }) })),
-    filters: FILTERS.map(({ name, label }) => ({
-      label,
-      options: CAR_FILTER_OPTIONS[name],
-      value: filters[name],
-      // The page is left out: other cars start at page 1.
-      onChange: (value: string) => router.replace(toSearchHref(SELF_DRIVE_MODE.path, { ...search, ...kept, [name]: value }), { scroll: false }),
-    })),
-    noFiltersHref: toSearchHref(SELF_DRIVE_MODE.path, search),
+    filters: FILTERS.map(({ name, label }) => ({ name, label, options: CAR_FILTER_OPTIONS[name], value: filters[name], onChange: change(name) })),
+    activeCount: FILTERS.filter(({ name }) => filters[name]).length,
+    sort: { options: CAR_FILTER_OPTIONS.sort, value: filters.sort, onChange: change("sort") },
+    noFiltersHref: toSearchHref(SELF_DRIVE_MODE.path, { ...search, sort: kept.sort }),
     getPageHref: (number: number) => toSearchHref(SELF_DRIVE_MODE.path, { ...search, ...kept, page: number === 1 ? "" : number }),
   } as const;
 }

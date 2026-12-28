@@ -1,36 +1,87 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
-import { BRAND, ZoneLink } from "@car-rentals/ui";
+import { BRAND, Logo, ThemeToggle, ZoneLink } from "@car-rentals/ui";
 
-const LINKS = [
-  { href: "/pricing", label: "Prices" },
-  { href: "/offers", label: "Offers" },
-  { href: "/help", label: "Help" },
-  { href: "/cancellation-policy", label: "Cancellation policy" },
-  { href: "/terms", label: "Terms" },
-  { href: "/privacy", label: "Privacy" },
+const GROUPS = [
+  {
+    title: "Travel",
+    links: [
+      { href: "/cab", label: "Cab" },
+      { href: "/hourly", label: "Hourly" },
+      { href: "/self-drive", label: "Self-drive" },
+      { href: "/offers", label: "Offers" },
+    ],
+  },
+  {
+    title: "Company",
+    links: [
+      { href: "/pricing", label: "Prices" },
+      { href: "/centres", label: "Centres" },
+      { href: "/help", label: "Help" },
+    ],
+  },
+  {
+    title: "Legal",
+    links: [
+      { href: "/cancellation-policy", label: "Cancellation policy" },
+      { href: "/terms", label: "Terms" },
+      { href: "/privacy", label: "Privacy" },
+    ],
+  },
 ];
+
+/** Pages of the partner app. */
+const PARTNER_LINKS = [
+  { href: "/", label: "List your cars" },
+  { href: "/login", label: "Partner log in" },
+  { href: "/login?next=%2Fdriver", label: "Driver log in" },
+];
+
+const LINK = "fx-underline text-muted-foreground hover:text-foreground";
+
+function LinkGroup({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <nav aria-label={title}>
+      <p className="font-semibold">{title}</p>
+      <ul className="mt-3 flex flex-col items-start gap-3">{children}</ul>
+    </nav>
+  );
+}
 
 const Footer = () => {
   return (
-    <footer className="tone-deep print:hidden">
-      <div className="page-container flex flex-col gap-6 py-8 text-small lg:flex-row lg:items-center lg:justify-between">
-        <span>© {BRAND.name}</span>
-        <nav aria-label="More pages">
-          <ul className="flex flex-wrap gap-x-6 gap-y-3">
-            {LINKS.map(({ href, label }) => (
+    <footer className="border-t border-border bg-muted/50 text-small print:hidden">
+      <div className="page-container flex flex-col gap-10 py-10">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-8 md:grid-cols-4 lg:grid-cols-[2fr_repeat(4,1fr)]">
+          <div className="col-span-full flex flex-col items-start gap-3 lg:col-span-1">
+            <Logo />
+            <p className="max-w-xs text-muted-foreground">{BRAND.description}</p>
+          </div>
+          {GROUPS.map(({ title, links }) => (
+            <LinkGroup key={title} title={title}>
+              {links.map(({ href, label }) => (
+                <li key={href}>
+                  <Link href={href} className={LINK}>
+                    {label}
+                  </Link>
+                </li>
+              ))}
+            </LinkGroup>
+          ))}
+          <LinkGroup title="Partners">
+            {PARTNER_LINKS.map(({ href, label }) => (
               <li key={href}>
-                <Link href={href} className="fx-underline">
+                <ZoneLink zone="providers" href={href} className={LINK}>
                   {label}
-                </Link>
+                </ZoneLink>
               </li>
             ))}
-            <li>
-              <ZoneLink zone="providers" href="/" className="fx-underline">
-                List your cars
-              </ZoneLink>
-            </li>
-          </ul>
-        </nav>
+          </LinkGroup>
+        </div>
+        <div className="flex items-center justify-between gap-4 border-t border-border pt-4 text-muted-foreground">
+          <span>© {BRAND.name}</span>
+          <ThemeToggle />
+        </div>
       </div>
     </footer>
   );

@@ -19,7 +19,7 @@ afterEach(() => vi.restoreAllMocks());
 describe("car list", () => {
   it("keeps the search and starts at page 1 when a filter changes", async () => {
     renderAt(`/self-drive?${TIMES}&page=2`, <CarList />);
-    await userEvent.selectOptions(await screen.findByLabelText("Car type"), "SUV");
+    await userEvent.click(await screen.findByRole("radio", { name: "SUV" }));
     expect(address()).toBe(`/self-drive?${TIMES}&type=SUV`);
     const cars = screen.getAllByRole("heading", { level: 3 });
     expect(cars.length).toBeGreaterThan(0);
@@ -51,6 +51,40 @@ describe("car list", () => {
   });
 });
 
+describe("filters on a phone", () => {
+  it("counts them, applies them at once, and closes with the number of cars", async () => {
+    renderAt("/self-drive?fuel=ELECTRIC", <CarList />);
+    await userEvent.click(await screen.findByRole("button", { name: "Filters (1)" }));
+    const drawer = await screen.findByRole("dialog", { name: "Filters" });
+    await userEvent.click(within(drawer).getByRole("radio", { name: "SUV" }));
+    expect(address()).toBe("/self-drive?type=SUV&fuel=ELECTRIC");
+    // The column on large screens shows the same choice.
+    expect(within(drawer).getByRole<HTMLInputElement>("radio", { name: "Electric" }).checked).toBe(true);
+    await userEvent.click(within(drawer).getByRole("button", { name: "Show 1 car" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getByRole("button", { name: "Filters (2)" })).toBeTruthy();
+    expect(screen.getByRole<HTMLInputElement>("radio", { name: "SUV" }).checked).toBe(true);
+  });
+
+  it("keeps the order when all filters are removed", async () => {
+    renderAt("/self-drive?type=SUV&sort=rating", <CarList />);
+    expect((await screen.findByRole("link", { name: "Remove all filters" })).getAttribute("href")).toBe("/self-drive?sort=rating");
+  });
+});
+
+describe("car cards", () => {
+  it("shows a photo when the car has one, and its seats, gearbox and fuel", async () => {
+    const result = await services.search.findCars();
+    const [first, second] = result?.cars ?? [];
+    if (!first || !second) throw new Error("No sample cars");
+    vi.spyOn(services.search, "findCars").mockResolvedValue({ cars: [{ ...first, photo: "/front.jpg" }, second] });
+    const { container } = renderAt("/self-drive", <CarList />);
+    await screen.findByRole("heading", { name: first.name });
+    expect([...container.querySelectorAll("img")].map((img) => img.getAttribute("src"))).toEqual(["/front.jpg"]);
+    expect(screen.getAllByText(first.gearboxLabel).length).toBeGreaterThan(0);
+  });
+});
+
 describe("car details", () => {
   beforeEach(async () => void (await logIn("priya")));
 
@@ -59,7 +93,22 @@ describe("car details", () => {
     expect(await screen.findByRole("heading", { level: 1 })).toBeTruthy();
     expect(await screen.findByText("When do you need it?")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Rules" })).toBeTruthy();
-    expect(screen.getByText("No photos yet")).toBeTruthy();
+    // No sample car has a photo, so the page shows a drawing.
+    expect(screen.queryByText("No photos yet")).toBeNull();
+  });
+
+  it("closes the times when there is a price, and opens them again", async () => {
+    showCar();
+    const edit = await screen.findByRole("button", { name: "Edit times" });
+    expect(screen.queryByRole("form")).toBeNull();
+    await screen.findByRole("button", { name: "Book this car" });
+    await userEvent.click(edit);
+    expect(await screen.findByRole("form", { name: "Self-drive search" })).toBeTruthy();
+    // No old price next to new times.
+    expect(screen.queryByRole("button", { name: "Book this car" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "See the price" }));
+    expect(await screen.findByRole("button", { name: "Book this car" })).toBeTruthy();
+    expect(document.activeElement?.textContent).toMatch(/10 Mar 2099, 10:00 am/);
   });
 
   it("books once and opens the checkout", async () => {

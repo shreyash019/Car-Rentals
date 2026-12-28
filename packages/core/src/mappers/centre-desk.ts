@@ -23,7 +23,7 @@ export type DeskRow = {
   search: string;
 };
 type SectionId = "LATE" | "INSPECT" | "PICK_UP" | "RETURN" | "LATER";
-export type DeskSection = { id: SectionId; title: string; empty?: string; rows: DeskRow[] };
+export type DeskSection = { id: SectionId; title: string; /** The staff has to do something now. */ needsYou: boolean; empty?: string; rows: DeskRow[] };
 
 const cityDay = (utc: string) => utcToLocal(utc).slice(0, 10);
 
@@ -65,11 +65,11 @@ function toDeskRow({ booking, customer, vehicle }: DeskBooking, now: Date): Desk
 }
 
 const SECTIONS: Omit<DeskSection, "rows">[] = [
-  { id: "LATE", title: "Late cars" },
-  { id: "INSPECT", title: "Waiting for an inspection" },
-  { id: "PICK_UP", title: "Pick-ups today", empty: "Nobody else collects a car today." },
-  { id: "RETURN", title: "Returns today", empty: "No other car comes back today." },
-  { id: "LATER", title: "Later" },
+  { id: "LATE", title: "Late cars", needsYou: true },
+  { id: "INSPECT", title: "Waiting for an inspection", needsYou: true },
+  { id: "PICK_UP", title: "Pick-ups today", needsYou: true, empty: "Nobody else collects a car today." },
+  { id: "RETURN", title: "Returns today", needsYou: false, empty: "No other car comes back today." },
+  { id: "LATER", title: "Later", needsYou: false },
 ];
 
 /** What the centre has to do, the most urgent part first. A part without a text for "nothing" is left out when it is empty. */

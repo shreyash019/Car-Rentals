@@ -1,10 +1,12 @@
+import type { Page } from "@playwright/test";
 import { logInAs } from "@car-rentals/web-kit/e2e";
 import { actAs, day, expect, openFromMenu, test, waitForMessagesToClose } from "./all-apps";
 
 const PAPER = { name: "sample.png", mimeType: "image/png", buffer: Buffer.from("sample") };
 const PREMIUM_CARS = `/self-drive?start=${day(60)}T10%3A00&end=${day(62)}T10%3A00&type=PREMIUM`;
 
-test("an admin approves a new partner and a car, and a customer finds it", { tag: "@main" }, async ({ page }) => {
+/** A new partner adds a car with both papers. Nothing is sent yet. */
+async function addCar(page: Page) {
   await page.goto("/providers");
   await actAs(page, "Partner: Leela Nair");
   await page.goto("/providers/vehicles/new");
@@ -23,6 +25,10 @@ test("an admin approves a new partner and a car, and a customer finds it", { tag
   await expect(page.getByText(/^Added: sample\.png/)).toHaveCount(1);
   await page.getByLabel("Insurance").setInputFiles(PAPER);
   await expect(page.getByText(/^Added: sample\.png/)).toHaveCount(2);
+}
+
+test("an admin approves a new partner and a car, and a customer finds it", { tag: "@main" }, async ({ page }) => {
+  await addCar(page);
   await page.getByRole("button", { name: "Send for a check" }).click();
   await expect(page.getByText("We have the papers")).toBeVisible();
 
@@ -44,6 +50,31 @@ test("an admin approves a new partner and a car, and a customer finds it", { tag
   await actAs(page, "Customer: Priya Sharma");
   await page.goto(PREMIUM_CARS);
   await expect(page.getByRole("link", { name: "Jaguar XE" })).toBeVisible();
+});
+
+test("a new car goes from sent to approved, and both sides see whose turn it is", async ({ page }) => {
+  const step = (name: RegExp) => expect(page.getByRole("listitem").and(page.locator("[aria-current=step]"))).toHaveText(name);
+  await addCar(page);
+  const carUrl = page.url();
+  await step(/^1Sent.*Waiting for you$/);
+  await page.getByRole("button", { name: "Send for a check" }).click();
+  await step(/Being checked.*Waiting for our team$/);
+  await page.goto("/providers/dashboard");
+  await page.getByRole("region", { name: "Waiting for our team" }).getByRole("link", { name: "Jaguar XE" }).click();
+  await expect(page).toHaveURL(carUrl);
+
+  await actAs(page, "Admin: Maya Pinto");
+  await page.goto("/admin");
+  await page.getByRole("region", { name: "Needs you" }).getByRole("region", { name: /^Checks waiting/ }).getByRole("link", { name: "See all" }).click();
+  await page.getByRole("link", { name: "Jaguar XE" }).click();
+  await step(/Being checked.*Waiting for you$/);
+  await page.getByRole("button", { name: "Approve", exact: true }).click();
+  await expect(page.getByText(/^Waiting for/)).toHaveCount(0);
+
+  await actAs(page, "Partner: Leela Nair");
+  await page.goto(carUrl);
+  await expect(page.getByText("This car is approved")).toBeVisible();
+  await expect(page.getByText(/^Waiting for/)).toHaveCount(0);
 });
 
 test("an admin blocks a partner, whose cars disappear until the block ends", async ({ page }) => {

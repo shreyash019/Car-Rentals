@@ -1,7 +1,9 @@
-import { DESK_PATH } from "@/lib/links";
+import { DESK_PATH, ROLES_PATH } from "@/lib/links";
 
-/** The only page in the menu of centre staff. */
-export const DESK_SECTIONS = [{ items: [{ href: DESK_PATH, label: "Centre desk" }] }];
+const ROLES_PAGE = { href: ROLES_PATH, label: "Who does what" };
+
+/** The menu of centre staff. */
+export const DESK_SECTIONS = [{ items: [{ href: DESK_PATH, label: "Centre desk" }, ROLES_PAGE] }];
 
 /** Every page of an admin, in menu order. */
 export const NAV_SECTIONS = [
@@ -16,6 +18,8 @@ export const NAV_SECTIONS = [
       { href: "/customers", label: "Customers" },
     ],
   },
-  { title: "Settings", items: [{ href: "/pricing", label: "Prices" }, { href: "/offers", label: "Offers" }, { href: "/centres", label: "Centres" }] },
-  { title: "Records", items: [{ href: "/audit", label: "History" }] },
+  {
+    title: "Settings and records",
+    items: [{ href: "/pricing", label: "Prices" }, { href: "/offers", label: "Offers" }, { href: "/centres", label: "Centres" }, { href: "/audit", label: "History" }, ROLES_PAGE],
+  },
 ];

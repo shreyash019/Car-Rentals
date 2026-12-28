@@ -27,10 +27,15 @@ export function useDriverHome() {
     },
   });
   if (home.status !== "READY") return home;
-  const { isOnline, isApproved, blockedReason, request, current } = home.data;
+  const { isOnline, isApproved, licence, blockedReason, request, current } = home.data;
   return {
     status: "READY",
     home: home.data,
+    needsYou: licence?.needsYou
+      ? [{ id: "licence", tone: "warning" as const, title: "You can't go online yet", message: licence.message, link: { href: "/driver/documents", label: "See your licence" } }]
+      : [],
+    /** Our team works on the licence, so the driver only has to wait. */
+    checkNote: licence && !licence.needsYou ? licence.message : undefined,
     // Shows the choice at once, before the answer is there.
     isOnline: online.isPending ? online.variables : isOnline,
     canSwitch: isApproved && !blockedReason && !online.isPending,

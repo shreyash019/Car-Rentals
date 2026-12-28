@@ -50,7 +50,19 @@ test("the story is only as high as its content, with the next part right below i
   await scrollBy(page, 0.2);
   const gap = await story(page).evaluate((section) => (section.nextElementSibling?.getBoundingClientRect().top ?? NaN) - section.getBoundingClientRect().bottom);
   expect(Math.abs(gap)).toBeLessThan(1);
-  expect(await story(page).evaluate((section) => section.getBoundingClientRect().height)).toBeLessThan(500);
+  // Nothing but the normal space of a section above the title and below the last step.
+  const space = await story(page).evaluate((section) => {
+    const frame = section.getBoundingClientRect();
+    const normal = parseFloat(getComputedStyle(section.firstElementChild ?? section).paddingTop);
+    return {
+      normal,
+      above: section.querySelector("h2")!.getBoundingClientRect().top - frame.top - normal,
+      below: frame.bottom - section.querySelector("ol")!.getBoundingClientRect().bottom - normal,
+    };
+  });
+  expect(space.normal).toBeLessThanOrEqual(64);
+  expect(Math.abs(space.above)).toBeLessThan(1);
+  expect(Math.abs(space.below)).toBeLessThan(1);
 });
 
 test("the Tab key ends the trip, so the next link comes into view", async ({ page }) => {

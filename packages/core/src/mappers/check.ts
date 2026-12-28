@@ -1,4 +1,5 @@
 import { REQUIRED_DOCUMENTS, type CheckState, type CheckSubject, type DocumentRecord } from "@car-rentals/contracts";
+import { toCheckProgress, type CheckProgressView } from "./check-progress";
 import { formatDateTime } from "./date";
 import { BLOCKED_VIEW, CHECK_STATE_VIEWS, type StateView } from "./state";
 
@@ -15,6 +16,8 @@ export type CheckView = {
   state: StateView;
   title: string;
   message: string;
+  /** Missing while it is blocked. */
+  progress?: CheckProgressView;
   papers: PaperView[];
   /** Details and papers can change now. */
   canEdit: boolean;
@@ -66,6 +69,9 @@ const BLOCKED_TITLES: Record<CheckSubject["type"], string> = {
   VEHICLE: "This car is blocked",
 };
 
+/** Who sends the papers, in the words of the partner pages. */
+const SENDERS: Record<CheckSubject["type"], string> = { PARTNER: "you", DRIVER: "you or the driver", VEHICLE: "you" };
+
 type Checked = { state: CheckState; rejectionReason?: string; blockedReason?: string };
 
 export function toCheckView(subject: CheckSubject, { state, rejectionReason, blockedReason }: Checked, documents: DocumentRecord[]): CheckView {
@@ -80,6 +86,7 @@ export function toCheckView(subject: CheckSubject, { state, rejectionReason, blo
     state: blockedReason ? BLOCKED_VIEW : CHECK_STATE_VIEWS[state],
     title,
     message,
+    progress: toCheckProgress(state, blockedReason, { sender: SENDERS[subject.type], team: "our team" }),
     papers,
     canEdit,
     canSend: canEdit && papers.every((p) => p.file),

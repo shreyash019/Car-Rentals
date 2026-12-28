@@ -36,6 +36,8 @@ describe("list", () => {
     expect(link("Late cars (1)")).toMatch(/\/return$/);
     expect(link("Pick-ups today (1)")).toBe(`/centre-desk/${SOON}/handover`);
     expect(screen.getByText("No other car comes back today.")).toBeTruthy();
+    const needsYou = within(screen.getByRole("region", { name: "Needs you" })).getAllByRole("heading", { level: 3 });
+    expect(needsYou.map((heading) => heading.textContent)).toEqual(["Late cars (1)", "Waiting for an inspection (1)", "Pick-ups today (1)"]);
   });
 
   it("puts the search in the link", async () => {

@@ -1,7 +1,7 @@
 import { usePathname } from "next/navigation";
 import { site, toLoginHref } from "@car-rentals/web-kit";
 import { useLogout, useSession } from "@/features/auth";
-import { DESK_PATH, isDeskPath } from "@/lib/links";
+import { DESK_PATH, ROLES_PATH, isDeskPath } from "@/lib/links";
 import { DESK_SECTIONS, NAV_SECTIONS } from "./nav-sections";
 
 /** What the frame shows for each kind of user. */
@@ -18,6 +18,7 @@ export function useConsole() {
   const areaRole = isDeskPath(pathname) ? "CENTRE_STAFF" : "ADMIN";
 
   function toGate() {
+    if (pathname === ROLES_PATH) return { status: "OPEN" } as const;
     if (isLoading) return { status: "LOADING" } as const;
     if (!user) return { status: "LOGIN_NEEDED", loginHref: toLoginHref("admin", pathname) } as const;
     if (user.role === areaRole) return { status: "OPEN" } as const;

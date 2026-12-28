@@ -183,14 +183,16 @@ describe("the dashboard", () => {
     const view = await t.partnerWork.getDashboard();
     expect(view.cars).toEqual({ listed: 5, all: 5 });
     expect(view.drivers).toEqual({ online: 3, all: 4 });
-    expect(view.alerts[0]).toMatchObject({ tone: "danger", title: "Maruti Swift is late", about: { type: "BOOKING" } });
+    expect(view.needsYou[0]).toMatchObject({ tone: "danger", title: "Maruti Swift is late", about: { type: "BOOKING" } });
     expect(view.today.length).toBeGreaterThan(0);
     expect(view.today.every((b) => b.tab !== "past")).toBe(true);
   });
 
   it("asks a partner without cars and drivers to add them", async () => {
     const view = await asPartner("user-8").partnerWork.getDashboard();
-    expect(view.alerts.map((a) => a.about.type)).toEqual(["PARTNER", "NEW_CAR", "NEW_DRIVER"]);
+    expect(view.needsYou.map((todo) => todo.about.type)).toEqual(["NEW_CAR", "NEW_DRIVER"]);
+    // The business is with our team, so the partner can only wait.
+    expect(view.waiting.map((check) => check.about.type)).toEqual(["PARTNER"]);
     expect(view).toMatchObject({ today: [], cars: { listed: 0, all: 0 } });
   });
 });

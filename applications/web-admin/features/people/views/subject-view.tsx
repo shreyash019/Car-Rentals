@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { Alert, Badge, Button, Card } from "@car-rentals/ui";
+import { CheckStepsView } from "@car-rentals/web-kit/views";
 import type { Subject } from "../hooks/use-people";
 
 type SubjectViewProps = {
@@ -12,7 +13,7 @@ type SubjectViewProps = {
 };
 
 export function SubjectView({ subject, facts, decision, block }: SubjectViewProps) {
-  const { typeLabel, name, state, papers, rejectionReason, links } = subject;
+  const { typeLabel, name, state, progress, papers, rejectionReason, links } = subject;
   return (
     <div className="grid items-start gap-gutter xl:grid-cols-2">
       <Card as="section" aria-labelledby="name">
@@ -41,6 +42,7 @@ export function SubjectView({ subject, facts, decision, block }: SubjectViewProp
           <h2 id="papers">
             Papers and check
           </h2>
+          <CheckStepsView progress={progress} />
           {papers.length > 0 ? (
             <ul className="flex flex-col gap-2">
               {papers.map(({ label, file, time }) => (

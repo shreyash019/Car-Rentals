@@ -4,6 +4,7 @@ import { site } from "@car-rentals/web-kit";
 import { renderAt } from "@car-rentals/web-kit/testing";
 import { Login } from "@/features/auth";
 import { services } from "@/lib/services";
+import { Roles } from "@/features/roles";
 import { Console } from ".";
 
 const logIn = (email: string) => services.session.login({ email, password: "Demo@1234" });
@@ -41,7 +42,7 @@ describe("admin pages", () => {
 describe("the centre desk", () => {
   const showDesk = () => renderAt("/centre-desk/booking-31/handover", <Console>desk page</Console>);
 
-  it("is the only page in the menu of centre staff", async () => {
+  it("is the only page with work in the menu of centre staff", async () => {
     await logIn("centre@example.com");
     showDesk();
     expect(await screen.findByText("desk page")).toBeTruthy();
@@ -59,6 +60,17 @@ describe("the centre desk", () => {
     expect(screen.getByRole("link", { name: link }).getAttribute("href")).toBe(href);
     expect(screen.queryByText(/secret page|desk page/)).toBeNull();
   });
+});
+
+it.each([
+  ["admin@example.com", "Admin (our team)", "Checks"],
+  ["centre@example.com", "Centre staff (our team)", "Centre desk"],
+])("who does what starts with the role of %s, in their own menu", async (email, role, page) => {
+  await logIn(email);
+  renderAt("/roles", <Console><Roles /></Console>);
+  expect((await screen.findAllByRole("heading", { level: 3 }))[0]?.textContent).toBe(role);
+  expect(screen.getByRole("link", { name: page })).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Who does what", current: "page" })).toBeTruthy();
 });
 
 it.each([

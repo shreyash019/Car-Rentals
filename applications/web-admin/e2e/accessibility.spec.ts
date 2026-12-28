@@ -24,6 +24,8 @@ const ADMIN_PAGES = [
   "/admin/support",
   "/admin/support/problem-2",
   "/admin/audit",
+  "/admin/partners/verify/partner-5",
+  "/admin/roles",
 ];
 
 /** Opens the page and waits for the data. */

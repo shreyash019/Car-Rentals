@@ -16,8 +16,9 @@ const PAGES = {
     "/providers/earnings",
     "/providers/documents",
     "/providers/settings",
+    "/providers/roles",
   ],
-  "Driver: Arjun Das": ["/providers/driver", "/providers/driver/trips", "/providers/driver/earnings", "/providers/driver/documents"],
+  "Driver: Arjun Das": ["/providers/driver", "/providers/driver/trips", "/providers/driver/earnings", "/providers/driver/documents", "/providers/roles"],
 };
 
 /** Opens the page and waits for the data. */

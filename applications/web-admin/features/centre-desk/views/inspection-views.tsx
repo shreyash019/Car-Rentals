@@ -32,7 +32,7 @@ export function InspectionFormView({ formRef, damage, hasDamage, fields, errors,
 export function InspectionResultView({ headingRef, lines, total, totalLabel, limitNote, error, isBusy, onFinish, onChange }: InspectionResult) {
   return (
     <div className="flex flex-col gap-4">
-      <h3 ref={headingRef} tabIndex={-1} className="text-h4">
+      <h3 ref={headingRef} tabIndex={-1}>
         Check the result
       </h3>
       <PriceBreakdown lines={lines} total={total} totalLabel={totalLabel} />

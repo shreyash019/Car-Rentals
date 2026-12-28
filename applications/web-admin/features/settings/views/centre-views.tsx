@@ -10,7 +10,7 @@ export function CentreListView({ centres }: { centres: AdminCentreView[] }) {
     <ul className="grid gap-gutter md:grid-cols-2">
       {centres.map(({ id, name, address, phone, hours }) => (
         <Card key={id} as="li" interactive className="gap-2">
-          <h2 className="text-h4">
+          <h2 className="text-h3">
             <Link href={`/centres/${id}`} className="after:absolute after:inset-0">
               {name}
             </Link>
@@ -30,7 +30,7 @@ export function CentreListView({ centres }: { centres: AdminCentreView[] }) {
 export function CentreFormView({ title, formRef, countryCodes, fields, errors, formError, isBusy, canSave, onSubmit }: CentreFormState & { title: string }) {
   return (
     <Card as="section" aria-labelledby="centre" className="max-w-2xl">
-      <h2 id="centre" className="text-h3">
+      <h2 id="centre">
         {title}
       </h2>
       <form ref={formRef} aria-labelledby="centre" noValidate onSubmit={onSubmit} className="flex flex-col gap-4">

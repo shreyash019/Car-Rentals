@@ -13,7 +13,7 @@ export function HourlyTypesView({ pickup, when, validUntil, children }: HourlyTy
   return (
     <section aria-labelledby="hourly-offers" className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <h2 id="hourly-offers" className="text-h3">
+        <h2 id="hourly-offers">
           Choose a car type
         </h2>
         <p role="status" className="text-small text-muted-foreground">

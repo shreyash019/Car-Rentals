@@ -38,7 +38,7 @@ function ResultMessage({ bookingId, status, stage, total, payBy }: PaymentResult
           role="status"
           className={MESSAGE}
           icon={<CheckCircleIcon className="size-8" />}
-          classNames={{ icon: "bg-success-subtle text-success-subtle-foreground" }}
+          classNames={{ icon: "fx-pop-in bg-success-subtle text-success-subtle-foreground" }}
           title={`You paid ${total}`}
           description={PAID[stage]}
           action={

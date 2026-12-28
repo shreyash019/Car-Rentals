@@ -10,7 +10,7 @@ export default function Page() {
   const skeleton = <SectionSkeleton />;
   return (
     <>
-      <h1 className="text-h2">Your documents</h1>
+      <h1>Your documents</h1>
       <Suspense fallback={skeleton}>
         <RequireLogin skeleton={skeleton}>
           <DrivingLicence />

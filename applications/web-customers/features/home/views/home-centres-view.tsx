@@ -14,7 +14,7 @@ export function HomeCentresView({ centres, allLabel }: HomeCentresData) {
             <span aria-hidden="true" className="tone-strong-subtle mb-2 grid size-10 place-items-center rounded-full">
               <MapPinIcon className="size-5" />
             </span>
-            <h3 className="text-h4">
+            <h3>
               <Link href={href} className="after:absolute after:inset-0">
                 {name}
               </Link>

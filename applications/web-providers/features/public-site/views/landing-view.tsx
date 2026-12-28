@@ -14,8 +14,8 @@ export function LandingView() {
       <main className="flex-1">
         <section className="tone-deep">
           <div className="page-container section stack items-start">
-            <h1 className="max-w-3xl">Grow your rental business with {BRAND.name}</h1>
-            <p className="max-w-2xl text-body-lg">Reach more customers, fill empty days and get paid every week.</p>
+            <h1 className="max-w-3xl text-display">Grow your rental business with {BRAND.name}</h1>
+            <p className="max-w-2xl">Reach more customers, fill empty days and get paid every week.</p>
             <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
               {/* The background is dark in both themes, so the button is light in both. */}
               <Link

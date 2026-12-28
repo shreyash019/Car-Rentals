@@ -10,7 +10,7 @@ export default function Page({ params }: PageProps<"/account/problems/[problemId
   const skeleton = <SectionSkeleton />;
   return (
     <>
-      <h1 className="text-h2">Your problem</h1>
+      <h1>Your problem</h1>
       <Suspense fallback={skeleton}>
         {params.then(({ problemId }) => (
           <RequireLogin skeleton={skeleton}>

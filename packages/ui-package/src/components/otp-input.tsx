@@ -77,7 +77,7 @@ export function OtpInput({
             <span
               key={i}
               className={cn(
-                "grid h-12 w-10 min-w-0 shrink place-items-center rounded-control border bg-surface font-mono text-h4 text-surface-foreground tabular-nums",
+                "grid h-12 w-10 min-w-0 shrink place-items-center rounded-control border bg-surface font-mono text-h3 text-surface-foreground tabular-nums",
                 error ? "border-danger" : "border-input",
                 i === Math.min(value.length, length - 1) && "group-focus-within:focus-halo",
                 disabled && "opacity-50",

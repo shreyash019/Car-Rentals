@@ -10,7 +10,7 @@ export function TripView({ modeLabel, carType, facts }: TripViewProps) {
     <section aria-labelledby="trip" className="flex flex-col gap-4">
       <div className="flex items-center gap-4 border-b border-border pb-4">
         {carType && <CarIllustration type={carType} className="w-28 shrink-0" />}
-        <h2 id="trip" className="text-h3">
+        <h2 id="trip">
           {modeLabel}
         </h2>
       </div>

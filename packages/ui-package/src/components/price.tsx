@@ -3,7 +3,8 @@ import { cn } from "../lib/cn";
 import { formatPrice, type PriceFormatOptions } from "../lib/format";
 import { Badge } from "./badge";
 
-const SIZE = { sm: "text-body", md: "text-h4", lg: "text-h3" } as const;
+/** "sm" has the size of the text around it, so it fits in a sentence, a table and a list. */
+const SIZE = { sm: "", md: "text-h3", lg: "text-h2" } as const;
 
 export type PriceProps = Omit<HTMLAttributes<HTMLSpanElement>, "children"> &
   PriceFormatOptions & {

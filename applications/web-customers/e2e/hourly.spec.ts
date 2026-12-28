@@ -47,7 +47,7 @@ test("an hourly trip from the payment to the receipt, with more time and a diffe
 
   await inDemoControls(page, moveForward);
   await expect(heading(page, "You're on your way")).toBeVisible();
-  await expect(page.getByText("Your car")).toBeVisible();
+  await expect(page.getByText("Your car", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Cancel trip" })).toBeHidden();
 
   await page.getByRole("button", { name: "Extend booking" }).click();

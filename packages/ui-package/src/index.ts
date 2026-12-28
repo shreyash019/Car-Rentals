@@ -51,6 +51,9 @@ export {
 export { Badge, type BadgeProps } from "./components/badge";
 export { Logo, LogoMark, type LogoProps } from "./components/logo";
 export { CarIllustration, CarPicture, CarScene, type CarIllustrationProps, type CarPictureProps, type CarSceneProps, type CarType } from "./components/car-illustration";
+export { FleetStreet } from "./components/street";
+export { RoadStory, type RoadStoryProps } from "./components/road-story";
+export { LoadOnView, type LoadOnViewProps } from "./components/load-on-view";
 export { ThemeToggle } from "./components/theme-toggle";
 export { SplitText, type SplitTextProps, type SplitTextEffect } from "./components/split-text";
 export * from "./components/icons";

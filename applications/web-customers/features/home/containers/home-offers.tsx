@@ -1,11 +1,27 @@
 "use client";
 
+import { LoadOnView } from "@car-rentals/ui";
 import { LoadError } from "@car-rentals/web-kit/views";
 import { useHomeOffers } from "../hooks/use-home-offers";
 import { HomeOffersSkeleton, HomeOffersView, OffersSection } from "../views/home-offers-view";
 
+/** Loads when someone comes near. */
+export const HomeOffers = () => (
+  <LoadOnView
+    placeholder={
+      <OffersSection>
+        <div aria-hidden="true">
+          <HomeOffersSkeleton />
+        </div>
+      </OffersSection>
+    }
+  >
+    <LoadedOffers />
+  </LoadOnView>
+);
+
 /** Without an offer, the whole part is missing. */
-export function HomeOffers() {
+function LoadedOffers() {
   const offers = useHomeOffers();
   if (offers.status === "READY" && offers.data.length === 0) return null;
   return (

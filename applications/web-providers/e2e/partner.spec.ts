@@ -6,7 +6,7 @@ const search = (from: number, to: number) => `/self-drive?start=${day(from)}T10%
 
 test("a new partner signs up, is approved and adds a car that a customer can find", { tag: "@main" }, async ({ page }) => {
   await page.goto("/providers");
-  await page.getByRole("link", { name: "Become a partner" }).click();
+  await page.getByRole("main").getByRole("link", { name: "Become a partner" }).click();
   await page.getByLabel("Full name").fill("Omar Aziz");
   await page.getByLabel("Email").fill("omar@example.com");
   await page.getByLabel("Phone number").fill("5550003333");

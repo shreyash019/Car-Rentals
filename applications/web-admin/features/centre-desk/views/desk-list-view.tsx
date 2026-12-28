@@ -22,7 +22,7 @@ export function DeskListView({ sections, clearHref }: { sections: DeskSections; 
   }
   return sections.map(({ id, title, empty, rows }) => (
     <section key={id} aria-labelledby={id} className="flex flex-col gap-4">
-      <h2 id={id} className="text-h3">
+      <h2 id={id}>
         {title} ({rows.length})
       </h2>
       {rows.length === 0 ? (

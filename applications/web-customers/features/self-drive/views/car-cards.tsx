@@ -8,12 +8,12 @@ export function CarCards({ cars }: { cars: (CarView & { href: string })[] }) {
   return (
     <ul className="auto-grid">
       {cars.map(({ id, name, type, typeLabel, photo, centre, rating, dailyRate, href, ...features }) => (
-        <Card key={id} as="li" interactive className="gap-3 [--card-p:1rem]">
+        <Card key={id} as="li" interactive className="fx-car-roll gap-3 [--card-p:1rem]">
           <CardMedia>
             <CarPicture type={type} photo={photo} />
           </CardMedia>
           <div className="flex items-start justify-between gap-2">
-            <h3 className="text-h4">
+            <h3>
               <Link href={href} className="after:absolute after:inset-0">
                 {name}
               </Link>

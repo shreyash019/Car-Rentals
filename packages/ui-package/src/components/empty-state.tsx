@@ -3,8 +3,8 @@ import { cn } from "../lib/cn";
 import { InboxIcon } from "./icons";
 
 const SIZES = {
-  sm: { root: "gap-2 py-6", icon: "size-6", title: "text-body" },
-  md: { root: "gap-3 py-12", icon: "size-8", title: "text-h4" },
+  sm: { root: "gap-2 py-6", icon: "size-6", title: "text-h3" },
+  md: { root: "gap-3 py-12", icon: "size-8", title: "text-h3" },
 } as const;
 
 export type EmptyStateProps = Omit<HTMLAttributes<HTMLDivElement>, "title"> & {
@@ -37,7 +37,7 @@ export function EmptyState({
           {icon ?? <InboxIcon className={s.icon} />}
         </div>
       )}
-      <p className={cn("font-display font-semibold", s.title, classNames.title)}>{title}</p>
+      <p className={cn("font-display", s.title, classNames.title)}>{title}</p>
       {description && (
         <p className={cn("max-w-md text-small text-muted-foreground", classNames.description)}>{description}</p>
       )}

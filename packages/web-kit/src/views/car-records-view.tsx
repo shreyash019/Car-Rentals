@@ -5,7 +5,7 @@ import { FactList } from "./fact-list";
 export function CarRecordsView({ records }: { records: CarRecordView[] }) {
   return records.map(({ id, title, facts }) => (
     <section key={id} aria-labelledby={id} className="flex flex-col gap-3 border-t border-border pt-4">
-      <h3 id={id} className="text-h4">
+      <h3 id={id}>
         {title}
       </h3>
       <FactList facts={facts} />

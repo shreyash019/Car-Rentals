@@ -9,7 +9,7 @@ export function TripCards({ trips, titleAs: Title = "h2" }: { trips: DriverTripV
       {trips.map(({ id, modeLabel, state, when, where, car, customer }) => (
         <Card key={id} as="li" interactive className="gap-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <Title className="text-h4">
+            <Title className="text-h3">
               <Link href={`/driver/trips/${id}`} className="after:absolute after:inset-0">
                 {modeLabel} for {customer}
               </Link>

@@ -14,6 +14,9 @@ const GIVE_UP_MS = 15_000;
 const CREDIT =
   "[&_.maplibregl-ctrl-attrib]:bg-surface! [&_.maplibregl-ctrl-attrib]:text-caption! [&_.maplibregl-ctrl-attrib]:text-surface-foreground! [&_.maplibregl-ctrl-attrib_a]:text-surface-foreground!";
 
+/** "Use two fingers to move the map": normal text, not a size of its own. */
+const GESTURE_TEXT = "[&_.maplibregl-cooperative-gesture-screen]:text-body!";
+
 /** Its buttons are white pictures, so the dark theme turns them around. */
 const BUTTONS = "in-data-[theme=dark]:[&_.maplibregl-ctrl-group]:invert";
 
@@ -106,7 +109,7 @@ export function LiveMap({ label, styleUrl, content, car, carPin, isFullSize = fa
   return (
     <div className={cn("relative isolate w-full overflow-hidden", FRAME_FOCUS, isFullSize ? "h-full has-[canvas:focus-visible]:-outline-offset-2" : "rounded-card border border-border", className)}>
       {/* Hidden until it is ready, so nobody can focus an empty map. */}
-      <div className={cn("size-full", CREDIT, BUTTONS, isFullSize && CREDIT_BOTTOM, status === "LOADING" && "invisible")}>
+      <div className={cn("size-full", CREDIT, GESTURE_TEXT, BUTTONS, isFullSize && CREDIT_BOTTOM, status === "LOADING" && "invisible")}>
         {/* MapLibre adds its own classes here. The className must never change, or React removes them. */}
         <div ref={containerRef} className="size-full" />
       </div>

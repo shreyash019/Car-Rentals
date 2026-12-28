@@ -27,7 +27,7 @@ export function PopularCarsView({ cars }: { cars: PopularCar[] }) {
             <CarIllustration type={type} />
           </CardMedia>
           <div className="flex flex-col gap-1">
-            <h3 className="text-h4">
+            <h3>
               <Link href={href} className="after:absolute after:inset-0">
                 {name}
               </Link>

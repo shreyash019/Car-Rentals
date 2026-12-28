@@ -8,7 +8,7 @@ export function RatesView({ formRef, groups, fields, errors, formError, isBusy, 
       <div className="grid items-start gap-gutter xl:grid-cols-2">
         {groups.map(({ id, title, rows }) => (
           <Card key={id} as="section" aria-labelledby={id}>
-            <h2 id={id} className="text-h3">
+            <h2 id={id}>
               {title}
             </h2>
             {rows.map((row) => (
@@ -23,7 +23,7 @@ export function RatesView({ formRef, groups, fields, errors, formError, isBusy, 
         ))}
       </div>
       <Card as="section" aria-labelledby="deposit">
-        <h2 id="deposit" className="text-h3">
+        <h2 id="deposit">
           Deposit, fees and tax
         </h2>
         <div className="grid items-start gap-4 sm:grid-cols-2 xl:grid-cols-3">

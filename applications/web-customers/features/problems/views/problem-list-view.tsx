@@ -18,7 +18,7 @@ export function ProblemListView({ problems }: { problems: SupportRequestView[] }
         {problems.map(({ id, topic, state, problem, time }) => (
           <li key={id} className="relative flex flex-col gap-1 px-3 py-4 hover:bg-muted/50">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-body font-semibold">
+              <h2 className="text-h3">
                 <Link href={`/account/problems/${id}`} className="after:absolute after:inset-0">
                   {topic}
                 </Link>

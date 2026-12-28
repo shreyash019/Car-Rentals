@@ -10,6 +10,17 @@ export async function inDemoControls(page: Page, action: (panel: Locator) => Pro
   await expect(panel).toBeHidden();
 }
 
+/** Scrolls down like a reader, because the parts of the home page load when someone comes near. */
+export async function readToTheEnd(page: Page) {
+  await page.evaluate(async () => {
+    const isAtEnd = () => window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
+    for (let i = 0; i < 60 && !isAtEnd(); i++) {
+      window.scrollBy({ top: window.innerHeight / 2, behavior: "instant" });
+      await new Promise((resolve) => setTimeout(resolve, 60));
+    }
+  });
+}
+
 export const heading = (page: Page, name: string) => page.getByRole("heading", { name });
 
 /** On the login page. */

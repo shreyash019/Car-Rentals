@@ -7,6 +7,7 @@ export function PublicHeaderView({ user, isLoading, accountItems, onLogout }: Pu
   return (
     <AppHeader
       sticky
+      variant="bar"
       area="partner"
       brand={
         <Link href="/" className="shrink-0 rounded-control" aria-label={`${BRAND.name} home`}>

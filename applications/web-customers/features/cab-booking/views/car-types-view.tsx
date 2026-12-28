@@ -22,7 +22,7 @@ export function CarTypesView({ distance, chosen, picker }: CarTypesViewProps) {
       </div>
       {chosen && (
         <section aria-labelledby="fare" className="flex flex-col gap-3 border-t border-border pt-6">
-          <h2 id="fare" className="text-h4">
+          <h2 id="fare">
             Fare for {chosen.title}
           </h2>
           <PriceBreakdown lines={chosen.price.lines} total={chosen.price.total} totalLabel="Fare" note="You pay after the trip." />

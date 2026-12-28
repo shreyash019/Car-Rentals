@@ -20,7 +20,7 @@ export function AccountMenuView({ user, items, newCount = 0, onLogout }: Account
         <TriggerButton variant="outline" size="sm" className="max-w-40">
           <span className="truncate">{user.firstName}</span>
           {newCount > 0 && (
-            <Badge tone="primary">
+            <Badge tone="primary" className="fx-pop-in">
               {newCount}
               <span className="sr-only"> new messages</span>
             </Badge>

@@ -25,7 +25,7 @@ export function Logo({ variant = "full", className, ...props }: LogoProps) {
       {variant !== "mark" ? (
         <>
           <LogoMark aria-hidden="true" className="h-full w-auto" />
-          <span className={cn("font-display text-h3 leading-none font-bold tracking-tight whitespace-nowrap", variant === "compact" && "max-sm:sr-only")}>{BRAND.name}</span>
+          <span className={cn("font-display text-h2 leading-none tracking-tight whitespace-nowrap", variant === "compact" && "max-sm:sr-only")}>{BRAND.name}</span>
         </>
       ) : (
         <LogoMark role="img" aria-label={BRAND.name} className="h-full w-auto" />

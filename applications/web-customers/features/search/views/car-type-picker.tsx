@@ -37,10 +37,10 @@ function CarTypeRow({ id, title, detail, price }: OfferView) {
     <span className="flex min-w-0 flex-1 items-center gap-3">
       <CarIllustration type={id} className="w-20 shrink-0" />
       <span className="grid min-w-0 flex-1">
-        <span className="text-body font-medium">{title}</span>{" "}
+        <span className="text-h3">{title}</span>{" "}
         {detail && <span className="text-muted-foreground">{detail}</span>}
       </span>{" "}
-      <Price amount={price.total} size="sm" className="shrink-0" />
+      <Price amount={price.total} className="shrink-0" />
     </span>
   );
 }

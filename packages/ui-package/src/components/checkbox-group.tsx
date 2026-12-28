@@ -104,7 +104,7 @@ export function CheckboxGroup({
                 <span className="grid gap-0.5">
                   <span className={cn("font-medium", classNames.label)}>{opt.label}</span>
                   {opt.description && (
-                    <span id={descId} className={cn("text-caption text-muted-foreground", classNames.description)}>
+                    <span id={descId} className={cn("text-small text-muted-foreground", classNames.description)}>
                       {opt.description}
                     </span>
                   )}

@@ -5,12 +5,12 @@ import type { PaperOverviewState } from "../hooks/use-paper-overview";
 export function PaperOverviewView({ groups }: Pick<PaperOverviewState, "groups">) {
   return groups.map(({ title, items }) => (
     <section key={title} aria-label={`Papers: ${title}`} className="flex flex-col gap-4">
-      <h2 className="text-h3">{title}</h2>
+      <h2>{title}</h2>
       <ul className="flex flex-col gap-3">
         {items.map(({ href, name, state, papers }) => (
           <Card key={href} as="li" interactive padding="sm" className="gap-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-h4">
+              <h3>
                 <Link href={href} className="after:absolute after:inset-0">
                   {name}
                 </Link>

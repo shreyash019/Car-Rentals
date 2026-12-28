@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { Alert, Card, EmptyState, Price, StatCard, Switch, buttonVariants } from "@car-rentals/ui";
+import { Alert, Card, CarIllustration, EmptyState, Price, StatCard, Switch, buttonVariants } from "@car-rentals/ui";
 import type { DriverHomeState } from "../hooks/use-driver-home";
 
 type DriverHomeViewProps = Omit<DriverHomeState, "status"> & {
@@ -50,7 +50,7 @@ export function DriverHomeView({ home, request, current, next, money, isOnline, 
       </Card>
       {current && (
         <section aria-labelledby="current" className="flex flex-col gap-4">
-          <h2 id="current" className="text-h3">
+          <h2 id="current">
             Current trip
           </h2>
           {current}
@@ -58,20 +58,22 @@ export function DriverHomeView({ home, request, current, next, money, isOnline, 
       )}
       {isWaiting && (
         <EmptyState
+          icon={<CarIllustration type="SEDAN" className={isOnline ? "fx-float w-28" : "w-28"} />}
+          classNames={{ icon: "bg-transparent" }}
           title={isOnline ? "Waiting for a trip" : "You're offline"}
           description={isOnline ? "Keep this page open. A request shows up here, and you have 60 seconds to answer." : canSwitch ? "Go online when you're ready to drive." : "You can't get trips right now."}
         />
       )}
       {next && (
         <section aria-labelledby="next" className="flex flex-col gap-4">
-          <h2 id="next" className="text-h3">
+          <h2 id="next">
             Coming up
           </h2>
           {next}
         </section>
       )}
       <section aria-labelledby="today" className="flex flex-col gap-4">
-        <h2 id="today" className="text-h3">
+        <h2 id="today">
           Today
         </h2>
         <div className="grid grid-cols-2 gap-4">

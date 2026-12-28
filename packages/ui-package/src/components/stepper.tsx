@@ -68,7 +68,7 @@ export function Stepper({ steps, current, orientation = "horizontal", className,
                 <span className="sr-only"> ({STATUS_TEXT[status]})</span>
               </p>
               {step.description && (
-                <p className={cn("text-caption text-muted-foreground", classNames.description)}>{step.description}</p>
+                <p className={cn("text-small text-muted-foreground", classNames.description)}>{step.description}</p>
               )}
             </div>
           </li>

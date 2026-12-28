@@ -5,7 +5,7 @@ import type { BusinessState } from "../hooks/use-business";
 export function BusinessFactsView({ facts, onChange }: Pick<BusinessState, "facts" | "onChange">) {
   return (
     <Card as="section" aria-labelledby="business">
-      <h2 id="business" className="text-h3">
+      <h2 id="business">
         Business details
       </h2>
       <FactList facts={facts} />
@@ -23,7 +23,7 @@ export function BusinessFactsView({ facts, onChange }: Pick<BusinessState, "fact
 export function BusinessFormView({ isNameFixed, countryCodes, fields, errors, formError, submitLabel, isBusy, onSubmit, onCancel }: BusinessState["form"]) {
   return (
     <Card as="section" aria-labelledby="business">
-      <h2 id="business" className="text-h3">
+      <h2 id="business">
         Business details
       </h2>
       <form aria-labelledby="business" noValidate onSubmit={onSubmit} className="flex flex-col gap-4">

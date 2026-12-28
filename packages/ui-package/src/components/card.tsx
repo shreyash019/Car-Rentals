@@ -87,7 +87,7 @@ export function CardTitle({
   className,
   ...props
 }: HTMLAttributes<HTMLHeadingElement> & { as?: "h2" | "h3" | "h4" | "p" }) {
-  return <Tag className={cn("font-display text-h4", className)} {...props} />;
+  return <Tag className={cn("font-display text-h3", className)} {...props} />;
 }
 
 export function CardDescription({ className, ...props }: HTMLAttributes<HTMLParagraphElement>) {

@@ -45,7 +45,7 @@ export function ActionBox({ title, aside, children, action }: ActionBoxProps) {
     >
       <div className={`flex flex-col gap-4 max-lg:rounded-card max-lg:border max-lg:border-border max-lg:bg-surface max-lg:p-4 lg:p-6 ${ABOVE_BAR}`}>
         <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-          <h2 id="action-box" className="text-h4">
+          <h2 id="action-box">
             {title}
           </h2>
           {aside}

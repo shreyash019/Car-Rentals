@@ -15,7 +15,7 @@ export function PageMain({ title, intro, children }: PageMainProps) {
       {title && (
         <div className="tone-sky print:bg-transparent">
           <div className="page-container flex flex-col gap-1 py-6">
-            <h1 className="text-h2">{title}</h1>
+            <h1>{title}</h1>
             {intro && <p>{intro}</p>}
           </div>
         </div>

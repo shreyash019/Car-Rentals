@@ -13,7 +13,7 @@ export function BookingStatusView({ id, modeLabel, carType, state, message, when
         {carType && <CarIllustration type={carType} className="w-24 shrink-0 sm:w-32" />}
         <div className="flex min-w-0 flex-col items-start gap-1">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <h2 id="booking" className="text-h3">
+            <h2 id="booking">
               {modeLabel}
             </h2>
             <Badge tone={state.tone}>{state.label}</Badge>
@@ -32,7 +32,7 @@ export function BookingStatusView({ id, modeLabel, carType, state, message, when
 export function BookingHistoryView({ timeline }: Pick<BookingDetailsView, "timeline">) {
   return (
     <section aria-labelledby="history" className="flex flex-col gap-4 border-t border-border pt-6">
-      <h2 id="history" className="text-h3">
+      <h2 id="history">
         What has happened
       </h2>
       <Timeline items={timeline.map(({ isCurrent, ...entry }) => ({ ...entry, status: isCurrent ? "current" : "complete" }))} />

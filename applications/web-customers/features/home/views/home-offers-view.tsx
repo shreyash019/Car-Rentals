@@ -33,9 +33,9 @@ export function HomeOffersView({ offers }: { offers: OfferCardView[] }) {
           <Badge tone="highlight" className="bg-surface">
             {modeLabel}
           </Badge>
-          <h3 className="text-h2">{title}</h3>
+          <h3>{title}</h3>
           <p>{details}</p>
-          <p className="mt-auto text-small">
+          <p className="mt-auto">
             Code: <strong>{code}</strong>
           </p>
         </Card>

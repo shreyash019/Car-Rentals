@@ -17,7 +17,7 @@ export function SubjectView({ subject, facts, decision, block }: SubjectViewProp
     <div className="grid items-start gap-gutter xl:grid-cols-2">
       <Card as="section" aria-labelledby="name">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="name" className="text-h3">
+          <h2 id="name">
             {name}
           </h2>
           <Badge tone={state.tone}>{state.label}</Badge>
@@ -38,7 +38,7 @@ export function SubjectView({ subject, facts, decision, block }: SubjectViewProp
       </Card>
       <div className="flex flex-col gap-gutter">
         <Card as="section" aria-labelledby="papers">
-          <h2 id="papers" className="text-h3">
+          <h2 id="papers">
             Papers and check
           </h2>
           {papers.length > 0 ? (
@@ -92,7 +92,7 @@ type BlockPanelViewProps = { type: Subject["type"]; blockedReason?: string; isUn
 export function BlockPanelView({ type, blockedReason, isUnblocking, onUnblock, children }: BlockPanelViewProps) {
   return (
     <Card as="section" aria-labelledby="block">
-      <h2 id="block" className="text-h3">
+      <h2 id="block">
         Block
       </h2>
       <p>{EFFECTS[type]}</p>

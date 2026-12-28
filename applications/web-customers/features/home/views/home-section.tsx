@@ -17,7 +17,7 @@ export function HomeSection({ id, title, intro, band, children }: HomeSectionPro
       <div className="page-container section flex flex-col gap-6 lg:gap-8">
         <div className="max-w-2xl">
           <h2 id={id}>{title}</h2>
-          {intro && <p className="mt-1 text-body-lg">{intro}</p>}
+          {intro && <p className="mt-1">{intro}</p>}
         </div>
         <div className="fx-scroll-rise">{children}</div>
       </div>

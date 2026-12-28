@@ -15,7 +15,7 @@ export type ConsoleLayoutProps = {
   sections: NavSection[];
   /** Path of the open page, without the app's basePath. */
   currentHref: string;
-  /** Whose pages these are. Sets the color of the header line, the badge and the open menu item. */
+  /** Whose pages these are. Sets the color of the header, the badge and the open menu item. */
   area?: Area;
   /** Default <Logo />. */
   brand?: ReactNode;
@@ -39,7 +39,7 @@ export function ConsoleLayout({ sections, currentHref, area, brand, badge, actio
   const areaClass = area && AREA_CLASS[area];
   return (
     <div className={cn("flex min-w-0 flex-1 flex-col", areaClass, className, classNames.root)}>
-      <AppHeader sticky area={area} brand={brand} badge={badge} actions={actions} />
+      <AppHeader sticky variant={area ? "bar" : "plain"} area={area} brand={brand} badge={badge} actions={actions} />
       <div className="page-container flex flex-1 flex-col gap-gutter py-6 lg:flex-row">
         {smallScreenNav === "menu" && hasMenu && (
           <div className="lg:hidden">

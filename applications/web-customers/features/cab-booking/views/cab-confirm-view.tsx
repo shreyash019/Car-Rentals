@@ -15,7 +15,7 @@ export function CabConfirmView({ quote, facts, error }: CabConfirmViewProps) {
       <div className="flex items-center gap-4">
         <CarIllustration type={quote.type} className="w-28 shrink-0" />
         <div className="min-w-0">
-          <h2 className="text-h3">{quote.title}</h2>
+          <h2>{quote.title}</h2>
           <p className="text-small text-muted-foreground">{quote.eta}</p>
         </div>
       </div>

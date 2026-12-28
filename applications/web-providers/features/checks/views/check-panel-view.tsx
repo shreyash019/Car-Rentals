@@ -8,13 +8,13 @@ export function CheckStatusView({ check, children }: { check: CheckView; childre
   return (
     <Card as="section" aria-labelledby="papers">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="papers" className="text-h3">
+        <h2 id="papers">
           Papers and check
         </h2>
         <Badge tone={state.tone}>{state.label}</Badge>
       </div>
       <div role="status" className="flex flex-col gap-2">
-        <h3 className="text-h4">{title}</h3>
+        <h3>{title}</h3>
         <p>{message}</p>
       </div>
       {!canEdit && (

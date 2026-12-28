@@ -17,7 +17,7 @@ export function ReceiptView({ booking, facts, isDemo, onPrint }: ReceiptViewProp
     <Card as="article" className="max-w-2xl break-inside-avoid">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="font-display text-h4 font-semibold">{BRAND.name}</p>
+          <p className="font-display text-h3">{BRAND.name}</p>
           <p className="text-small text-muted-foreground">
             Receipt <span className="font-mono">{payment.id}</span>
           </p>
@@ -31,7 +31,7 @@ export function ReceiptView({ booking, facts, isDemo, onPrint }: ReceiptViewProp
         <Badge tone={payment.state.tone}>{payment.state.label}</Badge>
       </div>
       <div className="flex items-center justify-between gap-4 border-t border-border pt-4">
-        <h2 className="text-h3">{modeLabel}</h2>
+        <h2>{modeLabel}</h2>
         {carType && <CarIllustration type={carType} className="w-28 shrink-0" />}
       </div>
       {facts}

@@ -24,7 +24,7 @@ export function CarListView({ listRef, when, hasCars, cars, total, page, pageCou
       <section ref={listRef} aria-labelledby="cars" className="flex min-w-0 scroll-mt-8 flex-col gap-4">
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
           <div className="flex flex-col gap-1">
-            <h2 id="cars" className="text-h3">
+            <h2 id="cars">
               {when ? "Free cars" : "All cars"}
             </h2>
             {total > 0 && (

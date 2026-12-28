@@ -55,7 +55,7 @@ function Mode({ title, text, href, action, children }: { title: string; text: st
   return (
     <section aria-label={title} className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <h2 className="text-h3">{title}</h2>
+        <h2>{title}</h2>
         <p>{text}</p>
       </div>
       {children}

@@ -1,6 +1,7 @@
 import type { CheckState, DriverAccount } from "@car-rentals/contracts";
 import type { DriverGateway } from "../gateways";
 import { toCheckView, type CheckView } from "../mappers/check";
+import { toCheckProgress } from "../mappers/check-progress";
 import type { Fact } from "../mappers/facts";
 import type { PartnerService } from "./partner-service";
 
@@ -21,7 +22,7 @@ export function toDriverAccountView({ driver, partnerName, documents }: DriverAc
   const check = toCheckView({ type: "DRIVER", id: driver.id }, driver, documents);
   const [title, message] = driver.blockedReason ? ["You're blocked", driver.blockedReason] : (TEXTS[driver.state] ?? [check.title, check.message]);
   return {
-    check: { ...check, title, message },
+    check: { ...check, title, message, progress: toCheckProgress(driver.state, driver.blockedReason, { sender: "you or your partner", team: "our team" }) },
     facts: [
       { label: "Name", value: driver.name },
       { label: "Phone", value: driver.phone },

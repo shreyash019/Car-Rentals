@@ -3,6 +3,7 @@ import type { Gateways } from "../gateways";
 import { toCheckView } from "../mappers/check";
 import { formatDateTime, utcToLocal } from "../mappers/date";
 import { toEarningsView, type EarningsView } from "../mappers/earnings";
+import type { Todo } from "../mappers/todo";
 import {
   toPartnerBookingDetailsView,
   toPartnerBookingView,
@@ -10,18 +11,16 @@ import {
   type PartnerBookingView,
 } from "../mappers/partner-booking";
 
-/** Something the partner should do or know. */
-export type PartnerAlert = {
-  id: string;
-  tone: "info" | "warning" | "danger";
-  title: string;
-  message: string;
-  /** Where it can be solved. */
-  about: { type: CheckSubject["type"] | "BOOKING"; id: string } | { type: "NEW_CAR" | "NEW_DRIVER" };
-};
+type PartnerAbout = { type: CheckSubject["type"] | "BOOKING"; id: string } | { type: "NEW_CAR" | "NEW_DRIVER" };
+/** Something the partner should do. */
+export type PartnerTodo = Todo<PartnerAbout>;
+/** Something that our team has to do first. */
+export type PartnerWaiting = { id: string; name: string; message: string; about: CheckSubject };
 
 export type PartnerDashboardView = {
-  alerts: PartnerAlert[];
+  needsYou: PartnerTodo[];
+  /** Checks that our team works on. */
+  waiting: PartnerWaiting[];
   /** Everything that runs today in the city, next one first. */
   today: PartnerBookingView[];
   cars: { listed: number; all: number };
@@ -30,7 +29,7 @@ export type PartnerDashboardView = {
 
 type WorkGateways = Pick<Gateways, "fleet" | "partner" | "partnerVehicles" | "partnerDrivers" | "partnerWork">;
 
-function toLateAlert({ id, state, range, vehicle, customerName }: PartnerBooking): PartnerAlert[] {
+function toLateTodo({ id, state, range, vehicle, customerName }: PartnerBooking): PartnerTodo[] {
   if (state !== "OVERDUE") return [];
   const message = `${customerName} should have returned it by ${formatDateTime(range.end)}. The charge for a late return goes to you.`;
   return [{ id, tone: "danger", title: `${vehicle.name} is late`, message, about: { type: "BOOKING", id } }];
@@ -63,14 +62,13 @@ export function createPartnerWorkService({ fleet, partner, partnerVehicles, part
         ...cars.map(({ vehicle, documents }) => ({ name: vehicle.name, view: toCheckView({ type: "VEHICLE", id: vehicle.id }, vehicle, documents) })),
         ...drivers.map(({ driver, documents }) => ({ name: driver.name, view: toCheckView({ type: "DRIVER", id: driver.id }, driver, documents) })),
       ];
-      const checkAlerts = checks.flatMap(({ name, view }): PartnerAlert[] => {
-        const { subject, title, message, canEdit, isBeingChecked, isBlocked, state } = view;
-        // The partner can do nothing while a car or a driver is checked. Only the check of the business is news.
-        if (!canEdit && !isBlocked && !(subject.type === "PARTNER" && isBeingChecked)) return [];
-        const tone = isBeingChecked && !isBlocked ? "info" : state.tone === "danger" ? "danger" : "warning";
-        return [{ id: subject.id, tone, title: `${name}: ${title}`, message, about: subject }];
-      });
-      const missing: PartnerAlert[] = [
+      const isWaiting = ({ view }: (typeof checks)[number]) => view.isBeingChecked && !view.isBlocked;
+      const toSolve = checks
+        .filter(({ view }) => view.canEdit || view.isBlocked)
+        .map(({ name, view: { subject, title, message, state } }): PartnerTodo => {
+          return { id: subject.id, tone: state.tone === "danger" ? "danger" : "warning", title: `${name}: ${title}`, message, about: subject };
+        });
+      const missing: PartnerTodo[] = [
         ...(cars.length === 0
           ? [{ id: "no-car", tone: "info" as const, title: "Add your first car", message: "Customers can book it as soon as we have checked it.", about: { type: "NEW_CAR" as const } }]
           : []),
@@ -83,7 +81,8 @@ export function createPartnerWorkService({ fleet, partner, partnerVehicles, part
       const runsToday = ({ range }: PartnerBooking) => utcToLocal(range.start).slice(0, 10) <= day && utcToLocal(range.end).slice(0, 10) >= day;
       const canBeBooked = account.partner.state === "APPROVED" && !account.partner.blockedReason;
       return {
-        alerts: [...bookings.flatMap(toLateAlert), ...checkAlerts, ...missing],
+        needsYou: [...bookings.flatMap(toLateTodo), ...toSolve, ...missing],
+        waiting: checks.filter(isWaiting).map(({ name, view: { subject, title, message } }) => ({ id: subject.id, name, message: `${title}. ${message}`, about: subject })),
         today: bookings
           .filter((b) => runsToday(b) || b.state === "OVERDUE")
           .map((b) => toPartnerBookingView(b, centres))

@@ -3,7 +3,7 @@ import type { BookingSummaryView, BookingTab } from "@car-rentals/core";
 import { Badge, Card, CarIllustration, EmptyState, Pagination, Price, Select, Skeleton, Tabs, buttonVariants, cn } from "@car-rentals/ui";
 import type { BookingListState } from "../hooks/use-booking-list";
 
-type BookingListViewProps = Omit<BookingListState, "status">;
+type BookingListViewProps = Omit<BookingListState, "status" | "needsYou">;
 
 const EMPTY: Record<BookingTab, { title: string; description: string }> = {
   active: { title: "Nothing is going on right now", description: "Trips and rentals appear here from the start until everything is done and paid." },
@@ -74,21 +74,27 @@ function BookingItem({ id, modeLabel, carType, state, when, where, total, needsP
 
 export function BookingListSkeleton() {
   return (
-    <div role="status" className="relative flex max-w-4xl flex-col gap-4">
+    <div role="status" className="flex max-w-4xl flex-col gap-6">
       <span className="sr-only">Loading…</span>
-      <Skeleton className={cn("h-16", FILTER)} />
-      <Skeleton className="h-10 sm:mt-7.5 sm:w-80" />
-      <div className="flex flex-col gap-3">
-        {["a", "b", "c", "d"].map((id) => (
-          <Card key={id} className={ITEM}>
-            <Skeleton className="h-10 w-20 shrink-0 sm:w-28" />
-            <div className="flex flex-1 flex-col gap-2">
-              <Skeleton className="h-6 w-40" />
-              <Skeleton className="w-2/3" />
-              <Skeleton className="w-1/2" />
-            </div>
-          </Card>
-        ))}
+      <div className="flex flex-col gap-4">
+        <Skeleton className="h-7 w-32" />
+        <Skeleton className="h-6 w-60" />
+      </div>
+      <div className="relative flex flex-col gap-4">
+        <Skeleton className={cn("h-16", FILTER)} />
+        <Skeleton className="h-10 sm:mt-7.5 sm:w-80" />
+        <div className="flex flex-col gap-3">
+          {["a", "b", "c", "d"].map((id) => (
+            <Card key={id} className={ITEM}>
+              <Skeleton className="h-10 w-20 shrink-0 sm:w-28" />
+              <div className="flex flex-1 flex-col gap-2">
+                <Skeleton className="h-6 w-40" />
+                <Skeleton className="w-2/3" />
+                <Skeleton className="w-1/2" />
+              </div>
+            </Card>
+          ))}
+        </div>
       </div>
     </div>
   );

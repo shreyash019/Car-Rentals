@@ -1,6 +1,7 @@
 import type { AdminCheck, AdminCustomer, AdminDriver, AdminPartner, AdminVehicle, CheckState, DocumentRecord } from "@car-rentals/contracts";
 import { toCarFacts } from "./cars";
 import { PAPER_LABELS } from "./check";
+import { toCheckProgress, type CheckProgressView } from "./check-progress";
 import { formatDateTime } from "./date";
 import type { Fact } from "./facts";
 import { formatPaise } from "./money";
@@ -18,6 +19,8 @@ export type AdminSubjectView = {
   typeLabel: string;
   name: string;
   state: StateView;
+  /** Missing while it is blocked. */
+  progress?: CheckProgressView;
   facts: Fact[];
   papers: { label: string; file: string; time: string }[];
   rejectionReason?: string;
@@ -45,6 +48,8 @@ export type AdminRow = {
 };
 
 const TYPE_LABELS: Record<AdminSubjectType, string> = { PARTNER: "Partner", DRIVER: "Driver", VEHICLE: "Car", CUSTOMER: "Customer" };
+/** Who sends the papers, in the words of the admin pages. */
+const SENDERS: Record<AdminSubjectType, string> = { PARTNER: "the partner", DRIVER: "the partner or the driver", VEHICLE: "the partner", CUSTOMER: "the customer" };
 const NO_NAME = "No name yet";
 /** What an admin has to do is orange. */
 const WAITING: StateView = { label: "Needs a check", tone: "warning" };
@@ -68,11 +73,12 @@ const toPapers = (documents: DocumentRecord[]) => documents.map((d) => ({ label:
 
 const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
-type Subject = Omit<AdminSubjectView, "typeLabel" | "canDecide" | "state" | "papers"> & { checkState: CheckState; documents: DocumentRecord[] };
+type Subject = Omit<AdminSubjectView, "typeLabel" | "canDecide" | "state" | "progress" | "papers"> & { checkState: CheckState; documents: DocumentRecord[] };
 const toSubject = ({ checkState, documents, ...subject }: Subject): AdminSubjectView => ({
   ...subject,
   typeLabel: TYPE_LABELS[subject.type],
   state: toState(checkState, subject.blockedReason),
+  progress: toCheckProgress(checkState, subject.blockedReason, { sender: SENDERS[subject.type], team: "you" }),
   papers: toPapers(documents),
   canDecide: isWaiting(checkState),
 });

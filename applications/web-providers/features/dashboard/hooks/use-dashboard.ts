@@ -1,9 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import type { PartnerAlert } from "@car-rentals/core";
+import type { PartnerTodo } from "@car-rentals/core";
 import { toLoadable } from "@car-rentals/web-kit";
 import { services } from "@/lib/services";
 
-function toLink(about: PartnerAlert["about"]): { href: string; label: string } {
+function toLink(about: PartnerTodo["about"]): { href: string; label: string } {
   switch (about.type) {
     case "BOOKING":
       return { href: `/bookings/${about.id}`, label: "Open booking" };
@@ -23,7 +23,12 @@ function toLink(about: PartnerAlert["about"]): { href: string; label: string } {
 export function useDashboard() {
   const dashboard = toLoadable(useQuery({ queryKey: ["partner", "dashboard"], queryFn: () => services.partnerWork.getDashboard() }));
   if (dashboard.status !== "READY") return dashboard;
-  const { alerts, ...data } = dashboard.data;
-  return { status: "READY", ...data, alerts: alerts.map(({ about, ...alert }) => ({ ...alert, link: toLink(about) })) } as const;
+  const { needsYou, waiting, ...data } = dashboard.data;
+  return {
+    status: "READY",
+    ...data,
+    needsYou: needsYou.map(({ about, ...todo }) => ({ ...todo, link: toLink(about) })),
+    waiting: waiting.map(({ about, ...check }) => ({ ...check, href: toLink(about).href })),
+  } as const;
 }
 export type DashboardState = Extract<ReturnType<typeof useDashboard>, { status: "READY" }>;

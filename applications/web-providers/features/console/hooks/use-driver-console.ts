@@ -2,7 +2,7 @@ import { usePathname } from "next/navigation";
 import { toLoginHref } from "@car-rentals/web-kit";
 import { useLogout, useSession } from "@/features/auth";
 import { toAccountItems } from "./account-items";
-import { DRIVER_SECTIONS } from "./nav-sections";
+import { DRIVER_SECTIONS, ROLES_PAGE } from "./nav-sections";
 import type { ConsoleFrame } from "./use-console";
 
 /** Frame of every driver page, and who may see it. The backend checks this again. */
@@ -18,7 +18,7 @@ export function useDriverConsole() {
   }
   const gate = toGate();
   const isOpen = gate.status === "OPEN" || gate.status === "LOADING";
-  const accountItems = toAccountItems(isOpen && { href: "/driver/documents", label: "Driving licence" });
+  const accountItems = toAccountItems(isOpen ? [{ href: "/driver/documents", label: "Driving licence" }, ROLES_PAGE] : []);
   const frame: ConsoleFrame = { sections: isOpen ? DRIVER_SECTIONS : [], currentHref: pathname, user, accountItems, onLogout };
   return { gate, frame };
 }

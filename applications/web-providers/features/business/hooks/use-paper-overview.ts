@@ -8,7 +8,7 @@ export function usePaperOverview() {
   const drivers = toLoadable(useQuery({ queryKey: ["partner", "drivers"], queryFn: () => services.partnerDrivers.list() }));
   if (cars.status !== "READY") return cars;
   if (drivers.status !== "READY") return drivers;
-  const toItem = (name: string, href: string, check: (typeof cars.data)[number]["check"]) => ({ href, name, state: check.state, papers: check.papers });
+  const toItem = (name: string, href: string, check: (typeof cars.data)[number]["check"]) => ({ href, name, state: check.state, waitingFor: check.progress?.waitingFor, papers: check.papers });
   return {
     status: "READY",
     groups: [

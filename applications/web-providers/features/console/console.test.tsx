@@ -6,7 +6,8 @@ import { address, renderAt } from "@car-rentals/web-kit/testing";
 import { Login } from "@/features/auth";
 import { PublicHeader } from "@/features/public-site";
 import { services } from "@/lib/services";
-import { Console, DriverConsole } from ".";
+import { Roles } from "@/features/roles";
+import { Console, DriverConsole, OpenConsole } from ".";
 
 const logIn = (email: string) => services.session.login({ email, password: "Demo@1234" });
 const show = () => renderAt("/vehicles", <Console>secret page</Console>);
@@ -22,7 +23,7 @@ describe("partner pages", () => {
     expect(screen.getByRole("button", { name: /Asha/ })).toBeTruthy();
     // Whose pages these are, and the way to the customer site.
     expect(screen.getByText("Partners")).toBeTruthy();
-    expect(within(screen.getByRole("contentinfo")).getByRole("link", { name: "Help" }).getAttribute("href")).toBe("/help");
+    expect(within(screen.getByRole("contentinfo")).getByRole("link", { name: "Help" }).getAttribute("href")).toBe("/roles");
   });
 
   it("open while the business is being checked", async () => {
@@ -84,6 +85,37 @@ describe("driver pages", () => {
     expect(await screen.findByRole("heading", { name: "This page is for drivers" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Go to your dashboard" }).getAttribute("href")).toBe("/providers/dashboard");
     expect(screen.queryByText("secret page")).toBeNull();
+  });
+});
+
+describe("the page about who does what", () => {
+  const showRoles = () => renderAt("/roles", <OpenConsole><Roles /></OpenConsole>);
+  const firstRole = async () => (await screen.findAllByRole("heading", { level: 3 }))[0]?.textContent;
+
+  it.each([
+    ["partner1@example.com", "Partner", "Settings"],
+    ["arjun@example.com", "Driver", "Trips"],
+  ])("starts with the role of %s, in their own menu", async (email, role, page) => {
+    await logIn(email);
+    showRoles();
+    expect(await firstRole()).toBe(role);
+    expect(screen.getByText("This is you")).toBeTruthy();
+    expect(screen.getAllByRole("link", { name: page }).length).toBeGreaterThan(0);
+  });
+
+  it("is open for everyone else too", async () => {
+    await services.session.logout();
+    showRoles();
+    expect(await screen.findByRole("table", { name: "Who starts and who finishes" })).toBeTruthy();
+    expect(screen.queryByText("This is you")).toBeNull();
+    expect(screen.queryByRole("link", { name: "Cars" })).toBeNull();
+  });
+
+  it("is in the menu under the name of a driver, because the bar is full", async () => {
+    await logIn("arjun@example.com");
+    renderAt("/driver", <DriverConsole>page</DriverConsole>);
+    await userEvent.click(await screen.findByRole("button", { name: /Arjun/ }));
+    expect((await screen.findByRole("menuitem", { name: "Who does what" })).getAttribute("href")).toBe("/roles");
   });
 });
 

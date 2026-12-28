@@ -21,7 +21,7 @@ export function useConsole() {
   }
   const gate = toGate();
   const isOpen = gate.status === "OPEN" || gate.status === "LOADING";
-  const accountItems = toAccountItems(isOpen && { href: "/settings", label: "Settings" });
+  const accountItems = toAccountItems(isOpen ? [{ href: "/settings", label: "Settings" }] : []);
   return { gate, frame: { sections: isOpen ? NAV_SECTIONS : [], currentHref: pathname, user, accountItems, onLogout } };
 }
 export type ConsoleFrame = ReturnType<typeof useConsole>["frame"];

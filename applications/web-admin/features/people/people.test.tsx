@@ -43,6 +43,7 @@ describe("checks", () => {
     renderAt("/partners/verify", <CheckList />);
     expect((await screen.findByRole("link", { name: "Coastal Drives" })).getAttribute("href")).toBe("/partners/verify/partner-5");
     renderAt("/partners/verify/partner-5", <SubjectDetails source="check" id="partner-5" />);
+    expect(await screen.findByText("Waiting for you")).toBeTruthy();
     await userEvent.click(await screen.findByRole("button", { name: "Approve" }));
     await waitFor(async () => expect((await services.adminPeople.getPartner("partner-5")).state.label).toBe("Approved"));
     await waitFor(() => expect(screen.queryByRole("button", { name: "Approve" })).toBeNull());
@@ -60,6 +61,8 @@ describe("checks", () => {
     await userEvent.click(screen.getByRole("button", { name: "Send this answer" }));
     expect(await screen.findByText("Why it wasn't approved")).toBeTruthy();
     expect(screen.getByText(REASON)).toBeTruthy();
+    // The next step is theirs.
+    expect(screen.getByText("Waiting for the partner")).toBeTruthy();
   });
 
   it("keep the reason on the screen when sending fails", async () => {

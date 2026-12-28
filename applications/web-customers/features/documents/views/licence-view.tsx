@@ -2,12 +2,13 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import type { LicenceView } from "@car-rentals/core";
 import { Alert, Badge, Button, FileUpload, buttonVariants } from "@car-rentals/ui";
+import { CheckStepsView } from "@car-rentals/web-kit/views";
 import type { LicenceFormState } from "../hooks/use-licence-form";
 
 type LicenceStatusViewProps = { licence: LicenceView; nextHref?: string; children?: ReactNode };
 
 export function LicenceStatusView({ licence, nextHref, children }: LicenceStatusViewProps) {
-  const { state, title, message, file, isApproved } = licence;
+  const { state, title, message, progress, file, isApproved } = licence;
   return (
     <section aria-labelledby="licence" className="flex max-w-2xl flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -16,6 +17,7 @@ export function LicenceStatusView({ licence, nextHref, children }: LicenceStatus
         </h2>
         <Badge tone={state.tone}>{state.label}</Badge>
       </div>
+      <CheckStepsView progress={progress} />
       <div role="status" className="flex flex-col gap-2">
         <h3>{title}</h3>
         <p>{message}</p>

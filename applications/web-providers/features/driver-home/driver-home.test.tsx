@@ -56,10 +56,18 @@ describe("start page of a driver", () => {
   });
 
   it("keeps drivers offline until their licence is approved", async () => {
-    show({ isOnline: false, isApproved: false });
+    show({ isOnline: false, isApproved: false, licence: { needsYou: true, message: "Send us your driving licence first." } });
     expect(await screen.findByText("You can't go online yet")).toBeTruthy();
+    expect(screen.getByText("Send us your driving licence first.")).toBeTruthy();
     expect(screen.getByRole<HTMLInputElement>("switch").disabled).toBe(true);
     expect(screen.getByRole("link", { name: "See your licence" }).getAttribute("href")).toBe("/driver/documents");
+  });
+
+  it("only informs a driver while the licence is being checked", async () => {
+    show({ isOnline: false, isApproved: false, licence: { needsYou: false, message: "We're checking your driving licence." } });
+    expect(await screen.findByText("We're checking your driving licence.")).toBeTruthy();
+    expect(screen.getByText("Nothing needs you right now.")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "See your licence" })).toBeNull();
   });
 
   it("opens the trip after a yes", async () => {

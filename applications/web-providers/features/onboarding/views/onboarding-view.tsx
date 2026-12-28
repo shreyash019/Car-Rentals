@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import type { CheckView } from "@car-rentals/core";
 import { Badge, Card, Stepper, ZoneLink, buttonVariants, type Step } from "@car-rentals/ui";
-import { AuthCard, CodeFormView, SignUpFormView } from "@car-rentals/web-kit/views";
+import { AuthCard, CheckStepsView, CodeFormView, SignUpFormView } from "@car-rentals/web-kit/views";
 import type { useAccountStep, useCodeStep } from "../hooks/use-onboarding";
 
 export function OnboardingView({ steps, current, children }: { steps: Step[]; current: number; children: ReactNode }) {
@@ -76,7 +76,7 @@ export function CodeStepView({ form, sampleCode }: { form: ReturnType<typeof use
   );
 }
 
-export function DoneView({ check: { state, title, message } }: { check: CheckView }) {
+export function DoneView({ check: { state, title, message, progress } }: { check: CheckView }) {
   return (
     <Card as="section" aria-labelledby="done" className="items-center text-center">
       <Badge tone={state.tone}>{state.label}</Badge>
@@ -84,6 +84,7 @@ export function DoneView({ check: { state, title, message } }: { check: CheckVie
         {title}
       </h2>
       <p>{message}</p>
+      <CheckStepsView progress={progress} />
       <Link href="/dashboard" className={buttonVariants()}>
         Go to your dashboard
       </Link>

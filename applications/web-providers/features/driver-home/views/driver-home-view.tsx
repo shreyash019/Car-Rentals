@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
-import { Alert, Card, CarIllustration, EmptyState, Price, StatCard, Switch, buttonVariants } from "@car-rentals/ui";
+import { Alert, Card, CarIllustration, EmptyState, Price, StatCard, Switch } from "@car-rentals/ui";
+import { NeedsYouView } from "@car-rentals/web-kit/views";
 import type { DriverHomeState } from "../hooks/use-driver-home";
 
 type DriverHomeViewProps = Omit<DriverHomeState, "status"> & {
@@ -12,31 +12,23 @@ type DriverHomeViewProps = Omit<DriverHomeState, "status"> & {
   money: ReactNode;
 };
 
-export function DriverHomeView({ home, request, current, next, money, isOnline, canSwitch, onSwitch, switchNote, isWaiting }: DriverHomeViewProps) {
-  const { isApproved, blockedReason, today } = home;
+export function DriverHomeView({ home, needsYou, checkNote, request, current, next, money, isOnline, canSwitch, onSwitch, switchNote, isWaiting }: DriverHomeViewProps) {
+  const { blockedReason, today } = home;
   return (
     <div className="flex max-w-2xl flex-col gap-gutter">
       {/* Always there, so screen readers say when a request comes in. */}
       <p role="status" className="sr-only">
         {request ? "New trip request" : ""}
       </p>
-      {request}
+      <NeedsYouView items={needsYou}>{request}</NeedsYouView>
       {blockedReason && (
         <Alert tone="danger" title="You're blocked, so you get no new trips">
           {blockedReason}
         </Alert>
       )}
-      {!isApproved && !blockedReason && (
-        <Alert
-          tone="warning"
-          title="You can't go online yet"
-          action={
-            <Link href="/driver/documents" className={buttonVariants({ variant: "outline", size: "sm" })}>
-              See your licence
-            </Link>
-          }
-        >
-          We have to approve your driving licence first.
+      {checkNote && (
+        <Alert tone="info" title="You can't go online yet">
+          {checkNote}
         </Alert>
       )}
       <Card padding="sm">

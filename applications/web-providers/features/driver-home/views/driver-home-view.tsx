@@ -8,9 +8,11 @@ type DriverHomeViewProps = Omit<DriverHomeState, "status"> & {
   /** Cards of the trips, from the trips feature. */
   current?: ReactNode;
   next?: ReactNode;
+  /** What is earned and pending. */
+  money: ReactNode;
 };
 
-export function DriverHomeView({ home, request, current, next, isOnline, canSwitch, onSwitch, switchNote, isWaiting }: DriverHomeViewProps) {
+export function DriverHomeView({ home, request, current, next, money, isOnline, canSwitch, onSwitch, switchNote, isWaiting }: DriverHomeViewProps) {
   const { isApproved, blockedReason, today } = home;
   return (
     <div className="flex max-w-2xl flex-col gap-gutter">
@@ -77,6 +79,7 @@ export function DriverHomeView({ home, request, current, next, isOnline, canSwit
           <StatCard label="Earned" value={<Price amount={today.earned} />} />
         </div>
       </section>
+      {money}
     </div>
   );
 }

@@ -5,6 +5,7 @@ export * from "./auth";
 export * from "./people";
 export * from "./fleet";
 export * from "./pricing";
+export * from "./money";
 export * from "./booking";
 export * from "./account";
 export * from "./partner";

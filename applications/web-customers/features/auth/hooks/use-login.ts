@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { loginFormSchema, toUserError, type LoginForm } from "@car-rentals/core";
-import { safeNext, toPageRole, useOnLeave, withNext } from "@car-rentals/web-kit";
+import { safeNext, toLoginDoor, toPageRole, useOnLeave, withNext } from "@car-rentals/web-kit";
 import { services } from "@/lib/services";
 import { useLoggedIn } from "./use-logged-in";
 import { useOpenPageAfterLogin } from "./use-open-page";
@@ -18,7 +18,7 @@ export function useLogin() {
   const setSession = useSetSession();
   const openPage = useOpenPageAfterLogin(next);
   const [isPasswordVisible, setPasswordVisible] = useState(false);
-  const { register, handleSubmit, reset, setValue, formState } = useForm<LoginForm>({
+  const { register, handleSubmit, reset, formState } = useForm<LoginForm>({
     resolver: zodResolver(loginFormSchema),
     defaultValues: { email: "", password: "" },
   });
@@ -42,6 +42,7 @@ export function useLogin() {
     loggedIn: login.isIdle ? loggedIn : null,
     /** Whose page they asked for. */
     pageRole: toPageRole(next),
+    doors: { customer: toLoginDoor("CUSTOMER"), partner: toLoginDoor("PARTNER"), driver: toLoginDoor("DRIVER") },
     registerHref: withNext("/register", next),
     forgotPasswordHref: withNext("/forgot-password", next),
     form: {
@@ -52,12 +53,6 @@ export function useLogin() {
       isPasswordVisible,
       onTogglePassword: () => setPasswordVisible((visible) => !visible),
       onSubmit: handleSubmit((form) => login.mutate(form)),
-    },
-    /** Fills the form, and logs in at once. */
-    onUseSample({ email, password }: LoginForm) {
-      setValue("email", email, { shouldValidate: true });
-      setValue("password", password, { shouldValidate: true });
-      login.mutate({ email, password });
     },
   };
 }

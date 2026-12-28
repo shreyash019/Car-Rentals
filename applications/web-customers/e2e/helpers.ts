@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from "@playwright/test";
+import { logInAs } from "@car-rentals/web-kit/e2e";
 
 /** Opens the demo controls, does something there, and closes them again. */
 export async function inDemoControls(page: Page, action: (panel: Locator) => Promise<unknown>) {
@@ -12,9 +13,7 @@ export async function inDemoControls(page: Page, action: (panel: Locator) => Pro
 export const heading = (page: Page, name: string) => page.getByRole("heading", { name });
 
 /** On the login page. */
-export async function logInWithSample(page: Page) {
-  await page.getByRole("button", { name: "Customer: Priya" }).click();
-}
+export const logInWithSample = (page: Page) => logInAs(page, "priya@example.com");
 
 /** For `inDemoControls`: the newest booking goes to its next state. */
 export const moveForward = (panel: Locator) => panel.getByRole("button", { name: "Move forward" }).click();

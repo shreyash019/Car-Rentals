@@ -2,8 +2,9 @@ import { z } from "zod";
 import { DepositSchema, BookingSchema, BookingDetailsSchema, VehicleSummarySchema } from "./booking";
 import { PaymentRecordSchema, OfferSchema } from "./account";
 import { PhoneSchema } from "./auth";
-import { IdSchema, UtcDateTimeSchema } from "./common";
+import { IdSchema, PaiseSchema, UtcDateTimeSchema } from "./common";
 import { CentreSchema, VehicleSchema } from "./fleet";
+import { MoneyTotalsSchema, MoneyWeeksSchema, PayeeSchema } from "./money";
 import { CustomerSchema, DocumentRecordSchema, DriverSchema, PartnerSchema } from "./people";
 import { RatesSchema } from "./pricing";
 import { SupportRequestSchema } from "./support";
@@ -94,6 +95,40 @@ export type AdminPayment = z.infer<typeof AdminPaymentSchema>;
 
 export const AdminDepositSchema = z.object({ deposit: DepositSchema, vehicle: VehicleSummarySchema, customer });
 export type AdminDeposit = z.infer<typeof AdminDepositSchema>;
+
+/** Where the money of all finished and paid bookings went. */
+export const PlatformSplitSchema = z
+  .object({
+    totalPaise: PaiseSchema,
+    feePaise: PaiseSchema,
+    /** The agreed part of the deposits. */
+    depositKeptPaise: PaiseSchema,
+    partnersPaise: PaiseSchema,
+    taxPaise: PaiseSchema,
+  })
+  .refine((s) => s.feePaise + s.depositKeptPaise + s.partnersPaise + s.taxPaise === s.totalPaise, { message: "The parts must add up to the total", path: ["totalPaise"] });
+export type PlatformSplit = z.infer<typeof PlatformSplitSchema>;
+
+export const PlatformDebtSchema = z
+  .object({ totalPaise: PaiseSchema, partnersPaise: PaiseSchema, taxPaise: PaiseSchema, refundsPaise: PaiseSchema })
+  .refine((d) => d.partnersPaise + d.taxPaise + d.refundsPaise === d.totalPaise, { message: "The parts must add up to the total", path: ["totalPaise"] });
+export type PlatformDebt = z.infer<typeof PlatformDebtSchema>;
+
+export const PlatformEarningsSchema = z.object({
+  /** Part of the price that the platform keeps. 100 basis points = 1%. */
+  feeBps: z.int().min(0).max(10_000),
+  /** Platform fees of finished bookings. Pending until the customer has paid. */
+  totals: MoneyTotalsSchema,
+  weeks: MoneyWeeksSchema,
+  split: PlatformSplitSchema,
+  owed: PlatformDebtSchema,
+  /** What customers still have to pay for finished bookings. */
+  unpaidPaise: PaiseSchema,
+  /** Deposits of running rentals. They belong to the customers. */
+  depositsHeldPaise: PaiseSchema,
+  partners: z.array(PayeeSchema),
+});
+export type PlatformEarnings = z.infer<typeof PlatformEarningsSchema>;
 
 // --- Settings ---
 

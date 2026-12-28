@@ -191,6 +191,6 @@ describe("the dashboard", () => {
   it("asks a partner without cars and drivers to add them", async () => {
     const view = await asPartner("user-8").partnerWork.getDashboard();
     expect(view.alerts.map((a) => a.about.type)).toEqual(["PARTNER", "NEW_CAR", "NEW_DRIVER"]);
-    expect(view).toMatchObject({ today: [], cars: { listed: 0, all: 0 }, nextPayout: undefined });
+    expect(view).toMatchObject({ today: [], cars: { listed: 0, all: 0 } });
   });
 });

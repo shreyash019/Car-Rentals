@@ -74,13 +74,14 @@ export function describeDriverContract(setUp: () => DriverContractSetup) {
   it("counts a finished trip as earned", async () => {
     const { trips, id, code } = await accepted();
     const before = await trips.getEarnings();
+    const { today } = await trips.getHome();
     await trips.arrive(id);
     await trips.start(id, { startCode: code });
     const { earnPaise } = await trips.finish(id, {});
     const { earnings } = await trips.getEarnings();
     expect(earnings).toHaveLength(before.earnings.length + 1);
     expect(earnings[0]).toMatchObject({ bookingId: id, amountPaise: earnPaise });
-    expect((await trips.getHome()).today).toEqual({ trips: 1, earnPaise });
+    expect((await trips.getHome()).today).toEqual({ trips: today.trips + 1, earnPaise: today.earnPaise + (earnPaise ?? 0) });
   });
 
   it("gives a trip away once, and it is gone for this driver", async () => {

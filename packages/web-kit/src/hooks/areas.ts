@@ -30,5 +30,8 @@ export function toPageRole(href: string): Role {
 /** The page someone asked for, or their own start page if it belongs to another role. */
 export const toPageAfterLogin = (role: Role, next: string) => (next !== "/" && toPageRole(next) === role ? next : START_PAGES[role].href);
 
+/** The login with the title and links for one role. Everyone uses the same form. */
+export const toLoginDoor = (role: Role) => withNext("/login", START_PAGES[role].href);
+
 /** Link to the one login of the site. `path`: the page to come back to, without the basePath of the app. */
 export const toLoginHref = (app: "providers" | "admin", path: string) => withNext("/login", path === "/" ? `/${app}` : `/${app}${path}`);

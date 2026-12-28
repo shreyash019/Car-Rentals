@@ -3,6 +3,7 @@ import { PhoneSchema, RegisterSchema } from "./auth";
 import { CabBookingSchema, DriverSummarySchema, HourlyBookingSchema, SelfDriveBookingSchema, VehicleSummarySchema } from "./booking";
 import { IdSchema, PaiseSchema, TimeRangeSchema, UtcDateTimeSchema } from "./common";
 import { VehicleSchema } from "./fleet";
+import { MoneyTotalsSchema, MoneyWeeksSchema, PayeeSchema } from "./money";
 import { DocumentRecordSchema, DriverSchema, PartnerSchema } from "./people";
 import { RentalModeSchema } from "./states";
 
@@ -131,14 +132,31 @@ export const PayoutSchema = z.object({
 });
 export type Payout = z.infer<typeof PayoutSchema>;
 
-export const EarningsSchema = z.object({
-  /** Part the platform keeps. 100 basis points = 1%. */
-  feeBps: z.int().min(0).max(10_000),
-  /** Newest first. */
-  earnings: z.array(EarningSchema),
-  /** Newest first. */
-  payouts: z.array(PayoutSchema),
-});
+/** Where the money of all earned bookings went. Without tax and deposits. */
+export const PartnerSplitSchema = z
+  .object({ totalPaise: PaiseSchema, keptPaise: PaiseSchema, driversPaise: PaiseSchema, feePaise: PaiseSchema })
+  .refine((s) => s.keptPaise + s.driversPaise + s.feePaise === s.totalPaise, { message: "The parts must add up to the total", path: ["totalPaise"] });
+export type PartnerSplit = z.infer<typeof PartnerSplitSchema>;
+
+export const EarningsSchema = z
+  .object({
+    /** Part the platform keeps. 100 basis points = 1%. */
+    feeBps: z.int().min(0).max(10_000),
+    /** Newest first. */
+    earnings: z.array(EarningSchema),
+    /** Newest first. */
+    payouts: z.array(PayoutSchema),
+    totals: MoneyTotalsSchema,
+    weeks: MoneyWeeksSchema,
+    split: PartnerSplitSchema,
+    /** What the drivers get from the partner. A trip counts when it is finished, even before the customer has paid. */
+    drivers: z.array(PayeeSchema),
+    /** What the partner has to pay to all drivers now. */
+    owedToDriversPaise: PaiseSchema,
+    /** An estimate for bookings that aren't finished or paid yet. */
+    expectedPaise: PaiseSchema,
+  })
+  .refine((e) => e.drivers.reduce((sum, d) => sum + d.owedPaise, 0) === e.owedToDriversPaise, { message: "The sum must match the drivers", path: ["owedToDriversPaise"] });
 export type Earnings = z.infer<typeof EarningsSchema>;
 
 export const PartnerBookingDetailsSchema = z.object({

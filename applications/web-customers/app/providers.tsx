@@ -22,8 +22,8 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       <UIProvider navigate={router.push}>
-        <DemoPanel onDataChange={refreshData} />
         {children}
+        <DemoPanel onDataChange={refreshData} />
       </UIProvider>
     </QueryClientProvider>
   );

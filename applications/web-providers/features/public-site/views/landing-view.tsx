@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BRAND, Badge, Card, ZoneLink, buttonVariants, cn } from "@car-rentals/ui";
+import { PublicFooterView } from "./public-footer-view";
 
 const STEPS = [
   { title: "Create your account", body: "Tell us about your business and add your registration." },
@@ -36,7 +37,7 @@ export function LandingView() {
           </div>
         </section>
 
-        <section className="page-container section stack">
+        <section id="how-it-works" className="page-container section stack">
           <h2>How it works</h2>
           <ol className="auto-grid">
             {STEPS.map(({ title, body }, i) => (
@@ -53,14 +54,7 @@ export function LandingView() {
           </ol>
         </section>
       </main>
-      <footer className="border-t border-border">
-        <div className="page-container flex flex-wrap justify-between gap-4 py-8 text-small text-muted-foreground">
-          <span>© {BRAND.name} Partners</span>
-          <ZoneLink zone="customers" href="/" className="link">
-            Customer site
-          </ZoneLink>
-        </div>
-      </footer>
+      <PublicFooterView />
     </>
   );
 }

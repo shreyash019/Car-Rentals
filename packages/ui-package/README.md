@@ -22,7 +22,7 @@ has a light/dark toggle, and copies a class name when you click its label.
 
 **How the customer app looks:**
 
-- Sections change between white and a band of brand color (`bg-sky`, `bg-primary-subtle`), with at most **one** dark section on a page. Page titles stand on a `tone-sky` band.
+- Sections change between white and a band of brand color (`bg-sky`, `bg-primary-subtle`), with at most **one** dark section on a page, not counting the navy footer. Page titles stand on a `tone-sky` band.
 - Blue is the only color for main buttons. Pink is only for offers.
 - Cards are only for things people choose. Use space and dividers for the rest.
 - Things move once, or because someone scrolls or points at them: cars drive in, roll forward and follow the page. No looping animations, `StarField`, `fx-bg-aurora` or gradient text. The only thing that keeps moving is the car on the map. (Loading placeholders may pulse.)
@@ -473,12 +473,14 @@ See the props documented in `src/components/data-table.tsx`. Main ones: `data`, 
 
 ```tsx
 <Logo />                          // mark and name, 32px tall
+<Logo variant="compact" />        // the mark on phones, with the name from 640px. For headers with a badge
 <Logo variant="mark" />           // the mark only
 <Logo className="h-10" />         // a taller mark
 ```
 
 It is drawn in the page, so it needs no image file. The name takes the text color around it and the mark uses `text-link`.
-On a dark band, give the mark the same color as the text: `<LogoMark className="text-current" />`.
+On a band that is dark in both themes, put `data-theme="dark"` on the band: everything inside then uses the colors of the dark
+theme. The navy footer does this. For the logo alone, give the mark the same color as the text: `<LogoMark className="text-current" />`.
 
 The icons are files in each app's `app/` folder: `icon.svg` (browser tab) and `apple-icon.png` (phone, 180×180). The customer app
 also has `opengraph-image.png` (shared links, 1200×630). If the logo changes, change these too.
@@ -528,7 +530,7 @@ Import them from `@car-rentals/ui`. Each prop is described in the component's fi
 | Group | Components |
 |---|---|
 | Forms | `Input` `Textarea` `Select` `Combobox` `NumberInput` `Checkbox` `CheckboxGroup` `RadioGroup` `Switch` `FileUpload` `DateRangePicker` `DateTimePicker` `OtpInput` `RatingInput` `FormField` |
-| Data | `Price` `PriceBreakdown` `Avatar` `Rating` `Tabs` `Accordion` `Stepper` `Timeline` `StatCard` `ImageGallery` `MapView` `AvailabilityCalendar` |
+| Data | `Price` `PriceBreakdown` `Avatar` `Rating` `Tabs` `Accordion` `Stepper` `Timeline` `StatCard` `BarChart` `SplitBar` `ImageGallery` `MapView` `AvailabilityCalendar` |
 | Feedback | `Alert` `toast` `Toaster` `Spinner` `Skeleton` `TableSkeleton` `EmptyState` `Tooltip` |
 | Overlays | `Dialog` `ConfirmDialog` `Drawer` `Popover` `DropdownMenu`. Open them with a `TriggerButton`. If a focused button inside is disabled, the dialog takes the focus, so Esc keeps working. |
 | Page frame | `AppHeader` `AppFooter` `MapLayout` `ConsoleLayout` `SideNav` `BottomNav` `Breadcrumbs` `Pagination` `UIProvider` |
@@ -610,6 +612,30 @@ One number for a dashboard. `trend.tone` (`good`, `bad`, `neutral`) says if the 
 <StatCard label="Trips today" value="18" trend={{ direction: "up", label: "4 more than yesterday", tone: "good" }} />
 ```
 
+### BarChart
+
+Up to about 12 bars side by side, e.g. money for each week. Each bar can have parts. Pointing at a bar or tapping it shows the exact values in the line above. Screen readers get a table. `formatShort` is for the number on a bar.
+
+```tsx
+<BarChart
+  label="Earned in the last 8 weeks"
+  data={[{ id: "w1", label: "22 Dec", detail: "22 Dec – 28 Dec 2026", parts: { paid: 4200, pending: 800 } }]}
+  series={[{ id: "paid", label: "Paid", tone: "primary" }, { id: "pending", label: "Pending", tone: "callout" }]}
+  formatValue={formatRupees}
+  formatShort={formatRupeesShort}
+/>
+```
+
+### SplitBar
+
+One amount split into up to 4 parts. Each part has its amount and share as text.
+
+```tsx
+<SplitBar label="Where the money goes" parts={[{ id: "keep", label: "You keep", value: 480, tone: "primary" }, { id: "fee", label: "Platform fee", value: 200, tone: "highlight" }]} formatValue={formatRupees} />
+```
+
+**Colors of charts:** use `primary`, `callout`, `highlight` and `neutral`, in this order. They are checked for color blindness and contrast in both themes. Gold is too weak on white. On money pages, `primary` is always the money of the person who looks at it.
+
 ### AvailabilityCalendar
 
 Always-open calendar. Taken days are crossed out. Both ends of a range are included.
@@ -675,7 +701,8 @@ height, and the credit of the map moves up.
 ### ConsoleLayout and SideNav
 
 Page frame for the partner and admin apps: a sidebar on large screens, a menu drawer on small ones.
-Paths don't include the app's basePath; `UIProvider` adds it.
+Paths don't include the app's basePath; `UIProvider` adds it. `footer` is shown under every page, but not on phones with
+`smallScreenNav="bottom"`: the bar is there.
 
 ```tsx
 <ConsoleLayout area="admin" badge={<Badge tone="area">Admin</Badge>} sections={sections} currentHref={usePathname()}>

@@ -117,6 +117,9 @@ export { OtpInput, type OtpInputProps } from "./components/otp-input";
 export { PriceBreakdown, type PriceBreakdownProps, type PriceBreakdownLine } from "./components/price-breakdown";
 export { Timeline, type TimelineProps, type TimelineItem } from "./components/timeline";
 export { BottomNav, type BottomNavProps } from "./components/bottom-nav";
+export { BarChart, type BarChartItem, type BarChartProps, type BarChartSeries } from "./components/bar-chart";
+export { SplitBar, type SplitBarPart, type SplitBarProps } from "./components/split-bar";
+export type { ChartTone } from "./lib/chart-tone";
 export { StatCard, type StatCardProps } from "./components/stat-card";
 export {
   AvailabilityCalendar,

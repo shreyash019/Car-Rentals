@@ -2,7 +2,10 @@ import Link from "next/link";
 import {
   AppHeader,
   BRAND,
+  CabIcon,
+  ClockIcon,
   Drawer,
+  KeyIcon,
   Logo,
   MenuIcon,
   SideNav,
@@ -14,8 +17,18 @@ import {
 } from "@car-rentals/ui";
 import { AccountMenuView, type AccountMenuItem } from "@car-rentals/web-kit/views";
 
+/** The same icons as in the search on the home page. */
+const ICONS = { "/cab": CabIcon, "/hourly": ClockIcon, "/self-drive": KeyIcon };
+const toIcon = (href: string) => {
+  const Icon = Object.entries(ICONS).find(([path]) => path === href)?.[1];
+  return Icon && <Icon className="size-5" />;
+};
+
+type NavLink = { href: string; label: string };
+
 export type SiteHeaderViewProps = {
-  items: { href: string; label: string }[];
+  /** `travel` is shown with icons, `logins` only in the menu of small screens. */
+  nav: { travel: NavLink[]; more: NavLink[]; logins: NavLink[] };
   currentHref: string;
   user: { name: string; firstName: string; roleLabel: string } | null;
   isLoading: boolean;
@@ -26,7 +39,7 @@ export type SiteHeaderViewProps = {
   onLogout: () => void;
 };
 
-export function SiteHeaderView({ items, currentHref, user, isLoading, loginHref, newCount, accountItems, onLogout }: SiteHeaderViewProps) {
+export function SiteHeaderView({ nav, currentHref, user, isLoading, loginHref, newCount, accountItems, onLogout }: SiteHeaderViewProps) {
   return (
     <AppHeader
       sticky
@@ -38,18 +51,23 @@ export function SiteHeaderView({ items, currentHref, user, isLoading, loginHref,
         </Link>
       }
       classNames={{ nav: "ms-4 hidden gap-1 self-stretch lg:flex", actions: "gap-2" }}
-      nav={items.map(({ href, label }) => (
+      nav={[...nav.travel, ...nav.more].map(({ href, label }) => (
         <Link
           key={href}
           href={href}
           aria-current={href === currentHref ? "page" : undefined}
-          className="flex items-center self-stretch border-y-2 border-transparent px-3 font-medium hover:text-link aria-[current=page]:border-b-primary aria-[current=page]:text-link"
+          className="flex items-center gap-2 self-stretch border-y-2 border-transparent px-3 font-medium hover:text-link aria-[current=page]:border-b-primary aria-[current=page]:text-link"
         >
+          {toIcon(href)}
           {label}
         </Link>
       ))}
       actions={
         <>
+          <ZoneLink zone="providers" href="/" className="fx-underline me-2 hidden text-small font-medium lg:inline">
+            List your cars
+          </ZoneLink>
+          <ThemeToggle className="hidden lg:inline-flex" />
           {isLoading ? (
             <Skeleton className="h-8 w-20" />
           ) : user ? (
@@ -69,10 +87,18 @@ export function SiteHeaderView({ items, currentHref, user, isLoading, loginHref,
           >
             {({ close }) => (
               <div className="flex flex-col gap-6">
-                <SideNav sections={[{ items }]} currentHref={currentHref} onNavigate={close} />
+                <SideNav
+                  sections={[
+                    { title: "Travel", items: nav.travel.map((item) => ({ ...item, icon: toIcon(item.href) })) },
+                    { title: "More", items: nav.more },
+                    ...(user || isLoading ? [] : [{ title: "Partners and drivers", items: nav.logins }]),
+                  ]}
+                  currentHref={currentHref}
+                  onNavigate={close}
+                />
                 <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-4">
                   <ZoneLink zone="providers" href="/" className="link text-small">
-                    For partners
+                    List your cars
                   </ZoneLink>
                   <ThemeToggle />
                 </div>

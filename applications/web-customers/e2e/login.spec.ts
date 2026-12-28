@@ -1,11 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
+import { logInWithSample } from "./helpers";
 
 async function logIn(page: Page) {
   await page.getByRole("banner").getByRole("link", { name: "Log in" }).click();
   await expect(page.getByLabel(/^Password/)).toHaveValue("");
-  await page.getByLabel(/^Email/).fill("priya@example.com");
-  await page.getByLabel(/^Password/).fill("Demo@1234");
-  await page.locator("form").getByRole("button", { name: "Log in" }).click();
+  await logInWithSample(page);
 }
 
 // Next.js keeps visited pages in memory, so every form must also work the second time.

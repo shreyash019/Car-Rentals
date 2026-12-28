@@ -10,7 +10,7 @@ import {
   ZoneLink,
   buttonVariants,
 } from "@car-rentals/ui";
-import { AccountMenuView } from "@car-rentals/web-kit/views";
+import { AccountMenuView, ConsoleFooterView } from "@car-rentals/web-kit/views";
 import type { ConsoleFrame } from "../hooks/use-console";
 
 const AREAS = {
@@ -30,13 +30,11 @@ export function ConsoleView({ area, sections, currentHref, user, accountItems, o
       smallScreenNav={smallScreenNav}
       brand={
         <Link href="/" className="shrink-0 rounded-control" aria-label={`${BRAND.name} home`}>
-          <Logo />
+          <Logo variant="compact" />
         </Link>
       }
       badge={
-        <Badge tone="area" className="hidden sm:inline-flex">
-          {badge}
-        </Badge>
+        <Badge tone="area">{badge}</Badge>
       }
       actions={
         <>
@@ -44,6 +42,7 @@ export function ConsoleView({ area, sections, currentHref, user, accountItems, o
           {user && <AccountMenuView user={user} items={accountItems} onLogout={onLogout} />}
         </>
       }
+      footer={<ConsoleFooterView />}
       classNames={{ main: "stack" }}
     >
       {children}

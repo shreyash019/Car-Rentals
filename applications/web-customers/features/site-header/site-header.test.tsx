@@ -20,6 +20,31 @@ describe("site header", () => {
     expect(within(nav).getAllByRole("link").map((link) => link.textContent)).toEqual(["Cab", "Hourly", "Self-drive", "Offers", "Help"]);
   });
 
+  it("leads car owners to the partner site", async () => {
+    renderAt("/", <SiteHeader />);
+    expect((await screen.findByRole("link", { name: "List your cars" })).getAttribute("href")).toBe("/providers");
+  });
+
+  it("has the partner and driver logins in the menu of small screens, until someone is logged in", async () => {
+    const openMenu = async () => {
+      await userEvent.click(await screen.findByRole("button", { name: "Open menu" }));
+      return within(await screen.findByRole("dialog", { name: "Menu" }));
+    };
+    await services.session.logout();
+    const { unmount } = renderAt("/", <SiteHeader />);
+    await screen.findByRole("link", { name: "Log in" });
+    const menu = await openMenu();
+    expect(menu.getAllByRole("link").map((link) => link.textContent)).toEqual([
+      "Cab", "Hourly", "Self-drive", "Offers", "Help", "Partner log in", "Driver log in", "List your cars",
+    ]);
+    unmount();
+
+    await services.session.login({ email: "priya@example.com", password: "Demo@1234" });
+    renderAt("/", <SiteHeader />);
+    await screen.findByRole("button", { name: /Priya/ });
+    expect((await openMenu()).queryByRole("link", { name: "Partner log in" })).toBeNull();
+  });
+
   it("logs out from the account menu", async () => {
     await services.session.login({ email: "priya@example.com", password: "Demo@1234" });
     renderAt("/hourly", <SiteHeader />);

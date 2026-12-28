@@ -23,7 +23,7 @@ import { z } from "zod";
 import { once, requireUser, type Backend, type RequestContext } from "../backend";
 import { documentsOf, saveDocument, submitForCheck } from "../checks";
 import type { Database } from "../database";
-import { findFinishedAt, toDriverShare, toPayouts } from "../earnings";
+import { findFinishedAt, toDriverShare, toPaidWeekly, toPayouts } from "../earnings";
 import { fail } from "../errors";
 import { DRIVER_DEADLINE_MS, acceptRequest, cancelByDriver, findBooking, findRequest, finishHourly, refuseRequest, saveBooking, setOffline, type TripWithDriver } from "../lifecycle";
 import { ETA_MINUTES } from "../tracking";
@@ -208,7 +208,8 @@ export function createDriverTripGateway(backend: Backend): DriverTripGateway {
     getEarnings: () =>
       backend.request(nothing, DriverEarningsSchema, (_, ctx) => {
         const earnings = toEarnings(ctx.db, requireDriver(ctx));
-        return { shareBps: ctx.db.driverShareBps, earnings, payouts: toPayouts(earnings, ctx.now) };
+        const payouts = toPayouts(earnings, ctx.now);
+        return { shareBps: ctx.db.driverShareBps, earnings, payouts, ...toPaidWeekly(payouts, ctx.now) };
       }),
   };
 }

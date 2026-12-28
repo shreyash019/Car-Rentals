@@ -1,5 +1,12 @@
 import type { Page } from "@playwright/test";
 
+/** On the login page, with a sample account. */
+export async function logInAs(page: Page, email: string): Promise<void> {
+  await page.getByLabel(/^Email/).fill(email);
+  await page.getByLabel(/^Password/).fill("Demo@1234");
+  await page.locator("form").getByRole("button", { name: "Log in" }).click();
+}
+
 // Accessibility checks for the browser tests. They find common mistakes, not every one.
 
 const NEEDS_NAME = "button|link|textbox|searchbox|spinbutton|combobox|checkbox|radio|switch|slider|tab|menuitem|img|dialog";

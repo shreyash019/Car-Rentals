@@ -3,64 +3,59 @@ import { Alert, Button, Input, ZoneLink } from "@car-rentals/ui";
 import { AuthCard, PasswordField } from "@car-rentals/web-kit/views";
 import type { LoginState } from "../hooks/use-login";
 
-/** Why people are here, when they asked for a page of one role. */
-const INTRO: Record<LoginState["pageRole"], string> = {
-  CUSTOMER: "One login for everyone. Your account opens the right pages.",
-  PARTNER: "To open the partner pages, use a partner account.",
-  DRIVER: "To open the driver pages, use a driver account. Your partner creates it with your email.",
-  ADMIN: "To open the admin pages, use an admin account.",
-  CENTRE_STAFF: "To open the centre desk, use the account of a centre.",
+/** Everyone uses the same form. Only the words depend on the page people asked for. */
+const DOORS: Record<LoginState["pageRole"], { title: string; intro: string }> = {
+  CUSTOMER: { title: "Log in", intro: "Book cars and follow your trips." },
+  PARTNER: { title: "Partner log in", intro: "Use your partner account to manage your cars, drivers and bookings." },
+  DRIVER: { title: "Driver log in", intro: "Use your driver account. Your partner creates it with your email." },
+  ADMIN: { title: "Staff log in", intro: "Use your admin account to open these pages." },
+  CENTRE_STAFF: { title: "Staff log in", intro: "Use the account of your centre to open these pages." },
 };
 
-type Sample = { label: string; email: string; password: string };
+type LoginViewProps = Omit<LoginState, "isLoading" | "loggedIn"> & { isDemo: boolean };
 
-type LoginViewProps = Omit<LoginState, "isLoading" | "loggedIn"> & {
-  /** People to try the demo with. */
-  samples: Sample[];
-};
-
-export function LoginView({ pageRole, samples, onUseSample, registerHref, forgotPasswordHref, form }: LoginViewProps) {
+export function LoginView({ pageRole, doors, registerHref, forgotPasswordHref, form, isDemo }: LoginViewProps) {
+  const isForCustomers = pageRole === "CUSTOMER";
   return (
     <AuthCard
-      title="Log in"
-      intro={INTRO[pageRole]}
-      demoNote={samples.length > 0 && <SampleLogins samples={samples} isBusy={form.isBusy} onUseSample={onUseSample} />}
+      {...DOORS[pageRole]}
       footer={
         <>
           <Link href={forgotPasswordHref} className="link">
             Forgot your password?
           </Link>
-          <Link href={registerHref} className="link">
-            Create a customer account
-          </Link>
-          <ZoneLink zone="providers" href="/onboarding" className="link">
-            Become a partner
-          </ZoneLink>
+          {isForCustomers && (
+            <Link href={registerHref} className="link">
+              Create an account
+            </Link>
+          )}
+          {pageRole === "PARTNER" && (
+            <ZoneLink zone="providers" href="/onboarding" className="link">
+              Become a partner
+            </ZoneLink>
+          )}
+          {(pageRole === "PARTNER" || pageRole === "DRIVER") && (
+            <Link href={doors.customer} className="link">
+              Customer log in
+            </Link>
+          )}
+          {isForCustomers && (
+            <div className="mt-3 flex basis-full flex-wrap gap-x-4 gap-y-1 border-t border-border pt-4 *:py-1">
+              <p className="basis-full">Drive or rent out cars with us?</p>
+              <Link href={doors.partner} className="link">
+                Partner log in
+              </Link>
+              <Link href={doors.driver} className="link">
+                Driver log in
+              </Link>
+            </div>
+          )}
+          {isDemo && <p className="basis-full text-muted-foreground">Demo: to try a sample person, open &ldquo;Demo controls&rdquo; at the end of the page. Never type a real password.</p>}
         </>
       }
     >
       <LoginFormView {...form} />
     </AuthCard>
-  );
-}
-
-function SampleLogins({ samples, isBusy, onUseSample }: Pick<LoginViewProps, "samples" | "onUseSample"> & { isBusy: boolean }) {
-  return (
-    <>
-      <p>Log in with one click. Every role sees different pages.</p>
-      <ul className="my-3 flex flex-wrap gap-2">
-        {samples.map(({ label, ...login }) => (
-          <li key={login.email}>
-            <Button size="sm" variant="outline" disabled={isBusy} onClick={() => onUseSample(login)}>
-              {label}
-            </Button>
-          </li>
-        ))}
-      </ul>
-      <p>
-        They all use the password <strong className="font-mono">{samples[0]?.password}</strong>. Please don&apos;t type a real one.
-      </p>
-    </>
   );
 }
 

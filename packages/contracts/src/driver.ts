@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { CabBookingSchema, HourlyBookingSchema, VehicleSummarySchema } from "./booking";
 import { IdSchema, PaiseSchema, PlaceSchema, UtcDateTimeSchema } from "./common";
+import { MoneyTotalsSchema, MoneyWeeksSchema } from "./money";
 import { PayoutSchema } from "./partner";
 import { DocumentRecordSchema, DriverSchema } from "./people";
 import { RentalModeSchema } from "./states";
@@ -108,5 +109,7 @@ export const DriverEarningsSchema = z.object({
   earnings: z.array(DriverEarningSchema),
   /** Newest first. Paid by the partner, not by the platform. */
   payouts: z.array(PayoutSchema),
+  totals: MoneyTotalsSchema,
+  weeks: MoneyWeeksSchema,
 });
 export type DriverEarnings = z.infer<typeof DriverEarningsSchema>;

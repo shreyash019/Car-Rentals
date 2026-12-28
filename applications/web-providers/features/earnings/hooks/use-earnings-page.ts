@@ -14,14 +14,12 @@ export function useEarningsPage<T extends Money>({ queryKey, load, path, booking
   const listRef = useScrollToList(chosen);
   const money = toLoadable(useQuery({ queryKey, queryFn: load }));
   if (money.status !== "READY") return money;
-  const { next, paid, payouts, earnings } = money.data;
+  const { payouts, earnings } = money.data;
   const { items, ...page } = toPage(earnings, chosen, PAGE_SIZE);
   return {
     status: "READY",
     data: money.data,
     list: {
-      next,
-      paid,
       payouts,
       earnings: items.map((e) => ({ ...e, href: `${bookingsPath}/${e.bookingId}` })),
       listRef,

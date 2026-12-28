@@ -9,7 +9,11 @@ export function useTripRequest({ bookingId, expiresAt }: Pick<TripRequestView, "
   const router = useRouter();
   const queryClient = useQueryClient();
   const secondsLeft = useSecondsLeft(expiresAt);
-  const reload = () => queryClient.invalidateQueries({ queryKey: ["driver"] });
+  // The time to answer is short, so the buttons wait only for the trips and not for the earnings.
+  const reload = () => {
+    void queryClient.invalidateQueries({ queryKey: ["driver"], predicate: ({ queryKey }) => queryKey[1] === "earnings" });
+    return queryClient.invalidateQueries({ queryKey: ["driver"], predicate: ({ queryKey }) => queryKey[1] !== "earnings" });
+  };
   const onError = (error: Error) => {
     toast.error("We couldn't send your answer", { description: toUserError(error).message });
     return reload();

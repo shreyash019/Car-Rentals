@@ -1,8 +1,4 @@
 @import "tailwindcss";
 @import "@car-rentals/ui/styles.css";
 @source "../../../packages/web-kit/src";
-
-/* The demo note pushes the page down by 2.5rem, so a map as high as the screen ends below it. Lifts the credit of the map. */
-:root:has(aside[aria-label="Demo"]) {
-  --map-bottom: 2.5rem;
-}
+@source "../../../packages/demo-panel/src";

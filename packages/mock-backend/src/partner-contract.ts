@@ -113,6 +113,16 @@ export function describePartnerContract(setUp: () => ContractSetup & { days: (fr
     expect(sum(payouts)).toBe(sum(earnings));
   });
 
+  it("explains where the money went, with the same totals everywhere", async () => {
+    const { gateways } = setUp();
+    const { earnings, payouts, totals, split } = await gateways.partnerWork.getEarnings();
+    const add = (amounts: number[]) => amounts.reduce((total, paise) => total + paise, 0);
+    expect(totals.earnedPaise).toBe(add(earnings.map((e) => e.amountPaise)));
+    expect(totals.pendingPaise).toBe(add(payouts.filter((p) => p.state === "PLANNED").map((p) => p.amountPaise)));
+    expect(split.feePaise).toBe(add(earnings.map((e) => e.feePaise)));
+    expect(split.keptPaise + split.driversPaise).toBe(totals.earnedPaise);
+  });
+
   it("answers for unknown things as if they didn't exist", async () => {
     const { gateways } = setUp();
     const { partnerVehicles, partnerDrivers, partnerWork, partner } = gateways;

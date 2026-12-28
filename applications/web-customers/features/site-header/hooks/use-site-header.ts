@@ -4,7 +4,7 @@ import { site, toStartPage } from "@car-rentals/web-kit";
 import { ACCOUNT_ITEMS, NOTIFICATIONS_HREF, useNotifications } from "@/features/account";
 import { useLoginLinks, useLogout, useSession } from "@/features/auth";
 import { useCurrentTrip } from "@/features/trip";
-import { NAV_ITEMS } from "./nav-items";
+import { NAV } from "./nav-items";
 
 const CUSTOMER_ITEMS = [{ href: "/bookings", label: "Your bookings" }, ...ACCOUNT_ITEMS];
 
@@ -29,7 +29,7 @@ export function useSiteHeader() {
   }
 
   return {
-    items: NAV_ITEMS,
+    nav: NAV,
     currentHref: pathname,
     user,
     isLoading,

@@ -58,6 +58,7 @@ import type {
   PartnerVehicle,
   Payment,
   PaymentRecord,
+  PlatformEarnings,
   PlaceOption,
   Rates,
   RateTrip,
@@ -337,6 +338,8 @@ export interface AdminBookingGateway {
   listPayments(): Promise<AdminPayment[]>;
   /** Latest change first. */
   listDeposits(): Promise<AdminDeposit[]>;
+  /** What the platform earned, still has to pay and still has to get. */
+  getEarnings(): Promise<PlatformEarnings>;
 }
 
 export interface AdminSettingsGateway {

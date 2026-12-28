@@ -1,30 +1,43 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
-import { Badge, DataTable, EmptyState, Pagination, Price, StatCard } from "@car-rentals/ui";
+import type { PayeeView } from "@car-rentals/core";
+import { Badge, DataTable, EmptyState, Pagination, Price } from "@car-rentals/ui";
+import { PayeeTableView } from "@car-rentals/web-kit/views";
 import type { EarningsList } from "../hooks/use-earnings-page";
 
 /** Four columns only fit on a phone with less space between them. */
 const CELLS = { th: "px-2 sm:px-4", td: "px-2 sm:px-4" };
 
 type EarningsViewProps = EarningsList & {
+  /** Numbers and charts. */
+  money: ReactNode;
   /** Who keeps and pays what. */
   note: string;
   emptyNote: string;
+  /** What a partner pays to the drivers. */
+  drivers?: PayeeView[];
 };
 
-export function EarningsView({ note, emptyNote, next, paid, payouts, earnings, listRef, total, page, pageCount, pageSize, getPageHref }: EarningsViewProps) {
-  if (total === 0) {
+export function EarningsView({ money, note, emptyNote, drivers = [], payouts, earnings, listRef, total, page, pageCount, pageSize, getPageHref }: EarningsViewProps) {
+  if (total === 0 && drivers.length === 0) {
     return <EmptyState title="You haven't earned anything yet" description={emptyNote} />;
   }
   return (
     <>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <StatCard label="Next payout" value={next ? <Price amount={next.amount} /> : "Nothing yet"} hint={next ? `On ${next.payDate}` : "Finish a booking this week to earn"} />
-        <StatCard label="Paid so far" value={<Price amount={paid} />} hint="Sample payouts, no real money" />
-      </div>
+      {money}
       <p className="text-muted-foreground">{note}</p>
+      {drivers.length > 0 && (
+        <section aria-labelledby="drivers" className="flex flex-col gap-4">
+          <h2 id="drivers" className="text-h3">
+            Pay for your drivers
+          </h2>
+          <p className="text-muted-foreground">A trip counts for the driver as soon as it is finished, even if the customer hasn&apos;t paid yet.</p>
+          <PayeeTableView caption="Pay for your drivers" who="Driver" payees={drivers} />
+        </section>
+      )}
       <section aria-labelledby="payouts" className="flex flex-col gap-4">
         <h2 id="payouts" className="text-h3">
-          Payouts
+          Payouts to you
         </h2>
         <DataTable
           caption="Payouts"

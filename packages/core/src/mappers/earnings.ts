@@ -1,6 +1,7 @@
 import type { DriverEarnings, Earning, EarningAmounts, Earnings, Payout } from "@car-rentals/contracts";
 import { formatDate } from "./date";
 import { paiseToRupees } from "./money";
+import { toDriverMoney, toPartnerMoney, toPayeeView, type MoneySummaryView, type PayeeView } from "./money-summary";
 import type { PriceView } from "./price";
 import { MODE_LABELS, type StateView } from "./state";
 
@@ -12,16 +13,12 @@ const PAYOUT_STATE_VIEWS: Record<Payout["state"], StateView> = {
 export type PayoutView = { id: string; week: string; payDate: string; amount: number; state: StateView };
 export type EarningView = { bookingId: string; modeLabel: string; car: string; date: string; amount: number };
 
-export type EarningsView = {
-  /** e.g. "20%". */
-  fee: string;
-  /** The payout that comes next. */
-  next?: PayoutView;
-  /** Rupees, paid so far. */
-  paid: number;
-  payouts: PayoutView[];
-  earnings: EarningView[];
-};
+/** The same for partners and drivers. */
+type EarningsLists = { payouts: PayoutView[]; earnings: EarningView[] };
+/** `fee`: the part the platform keeps, e.g. "20%". `drivers`: what the partner pays to each of them. */
+export type EarningsView = EarningsLists & { fee: string; money: MoneySummaryView; drivers: PayeeView[] };
+/** `share`: the driver's part of what the partner gets, e.g. "40%". */
+export type DriverEarningsView = EarningsLists & { share: string; money: MoneySummaryView };
 
 export function toPayoutView({ id, range, payAt, amountPaise, state }: Payout): PayoutView {
   // The end is the first moment of the next week.
@@ -43,24 +40,23 @@ const toEarningView = ({ bookingId, mode, vehicle, earnedAt, amountPaise }: Omit
   amount: paiseToRupees(amountPaise),
 });
 
-function toMoneyView({ earnings, payouts }: Pick<DriverEarnings, "earnings" | "payouts">) {
-  // Payouts are newest first, so the last planned one comes next.
-  const next = payouts.findLast((p) => p.state === "PLANNED");
-  const paidPaise = payouts.filter((p) => p.state === "PAID").reduce((sum, p) => sum + p.amountPaise, 0);
-  return {
-    next: next && toPayoutView(next),
-    paid: paiseToRupees(paidPaise),
-    payouts: payouts.map(toPayoutView),
-    earnings: earnings.map(toEarningView),
-  };
-}
+const toLists = ({ earnings, payouts }: Pick<DriverEarnings, "earnings" | "payouts">): EarningsLists => ({
+  payouts: payouts.map(toPayoutView),
+  earnings: earnings.map(toEarningView),
+});
 
-export const toEarningsView = ({ feeBps, ...money }: Earnings): EarningsView => ({ fee: `${feeBps / 100}%`, ...toMoneyView(money) });
+export const toEarningsView = (earnings: Earnings): EarningsView => ({
+  ...toLists(earnings),
+  fee: `${earnings.feeBps / 100}%`,
+  money: toPartnerMoney(earnings),
+  drivers: earnings.drivers.map(toPayeeView),
+});
 
-/** `share`: the driver's part of what the partner gets, e.g. "40%". */
-export type DriverEarningsView = Omit<EarningsView, "fee"> & { share: string };
-
-export const toDriverEarningsView = ({ shareBps, ...money }: DriverEarnings): DriverEarningsView => ({ share: `${shareBps / 100}%`, ...toMoneyView(money) });
+export const toDriverEarningsView = (earnings: DriverEarnings): DriverEarningsView => ({
+  ...toLists(earnings),
+  share: `${earnings.shareBps / 100}%`,
+  money: toDriverMoney(earnings),
+});
 
 /** How the amount for one booking is made up. */
 export function toEarningBreakdown({ basePaise, feePaise, extraChargesPaise, amountPaise }: EarningAmounts): PriceView {

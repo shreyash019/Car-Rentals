@@ -224,9 +224,11 @@ describe("the account of a driver", () => {
   });
 
   it("shows weekly earnings", async () => {
-    const { share, earnings, paid, payouts } = await asDriver().driverTrips.getEarnings();
+    const { share, earnings, money, payouts } = await asDriver().driverTrips.getEarnings();
     expect(share).toBe("40%");
-    expect(earnings).toMatchObject([{ bookingId: "booking-7", modeLabel: "Cab" }]);
-    expect(paid + (payouts[0]?.amount ?? 0)).toBeGreaterThan(0);
+    expect(earnings).toContainEqual(expect.objectContaining({ bookingId: "booking-7", modeLabel: "Cab" }));
+    const paidOut = payouts.reduce((sum, p) => sum + p.amount, 0);
+    expect(money.cards[0]?.amount).toBeCloseTo(paidOut);
+    expect(paidOut).toBeGreaterThan(0);
   });
 });

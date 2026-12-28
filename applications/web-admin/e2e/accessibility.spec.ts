@@ -14,6 +14,7 @@ const ADMIN_PAGES = [
   "/admin/vehicles/vehicle-1",
   "/admin/bookings",
   "/admin/bookings/booking-3",
+  "/admin/earnings",
   "/admin/payments",
   "/admin/deposits",
   "/admin/pricing",

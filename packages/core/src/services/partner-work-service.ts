@@ -2,7 +2,7 @@ import type { CheckSubject, PartnerBooking } from "@car-rentals/contracts";
 import type { Gateways } from "../gateways";
 import { toCheckView } from "../mappers/check";
 import { formatDateTime, utcToLocal } from "../mappers/date";
-import { toEarningsView, type EarningsView, type PayoutView } from "../mappers/earnings";
+import { toEarningsView, type EarningsView } from "../mappers/earnings";
 import {
   toPartnerBookingDetailsView,
   toPartnerBookingView,
@@ -26,7 +26,6 @@ export type PartnerDashboardView = {
   today: PartnerBookingView[];
   cars: { listed: number; all: number };
   drivers: { online: number; all: number };
-  nextPayout?: PayoutView;
 };
 
 type WorkGateways = Pick<Gateways, "fleet" | "partner" | "partnerVehicles" | "partnerDrivers" | "partnerWork">;
@@ -51,12 +50,11 @@ export function createPartnerWorkService({ fleet, partner, partnerVehicles, part
       return toEarningsView(await partnerWork.getEarnings());
     },
     async getDashboard(): Promise<PartnerDashboardView> {
-      const [account, cars, drivers, bookings, earnings, centres] = await Promise.all([
+      const [account, cars, drivers, bookings, centres] = await Promise.all([
         partner.getAccount(),
         partnerVehicles.listVehicles(),
         partnerDrivers.listDrivers(),
         partnerWork.listBookings(),
-        partnerWork.getEarnings(),
         fleet.listCentres(),
       ]);
 
@@ -93,7 +91,6 @@ export function createPartnerWorkService({ fleet, partner, partnerVehicles, part
           .sort((a, b) => a.startsAt.localeCompare(b.startsAt)),
         cars: { listed: canBeBooked ? cars.filter(({ vehicle }) => vehicle.state === "APPROVED").length : 0, all: cars.length },
         drivers: { online: drivers.filter(({ driver }) => driver.isOnline).length, all: drivers.length },
-        nextPayout: toEarningsView(earnings).next,
       };
     },
   };

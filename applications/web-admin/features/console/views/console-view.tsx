@@ -10,7 +10,7 @@ import {
   ZoneLink,
   buttonVariants,
 } from "@car-rentals/ui";
-import { AccountMenuView } from "@car-rentals/web-kit/views";
+import { AccountMenuView, ConsoleFooterView } from "@car-rentals/web-kit/views";
 import type { ConsoleFrame } from "../hooks/use-console";
 
 export function ConsoleView({ sections, area, badge, home, currentHref, user, accountItems, onLogout, children }: ConsoleFrame & { children: ReactNode }) {
@@ -21,13 +21,11 @@ export function ConsoleView({ sections, area, badge, home, currentHref, user, ac
       currentHref={currentHref}
       brand={
         <Link href={home.href} className="shrink-0 rounded-control" aria-label={`${BRAND.name} ${home.label}`}>
-          <Logo />
+          <Logo variant="compact" />
         </Link>
       }
       badge={
-        <Badge tone="area" className="hidden sm:inline-flex">
-          {badge}
-        </Badge>
+        <Badge tone="area">{badge}</Badge>
       }
       actions={
         <>
@@ -35,6 +33,7 @@ export function ConsoleView({ sections, area, badge, home, currentHref, user, ac
           {user && <AccountMenuView user={user} items={accountItems} onLogout={onLogout} />}
         </>
       }
+      footer={<ConsoleFooterView />}
       classNames={{ main: "stack" }}
     >
       {children}

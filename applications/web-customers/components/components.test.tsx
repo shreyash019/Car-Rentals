@@ -35,7 +35,9 @@ it("groups all pages in the footer", () => {
       .getAllByRole("link")
       .map((link) => link.getAttribute("href"));
   expect(links("Travel")).toEqual(["/cab", "/hourly", "/self-drive", "/offers"]);
-  expect(links("Company")).toEqual(["/pricing", "/centres", "/help"]);
+  expect(links("Prices and help")).toEqual(["/pricing", "/centres", "/help"]);
   expect(links("Legal")).toEqual(["/cancellation-policy", "/terms", "/privacy"]);
   expect(links("Partners")).toEqual(["/providers", "/login?next=%2Fproviders%2Fdashboard", "/login?next=%2Fproviders%2Fdriver"]);
+  expect(screen.getByText("Need help with a booking?")).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Your bookings" }).getAttribute("href")).toBe("/bookings");
 });

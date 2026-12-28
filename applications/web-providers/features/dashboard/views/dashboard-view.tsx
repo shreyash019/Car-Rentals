@@ -1,15 +1,17 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { Alert, EmptyState, Price, StatCard, buttonVariants } from "@car-rentals/ui";
+import { Alert, EmptyState, StatCard, buttonVariants } from "@car-rentals/ui";
 import type { DashboardState } from "../hooks/use-dashboard";
 
 type DashboardViewProps = Omit<DashboardState, "status" | "today"> & {
   todayCount: number;
+  /** What is earned, to pay and pending. */
+  money: ReactNode;
   /** Today's bookings. */
   children: ReactNode;
 };
 
-export function DashboardView({ alerts, cars, drivers, nextPayout, todayCount, children }: DashboardViewProps) {
+export function DashboardView({ alerts, cars, drivers, todayCount, money, children }: DashboardViewProps) {
   return (
     <>
       {alerts.length > 0 && (
@@ -30,12 +32,12 @@ export function DashboardView({ alerts, cars, drivers, nextPayout, todayCount, c
           ))}
         </section>
       )}
-      <section aria-label="Numbers" className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+      <section aria-label="Numbers" className="grid grid-cols-2 gap-4 md:grid-cols-3">
         <StatCard label="Bookings today" value={todayCount} />
         <StatCard label="Cars customers can book" value={`${cars.listed} of ${cars.all}`} />
-        <StatCard label="Drivers online" value={`${drivers.online} of ${drivers.all}`} />
-        <StatCard label="Next payout" value={nextPayout ? <Price amount={nextPayout.amount} /> : "Nothing yet"} hint={nextPayout && `On ${nextPayout.payDate}`} />
+        <StatCard className="max-md:col-span-2" label="Drivers online" value={`${drivers.online} of ${drivers.all}`} />
       </section>
+      {money}
       <section aria-labelledby="today" className="flex max-w-3xl flex-col gap-4">
         <h2 id="today" className="text-h3">
           Today

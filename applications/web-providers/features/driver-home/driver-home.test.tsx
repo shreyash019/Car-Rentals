@@ -66,7 +66,7 @@ describe("start page of a driver", () => {
     const accept = vi.spyOn(services.driverTrips, "accept").mockResolvedValue(undefined as never);
     show({ request: request(60) });
     expect(await screen.findByText(/^Answer within (60|59) s$/)).toBeTruthy();
-    expect(screen.getByRole("status").textContent).toBe("New trip request");
+    expect(screen.getAllByRole("status").map((status) => status.textContent)).toContain("New trip request");
     await userEvent.click(screen.getByRole("button", { name: "Accept" }));
     await waitFor(() => expect(address()).toBe("/driver/trips/booking-99"));
     expect(accept).toHaveBeenCalledWith("booking-99");

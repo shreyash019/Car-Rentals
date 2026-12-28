@@ -14,18 +14,18 @@ export function LogoMark({ className, ...props }: SVGProps<SVGSVGElement>) {
 }
 
 export type LogoProps = Omit<HTMLAttributes<HTMLSpanElement>, "children"> & {
-  /** "full" = mark and name (headers). "mark" = the mark only. Default "full". */
-  variant?: "full" | "mark";
+  /** "full" = mark and name (headers). "compact" = the name only from 640px. "mark" = the mark only. Default "full". */
+  variant?: "full" | "compact" | "mark";
 };
 
 /** Brand logo. The name takes the text color around it, so it works on light and dark. */
 export function Logo({ variant = "full", className, ...props }: LogoProps) {
   return (
     <span className={cn("flex h-8 w-fit shrink-0 items-center gap-2", className)} {...props}>
-      {variant === "full" ? (
+      {variant !== "mark" ? (
         <>
           <LogoMark aria-hidden="true" className="h-full w-auto" />
-          <span className="font-display text-h3 leading-none font-bold tracking-tight whitespace-nowrap">{BRAND.name}</span>
+          <span className={cn("font-display text-h3 leading-none font-bold tracking-tight whitespace-nowrap", variant === "compact" && "max-sm:sr-only")}>{BRAND.name}</span>
         </>
       ) : (
         <LogoMark role="img" aria-label={BRAND.name} className="h-full w-auto" />

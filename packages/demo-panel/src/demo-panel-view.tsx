@@ -1,11 +1,12 @@
 import { Button, Drawer, Select, Switch, TriggerButton } from "@car-rentals/ui";
 import { CAR_RETURN_OPTIONS, DRIVER_OPTIONS, PAYMENT_OPTIONS, TRIP_END_OPTIONS, type DemoPanelState } from "./use-demo-panel";
 
-/** Note at the top of every page, with a button that opens the demo controls. */
+/** Note at the end of every page, below the footer, with a button that opens the demo controls. */
 export function DemoPanelView({ panel }: { panel?: DemoPanelState }) {
   return (
     <aside aria-label="Demo" className="tone-warning-subtle relative print:hidden">
-      <div className="page-container flex min-h-10 items-center justify-between gap-4 py-1 text-caption">
+      <div className="page-container flex min-h-10 items-center justify-between gap-4 py-1 text-caption sm:justify-start">
+        {/* On the left, because messages come up on the right. */}
         <p>Demo: sample data, no real bookings or payments.</p>
         <Drawer
           title="Demo controls"

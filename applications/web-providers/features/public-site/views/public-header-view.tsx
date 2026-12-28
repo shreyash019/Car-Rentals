@@ -10,13 +10,11 @@ export function PublicHeaderView({ user, isLoading, accountItems, onLogout }: Pu
       area="partner"
       brand={
         <Link href="/" className="shrink-0 rounded-control" aria-label={`${BRAND.name} home`}>
-          <Logo />
+          <Logo variant="compact" />
         </Link>
       }
       badge={
-        <Badge tone="area" className="hidden sm:inline-flex">
-          Partners
-        </Badge>
+        <Badge tone="area">Partners</Badge>
       }
       actions={
         <>

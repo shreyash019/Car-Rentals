@@ -1,5 +1,6 @@
 import type { ReasonForm } from "../forms/admin";
 import type { AdminBookingGateway, FleetGateway } from "../gateways";
+import { toPlatformEarningsView, type PlatformEarningsView } from "../mappers/money-summary";
 import {
   toAdminBookingDetailsView,
   toAdminBookingRow,
@@ -22,6 +23,7 @@ export function createAdminBookingService(gateway: AdminBookingGateway, fleet: F
       toAdminBookingDetailsView(await gateway.cancelBooking(bookingId, { reason }, `admin-cancel-${bookingId}`)),
     listPayments: async (): Promise<AdminMoneyRow[]> => (await gateway.listPayments()).map(toAdminPaymentRow),
     listDeposits: async (): Promise<AdminMoneyRow[]> => (await gateway.listDeposits()).map(toAdminDepositRow),
+    getEarnings: async (): Promise<PlatformEarningsView> => toPlatformEarningsView(await gateway.getEarnings()),
   };
 }
 export type AdminBookingService = ReturnType<typeof createAdminBookingService>;

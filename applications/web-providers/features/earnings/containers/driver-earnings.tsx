@@ -1,6 +1,6 @@
 "use client";
 
-import { ListSkeleton, LoadError } from "@car-rentals/web-kit/views";
+import { ListSkeleton, LoadError, MoneySummaryView } from "@car-rentals/web-kit/views";
 import { useDriverEarnings } from "../hooks/use-earnings";
 import { EarningsView } from "../views/earnings-view";
 
@@ -11,6 +11,7 @@ export function DriverEarnings() {
   return (
     <EarningsView
       {...earnings.list}
+      money={<MoneySummaryView money={earnings.data.money} />}
       emptyNote="A trip counts as soon as you finish it. Your partner pays every Monday for the week before."
       note={`You get ${earnings.data.share} of what your partner earns with a trip. Your partner pays you.`}
     />

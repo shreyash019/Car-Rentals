@@ -3,7 +3,12 @@ import Link from "next/link";
 import { Card, EmptyState, StatCard } from "@car-rentals/ui";
 import type { OverviewState } from "../hooks/use-overview";
 
-export function OverviewView({ numbers, todo, history }: Omit<OverviewState, "status">) {
+type OverviewViewProps = Omit<OverviewState, "status"> & {
+  /** What is earned, to pay and pending. */
+  money: ReactNode;
+};
+
+export function OverviewView({ numbers, todo, history, money }: OverviewViewProps) {
   return (
     <>
       <section aria-label="Numbers" className="grid grid-cols-2 gap-4 xl:grid-cols-4">
@@ -37,6 +42,7 @@ export function OverviewView({ numbers, todo, history }: Omit<OverviewState, "st
           </Card>
         </section>
       </div>
+      {money}
     </>
   );
 }

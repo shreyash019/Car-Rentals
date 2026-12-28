@@ -16,6 +16,7 @@ import {
   IdSchema,
   OfferInputSchema,
   OfferSchema,
+  PlatformEarningsSchema,
   RatesSchema,
   SaveRatesSchema,
   SetBlockedSchema,
@@ -35,6 +36,7 @@ import { findChanges, requireAdmin, writeAudit } from "../audit";
 import { once, type Backend } from "../backend";
 import { documentsOf, isWaiting, reviewCheck } from "../checks";
 import type { Database } from "../database";
+import { toPlatformEarnings } from "../earnings";
 import { fail } from "../errors";
 import { findLicence, reviewLicence } from "../licence";
 import { cancelBooking, findBooking, findDeposit, nextId, saveBooking, setOffline } from "../lifecycle";
@@ -250,6 +252,11 @@ export function createAdminBookingGateway(backend: Backend): AdminBookingGateway
           const booking = findBooking(db, deposit.bookingId);
           return { deposit, customer: customerOf(db, booking), vehicle: vehicleOf(db, booking) ?? fail("INTERNAL_ERROR", "A deposit without a car") };
         });
+      }),
+    getEarnings: () =>
+      backend.request(nothing, PlatformEarningsSchema, (_, ctx) => {
+        requireAdmin(ctx);
+        return toPlatformEarnings(ctx.db, ctx.now);
       }),
   };
 }

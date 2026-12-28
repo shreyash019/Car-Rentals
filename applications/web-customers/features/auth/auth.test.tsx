@@ -1,14 +1,12 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { address, renderAt } from "@car-rentals/web-kit/testing";
 import { services } from "@/lib/services";
 import { ForgotPassword, Login, Register, RequireLogin, Verify } from ".";
-import { LoginView } from "./views/login-view";
 
 const SAMPLE = { email: "priya@example.com", password: "Demo@1234" };
 const type = async (label: string | RegExp, text: string) => userEvent.type(await screen.findByLabelText(label), text);
-const field = <T extends string>(name: T) => ({ name, onChange: async () => {}, onBlur: async () => {}, ref() {} });
 const click = (name: string) => userEvent.click(screen.getByRole("button", { name }));
 
 beforeEach(() => services.session.logout());
@@ -64,9 +62,22 @@ describe("log in", () => {
     await waitFor(() => expect(address()).toBe(to));
   });
 
-  it("says which account a page needs", async () => {
-    renderAt("/login?next=%2Fproviders%2Fdriver", <Login />);
-    expect(await screen.findByText(/use a driver account/)).toBeTruthy();
+  it.each([
+    ["/login", "Log in", ["Create an account", "Partner log in", "Driver log in"]],
+    ["/login?next=%2Fproviders%2Fdashboard", "Partner log in", ["Become a partner", "Customer log in"]],
+    ["/login?next=%2Fproviders%2Fdriver", "Driver log in", ["Customer log in"]],
+    ["/login?next=%2Fadmin", "Staff log in", []],
+    ["/login?next=%2Fadmin%2Fcentre-desk", "Staff log in", []],
+  ])("%s has the title and links for its people", async (from, title, links) => {
+    renderAt(from, <Login />);
+    expect(await screen.findByRole("heading", { level: 1, name: title })).toBeTruthy();
+    expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual(["Forgot your password?", ...links]);
+  });
+
+  it("doesn't show customers the way in for staff", async () => {
+    renderAt("/login", <Login />);
+    await screen.findByLabelText(/^Email/);
+    expect(screen.queryByText(/staff|admin/i)).toBeNull();
   });
 
   it("lets someone with the wrong account use another one", async () => {
@@ -77,23 +88,6 @@ describe("log in", () => {
     await click("Use another account");
     expect(await screen.findByLabelText(/^Email/)).toBeTruthy();
     expect(await services.session.getUser()).toBeNull();
-  });
-
-  it("logs in as a sample person with one click", async () => {
-    const onUseSample = vi.fn();
-    const form = { fields: { email: field("email"), password: field("password") }, errors: { email: undefined, password: undefined }, isBusy: false, formError: null, isPasswordVisible: false, onTogglePassword() {}, onSubmit: async () => {} };
-    render(
-      <LoginView
-        pageRole="CUSTOMER"
-        samples={[{ label: "Partner: Asha", email: "partner1@example.com", password: "Demo@1234" }]}
-        onUseSample={onUseSample}
-        registerHref="/register"
-        forgotPasswordHref="/forgot-password"
-        form={form}
-      />,
-    );
-    await click("Partner: Asha");
-    expect(onUseSample).toHaveBeenCalledWith({ email: "partner1@example.com", password: "Demo@1234" });
   });
 });
 

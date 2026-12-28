@@ -25,14 +25,17 @@ export type ConsoleLayoutProps = {
   actions?: ReactNode;
   /** Small screens: a menu button (default), or a bar at the bottom for up to 5 pages. */
   smallScreenNav?: "menu" | "bottom";
+  /** Under every page, e.g. <AppFooter />. Not shown together with the bar at the bottom. */
+  footer?: ReactNode;
   children: ReactNode;
   className?: string;
   classNames?: Partial<Record<"root" | "sidebar" | "main", string>>;
 };
 
 /** Page frame for the partner and admin apps: sidebar on large screens, a menu drawer or a bottom bar on small ones. */
-export function ConsoleLayout({ sections, currentHref, area, brand, badge, actions, smallScreenNav = "menu", children, className, classNames = {} }: ConsoleLayoutProps) {
+export function ConsoleLayout({ sections, currentHref, area, brand, badge, actions, smallScreenNav = "menu", footer, children, className, classNames = {} }: ConsoleLayoutProps) {
   const hasMenu = sections.length > 0;
+  const hasBottomNav = smallScreenNav === "bottom" && hasMenu;
   const areaClass = area && AREA_CLASS[area];
   return (
     <div className={cn("flex min-w-0 flex-1 flex-col", areaClass, className, classNames.root)}>
@@ -63,7 +66,8 @@ export function ConsoleLayout({ sections, currentHref, area, brand, badge, actio
         )}
         <main className={cn("min-w-0 flex-1", classNames.main)}>{children}</main>
       </div>
-      {smallScreenNav === "bottom" && hasMenu && (
+      {footer && <div className={cn(hasBottomNav && "hidden lg:block")}>{footer}</div>}
+      {hasBottomNav && (
         <BottomNav items={sections.flatMap((s) => s.items)} currentHref={currentHref} className="lg:hidden" />
       )}
     </div>

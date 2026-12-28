@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { toLoginHref, toPageAfterLogin, toPageRole, toStartPage } from "./areas";
+import { toLoginDoor, toLoginHref, toPageAfterLogin, toPageRole, toStartPage } from "./areas";
 
 describe("whose page it is", () => {
   it.each([
@@ -34,6 +34,12 @@ describe("the page after the login", () => {
     ["DRIVER", "/providers/dashboard", "/providers/driver"],
     ["CUSTOMER", "/providers/dashboard", "/"],
   ] as const)("%s who asked for %s gets %s", (role, next, page) => expect(toPageAfterLogin(role, next)).toBe(page));
+
+  it("gives every role a door to the login", () => {
+    expect(toLoginDoor("CUSTOMER")).toBe("/login");
+    expect(toLoginDoor("DRIVER")).toBe("/login?next=%2Fproviders%2Fdriver");
+    expect(toLoginDoor("ADMIN")).toBe("/login?next=%2Fadmin");
+  });
 
   it("is part of the link to the login", () => {
     expect(toLoginHref("providers", "/vehicles")).toBe("/login?next=%2Fproviders%2Fvehicles");

@@ -38,6 +38,7 @@ export function describeAdminContract(setUp: () => ContractSetup & { logIn: (rol
       cancelBooking: adminBookings.cancelBooking("booking-1", { reason: REASON }, "key"),
       listPayments: adminBookings.listPayments(),
       listDeposits: adminBookings.listDeposits(),
+      getEarnings: adminBookings.getEarnings(),
       saveRates: adminSettings.saveRates(rates),
       saveCentre: adminSettings.saveCentre(centre.id, { name: centre.name, address: centre.address, phone: "+915550001111", opensAt: "08:00", closesAt: "20:00" }),
       endOffer: adminSettings.endOffer("offer-1"),

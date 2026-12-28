@@ -27,7 +27,7 @@ Three Next.js apps that work as one website: the customer app forwards `/provide
 | `packages/core` | Business steps and gateway interfaces, without React |
 | `packages/mock-backend` | Sample data and a pretend backend, saved in your browser |
 | `packages/web-kit` | Hooks, views and test helpers that all apps share |
-| `packages/demo-panel` | "Demo controls" at the top of every page |
+| `packages/demo-panel` | "Demo controls" at the end of every page, below the footer |
 
 Data always takes the same way, so each part can change without the others. ESLint checks this.
 
@@ -52,8 +52,9 @@ task dev
 
 Open http://localhost:3001. Changes to an app or to the shared package show up without a restart.
 
-**Sample login:** there is one login for every role, at `/login`. It has a button for each sample person, and the
-code page shows the code to use. Never type a real password.
+**Sample login:** there is one login for every role, at `/login`. To try a sample person, choose one
+in the demo controls, or type their email with the password `Demo@1234`. The code page shows the code to use. Never
+type a real password.
 
 **Demo users**, under "Use the site as" in the demo controls:
 

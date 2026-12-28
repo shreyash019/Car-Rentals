@@ -41,6 +41,7 @@ export * from "./services/notification-service";
 export * from "./forms/partner";
 export * from "./mappers/check";
 export * from "./mappers/earnings";
+export * from "./mappers/money-summary";
 export * from "./mappers/partner-booking";
 export * from "./services/partner-service";
 export * from "./services/partner-car-service";

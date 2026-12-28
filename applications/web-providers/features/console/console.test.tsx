@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { site } from "@car-rentals/web-kit";
@@ -20,6 +20,9 @@ describe("partner pages", () => {
     expect(await screen.findByText("secret page")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Cars" }).getAttribute("aria-current")).toBe("page");
     expect(screen.getByRole("button", { name: /Asha/ })).toBeTruthy();
+    // Whose pages these are, and the way to the customer site.
+    expect(screen.getByText("Partners")).toBeTruthy();
+    expect(within(screen.getByRole("contentinfo")).getByRole("link", { name: "Help" }).getAttribute("href")).toBe("/help");
   });
 
   it("open while the business is being checked", async () => {

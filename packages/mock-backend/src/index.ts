@@ -24,7 +24,6 @@ export type { DemoControls, DemoSnapshot, TripDemo } from "./demo";
 export type { DemoSettings } from "./database";
 export { createMemoryStore } from "./database";
 export { SAMPLE_LOGIN } from "./gateways/session";
-export { SAMPLE_ACCOUNTS } from "./sample-accounts";
 
 function createGateways(backend: Backend): Gateways {
   return {

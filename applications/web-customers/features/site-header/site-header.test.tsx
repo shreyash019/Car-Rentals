@@ -34,4 +34,13 @@ describe("site header", () => {
     await waitFor(() => expect(address()).toBe("/"));
     expect(await services.session.getUser()).toBeNull();
   });
+
+  it("leads partners to their own pages", async () => {
+    await services.session.login({ email: "partner1@example.com", password: "Demo@1234" });
+    renderAt("/", <SiteHeader />);
+    await userEvent.click(await screen.findByRole("button", { name: /Asha/ }));
+    expect(screen.queryByRole("menuitem", { name: "Your bookings" })).toBeNull();
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Go to your dashboard" }));
+    expect(address()).toBe("/providers/dashboard");
+  });
 });

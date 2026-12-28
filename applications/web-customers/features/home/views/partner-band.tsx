@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { ZoneLink, buttonVariants } from "@car-rentals/ui";
 
 /** The one dark section of the page. */
@@ -13,9 +14,9 @@ export function PartnerBand({ photo }: { photo: ReactNode }) {
             <ZoneLink zone="providers" href="/" className={buttonVariants({ size: "lg", variant: "secondary" })}>
               List your cars
             </ZoneLink>
-            <ZoneLink zone="providers" href="/login" className="font-medium underline underline-offset-4">
+            <Link href="/login?next=%2Fproviders%2Fdashboard" className="font-medium underline underline-offset-4">
               Partner log in
-            </ZoneLink>
+            </Link>
           </div>
         </div>
         <div className="relative aspect-video overflow-hidden rounded-card lg:aspect-auto lg:h-72">{photo}</div>

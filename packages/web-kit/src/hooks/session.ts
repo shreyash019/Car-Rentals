@@ -1,11 +1,14 @@
 import { useCallback } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import type { SessionService, SessionUserView } from "@car-rentals/core";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toUserError, type SessionService, type SessionUserView } from "@car-rentals/core";
+import { toast } from "@car-rentals/ui";
+import { toStartPage } from "./areas";
+import { site } from "./site";
 
 const SESSION_KEY = ["session"];
 
 /** Each app calls this once, with its own service. The hooks are the one place that knows who is logged in. */
-export function createSessionHooks(session: Pick<SessionService, "getUser">) {
+export function createSessionHooks(session: Pick<SessionService, "getUser" | "logout">) {
   function useSession() {
     const { data, isPending } = useQuery({ queryKey: SESSION_KEY, queryFn: () => session.getUser() });
     return { user: data ?? null, isLoading: isPending };
@@ -22,5 +25,33 @@ export function createSessionHooks(session: Pick<SessionService, "getUser">) {
       [queryClient],
     );
   }
-  return { useSession, useSetSession };
+
+  /** `logOut(onDone)`: what to do afterwards, e.g. open another page. */
+  function useLogout() {
+    const setSession = useSetSession();
+    const { mutate, isPending } = useMutation<void, Error, (() => void) | undefined>({
+      mutationFn: () => session.logout(),
+      onSuccess(_, onDone) {
+        setSession(null);
+        onDone?.();
+      },
+      onError: (error) => toast.error("We couldn't log you out", { description: toUserError(error).message }),
+    });
+    return { logOut: mutate, isLoggingOut: isPending };
+  }
+
+  /** For a page of another role. `loginHref` brings people back to it. Null while nobody is logged in. */
+  function useWrongAccount(loginHref: string) {
+    const { user } = useSession();
+    const { logOut, isLoggingOut } = useLogout();
+    if (!user) return null;
+    return {
+      name: user.name,
+      roleLabel: user.roleLabel,
+      startPage: toStartPage(user.role),
+      isLoggingOut,
+      onUseOtherAccount: () => logOut(() => site.open(loginHref)),
+    };
+  }
+  return { useSession, useSetSession, useLogout, useWrongAccount };
 }

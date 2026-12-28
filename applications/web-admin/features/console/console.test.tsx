@@ -1,7 +1,7 @@
-import { screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
-import { address, renderAt } from "@car-rentals/web-kit/testing";
+import { screen, waitFor } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { site } from "@car-rentals/web-kit";
+import { renderAt } from "@car-rentals/web-kit/testing";
 import { Login } from "@/features/auth";
 import { services } from "@/lib/services";
 import { Console } from ".";
@@ -21,7 +21,7 @@ describe("admin pages", () => {
   it("ask people to log in, and bring them back", async () => {
     await services.session.logout();
     show();
-    expect((await screen.findByRole("link", { name: "Log in" })).getAttribute("href")).toBe("/login?next=%2Fpartners%2Fverify%2Fpartner-5");
+    expect((await screen.findByRole("link", { name: "Log in" })).getAttribute("href")).toBe("/login?next=%2Fadmin%2Fpartners%2Fverify%2Fpartner-5");
     expect(screen.queryByText("secret page")).toBeNull();
     expect(screen.queryByRole("link", { name: "Checks" })).toBeNull();
   });
@@ -50,8 +50,8 @@ describe("the centre desk", () => {
   });
 
   it.each([
-    ["centre@example.com", show, "This page is for admins", "Go to Centre desk", "/centre-desk"],
-    ["admin@example.com", showDesk, "This page is for centre staff", "Go to Overview", "/"],
+    ["centre@example.com", show, "This page is for admins", "Go to the centre desk", "/admin/centre-desk"],
+    ["admin@example.com", showDesk, "This page is for centre staff", "Go to the overview", "/admin"],
   ])("shows %s the way to their own pages", async (email, open, title, link, href) => {
     await logIn(email);
     open();
@@ -61,17 +61,12 @@ describe("the centre desk", () => {
   });
 });
 
-describe("log in", () => {
-  it.each([
-    ["/login?next=%2Faudit", "admin@example.com", "/audit"],
-    ["/login?next=%2Faudit", "centre@example.com", "/centre-desk"],
-    ["/login?next=%2Fcentre-desk%2Fbooking-31%2Fhandover", "centre@example.com", "/centre-desk/booking-31/handover"],
-  ])("%s takes %s to %s", async (from, email, to) => {
-    await services.session.logout();
-    renderAt(from, <Login />);
-    await userEvent.type(await screen.findByLabelText(/Email/), email);
-    await userEvent.type(screen.getByLabelText(/^Password/), "Demo@1234");
-    await userEvent.click(screen.getByRole("button", { name: "Log in" }));
-    await expect.poll(address).toBe(to);
-  });
+it.each([
+  ["/login", "/login?next=%2Fadmin"],
+  ["/login?next=%2Faudit", "/login?next=%2Fadmin%2Faudit"],
+])("the old login page %s leads to %s", async (from, to) => {
+  // In a browser this leaves the page.
+  const replace = vi.spyOn(site, "replace").mockImplementation(() => {});
+  renderAt(from, <Login />);
+  await waitFor(() => expect(replace).toHaveBeenCalledWith(to));
 });

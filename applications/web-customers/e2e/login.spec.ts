@@ -3,7 +3,8 @@ import { expect, test, type Page } from "@playwright/test";
 async function logIn(page: Page) {
   await page.getByRole("banner").getByRole("link", { name: "Log in" }).click();
   await expect(page.getByLabel(/^Password/)).toHaveValue("");
-  await page.getByRole("button", { name: "Fill in a sample login" }).click();
+  await page.getByLabel(/^Email/).fill("priya@example.com");
+  await page.getByLabel(/^Password/).fill("Demo@1234");
   await page.locator("form").getByRole("button", { name: "Log in" }).click();
 }
 

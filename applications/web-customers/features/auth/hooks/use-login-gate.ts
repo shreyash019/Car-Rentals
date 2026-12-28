@@ -1,7 +1,12 @@
 import { useLoginLinks } from "./use-login-links";
-import { useSession } from "./use-session";
+import { useSession, useWrongAccount } from "./use-session";
 
+/** Who may see a page of a customer. The backend checks this again. */
 export function useLoginGate() {
   const { user, isLoading } = useSession();
-  return { status: isLoading ? "LOADING" : user ? "OPEN" : "LOGIN_NEEDED", ...useLoginLinks() } as const;
+  const links = useLoginLinks();
+  const wrongAccount = useWrongAccount(links.loginHref);
+  if (isLoading) return { status: "LOADING" } as const;
+  if (!user || !wrongAccount) return { status: "LOGIN_NEEDED", ...links } as const;
+  return user.role === "CUSTOMER" ? ({ status: "OPEN" } as const) : ({ status: "WRONG_ACCOUNT", account: wrongAccount } as const);
 }

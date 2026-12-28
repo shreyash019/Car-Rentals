@@ -14,7 +14,7 @@ export function DriverConsole({ children }: { children: ReactNode }) {
     <ConsoleView area="drivers" {...frame}>
       {gate.status === "LOADING" && <PanelSkeleton />}
       {gate.status === "LOGIN_NEEDED" && <DriverLoginNeededView loginHref={gate.loginHref} />}
-      {gate.status === "WRONG_ACCOUNT" && <WrongAccount needed="driver" />}
+      {gate.status === "WRONG_ACCOUNT" && <WrongAccount pagesFor="drivers" />}
       {gate.status === "OPEN" && children}
     </ConsoleView>
   );
@@ -23,7 +23,7 @@ export function DriverConsole({ children }: { children: ReactNode }) {
 /** The same frame before the address and the user are known. */
 export function DriverConsoleFallback() {
   return (
-    <ConsoleView area="drivers" sections={DRIVER_SECTIONS} currentHref="" user={null} onLogout={() => {}}>
+    <ConsoleView area="drivers" sections={DRIVER_SECTIONS} currentHref="" user={null} accountItems={[]} onLogout={() => {}}>
       <PanelSkeleton />
     </ConsoleView>
   );

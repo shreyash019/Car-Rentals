@@ -109,11 +109,10 @@ test("a rental earns money for the partner when it is finished", async ({ page }
 test("customers are kept out, and the way back works after the login", async ({ page }) => {
   await page.goto("/providers/drivers");
   await page.getByRole("main").getByRole("link", { name: "Log in" }).click();
-  await page.getByRole("button", { name: "Fill in a sample login" }).click();
-  await page.locator("form").getByRole("button", { name: "Log in" }).click();
+  await page.getByRole("button", { name: "Partner: Asha" }).click();
   await expect(page.getByRole("link", { name: "Arjun Das" })).toBeVisible();
   await actAs(page, "Customer: Priya Sharma");
   await expect(page.getByText("You're logged in as Priya Sharma")).toBeVisible();
-  await page.getByRole("button", { name: "Log out" }).click();
-  await expect(page.getByRole("heading", { name: "Partner log in" })).toBeVisible();
+  await page.getByRole("button", { name: "Use another account" }).click();
+  await expect(page.getByText(/use a partner account/)).toBeVisible();
 });

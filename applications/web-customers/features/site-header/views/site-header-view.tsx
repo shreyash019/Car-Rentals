@@ -2,13 +2,9 @@ import Link from "next/link";
 import {
   AppHeader,
   BRAND,
-  Badge,
   Drawer,
-  DropdownMenu,
   Logo,
   MenuIcon,
-  MenuItem,
-  MenuSection,
   SideNav,
   Skeleton,
   ThemeToggle,
@@ -16,6 +12,7 @@ import {
   ZoneLink,
   buttonVariants,
 } from "@car-rentals/ui";
+import { AccountMenuView, type AccountMenuItem } from "@car-rentals/web-kit/views";
 
 export type SiteHeaderViewProps = {
   items: { href: string; label: string }[];
@@ -23,15 +20,13 @@ export type SiteHeaderViewProps = {
   user: { name: string; firstName: string; roleLabel: string } | null;
   isLoading: boolean;
   loginHref: string;
-  /** A trip the customer still has to follow or pay for. */
-  tripLink?: { href: string; label: string };
   /** Messages that weren't read yet. */
   newCount?: number;
-  accountItems: { href: string; label: string }[];
+  accountItems: AccountMenuItem[];
   onLogout: () => void;
 };
 
-export function SiteHeaderView({ items, currentHref, user, isLoading, loginHref, tripLink, newCount = 0, accountItems, onLogout }: SiteHeaderViewProps) {
+export function SiteHeaderView({ items, currentHref, user, isLoading, loginHref, newCount, accountItems, onLogout }: SiteHeaderViewProps) {
   return (
     <AppHeader
       sticky
@@ -58,30 +53,7 @@ export function SiteHeaderView({ items, currentHref, user, isLoading, loginHref,
           {isLoading ? (
             <Skeleton className="h-8 w-20" />
           ) : user ? (
-            <DropdownMenu
-              label="Your account"
-              trigger={
-                <TriggerButton variant="outline" size="sm" className="max-w-40">
-                  <span className="truncate">{user.firstName}</span>
-                  {newCount > 0 && (
-                    <Badge tone="primary">
-                      {newCount}
-                      <span className="sr-only"> new messages</span>
-                    </Badge>
-                  )}
-                </TriggerButton>
-              }
-            >
-              <MenuSection title={`${user.name} · ${user.roleLabel}`}>
-                {tripLink && <MenuItem href={tripLink.href}>{tripLink.label}</MenuItem>}
-                {accountItems.map(({ href, label }) => (
-                  <MenuItem key={href} href={href}>
-                    {label}
-                  </MenuItem>
-                ))}
-                <MenuItem onAction={onLogout}>Log out</MenuItem>
-              </MenuSection>
-            </DropdownMenu>
+            <AccountMenuView user={user} items={accountItems} newCount={newCount} onLogout={onLogout} />
           ) : (
             <Link href={loginHref} className={buttonVariants({ size: "sm" })}>
               Log in

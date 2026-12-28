@@ -16,8 +16,11 @@ const badgeVariants = cva(
       info: "tone-info-subtle",
       callout: "tone-callout-subtle",
       rating: "tone-rating",
+      deep: "tone-deep-subtle",
+      sky: "tone-sky",
+      /** Color of the area around it. */
+      area: "tone-area",
     },
-
     },
     defaultVariants: { tone: "neutral" },
   },

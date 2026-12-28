@@ -37,5 +37,5 @@ it("groups all pages in the footer", () => {
   expect(links("Travel")).toEqual(["/cab", "/hourly", "/self-drive", "/offers"]);
   expect(links("Company")).toEqual(["/pricing", "/centres", "/help"]);
   expect(links("Legal")).toEqual(["/cancellation-policy", "/terms", "/privacy"]);
-  expect(links("Partners")).toEqual(["/providers", "/providers/login", "/providers/login?next=%2Fdriver"]);
+  expect(links("Partners")).toEqual(["/providers", "/login?next=%2Fproviders%2Fdashboard", "/login?next=%2Fproviders%2Fdriver"]);
 });

@@ -1,6 +1,13 @@
 "use client";
 
-import { createSessionHooks } from "@car-rentals/web-kit";
+import { createSessionHooks, site } from "@car-rentals/web-kit";
 import { services } from "@/lib/services";
 
-export const { useSession, useSetSession } = createSessionHooks(services.session);
+const hooks = createSessionHooks(services.session);
+export const { useSession, useWrongAccount } = hooks;
+
+/** Leaves this app: the login is on the customer site. */
+export function useLogout() {
+  const { logOut, isLoggingOut } = hooks.useLogout();
+  return { onLogout: () => logOut(() => site.open("/login")), isLoggingOut };
+}

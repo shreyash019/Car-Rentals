@@ -136,7 +136,7 @@ const VEHICLES: Vehicle[] = CARS.map(([name, type, seats, fuel, transmission, da
   ...(CAR_STATES[i] === "REJECTED" && { rejectionReason: "The insurance paper is for another car." }),
 }));
 
-const USERS: User[] = [
+export const USERS: User[] = [
   { id: "user-1", role: "CUSTOMER", name: "Priya Sharma", email: "priya@example.com", phone: phone(1), licenceState: "APPROVED" },
   { id: "user-2", role: "CUSTOMER", name: "Aman Gupta", email: "aman@example.com", phone: phone(2), licenceState: "IN_REVIEW" },
   { id: "user-3", role: "CUSTOMER", name: "Nisha Thomas", email: "nisha@example.com", phone: phone(3), licenceState: "REJECTED" },

@@ -13,8 +13,7 @@ export const heading = (page: Page, name: string) => page.getByRole("heading", {
 
 /** On the login page. */
 export async function logInWithSample(page: Page) {
-  await page.getByRole("button", { name: "Fill in a sample login" }).click();
-  await page.locator("form").getByRole("button", { name: "Log in" }).click();
+  await page.getByRole("button", { name: "Customer: Priya" }).click();
 }
 
 /** For `inDemoControls`: the newest booking goes to its next state. */

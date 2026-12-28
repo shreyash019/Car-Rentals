@@ -1,4 +1,5 @@
 import type { HTMLAttributes, ReactNode } from "react";
+import { AREA_CLASS, type Area } from "../lib/area";
 import { BRAND } from "../lib/brand";
 import { cn } from "../lib/cn";
 import { Logo } from "./logo";
@@ -23,6 +24,8 @@ export type AppHeaderProps = Omit<HTMLAttributes<HTMLElement>, "children"> & {
   /** Right side. Default <ThemeToggle />. Pass null to hide. */
   actions?: ReactNode;
   variant?: keyof typeof HEADER_VARIANT;
+  /** Color line at the top, and the color of <Badge tone="area">. */
+  area?: Area;
   /** Stays at the top while scrolling. */
   sticky?: boolean;
   classNames?: Partial<Record<"root" | "inner" | "brand" | "nav" | "actions", string>>;
@@ -37,6 +40,7 @@ export function AppHeader({
   navAlign = "end",
   actions,
   variant = "plain",
+  area,
   sticky = false,
   className,
   classNames = {},
@@ -50,7 +54,7 @@ export function AppHeader({
   return (
     <header
       data-sticky-header={sticky ? "" : undefined}
-      className={cn(HEADER_VARIANT[variant], sticky && "sticky top-0 z-40", className, classNames.root)}
+      className={cn(HEADER_VARIANT[variant], area && [AREA_CLASS[area], "shadow-[inset_0_4px_0_var(--area)]"], sticky && "sticky top-0 z-40", className, classNames.root)}
       {...props}
     >
       <div className={cn("page-container flex h-16 items-center justify-between gap-4", classNames.inner)}>

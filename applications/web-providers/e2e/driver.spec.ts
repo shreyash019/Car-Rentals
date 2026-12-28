@@ -98,9 +98,8 @@ test("an hourly trip with more km, and the customer pays the difference", async 
 test("a driver finds the pages from the partner site, and gets a sample request", async ({ page }) => {
   await page.goto("/providers");
   await page.getByRole("link", { name: "Driver log in" }).click();
-  await expect(heading(page, "Driver log in")).toBeVisible();
-  await page.getByRole("button", { name: "Fill in a sample login" }).click();
-  await page.locator("form").getByRole("button", { name: "Log in" }).click();
+  await expect(page.getByText(/use a driver account/)).toBeVisible();
+  await page.getByRole("button", { name: "Driver: Arjun" }).click();
   await expect(heading(page, "Your day")).toBeVisible();
   await inDemoControls(page, (panel) => panel.getByRole("button", { name: "Send a trip request" }).click());
   await expect(heading(page, "New trip request")).toBeVisible();

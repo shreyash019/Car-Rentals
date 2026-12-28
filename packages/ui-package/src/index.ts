@@ -41,6 +41,7 @@ export {
 export { controlVariants, choiceVariants, choiceInputClass, choiceLayout, type ControlVariantProps } from "./lib/control";
 export { ZoneLink } from "./components/zone-link";
 export { cn } from "./lib/cn";
+export type { Area } from "./lib/area";
 export {
   DataTable,
   type DataTableColumn,

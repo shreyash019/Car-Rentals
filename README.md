@@ -52,8 +52,8 @@ task dev
 
 Open http://localhost:3001. Changes to an app or to the shared package show up without a restart.
 
-**Sample login:** the login page has a "Fill in a sample login" button, and the code page shows the code
-to use. Never type a real password.
+**Sample login:** there is one login for every role, at `/login`. It has a button for each sample person, and the
+code page shows the code to use. Never type a real password.
 
 **Demo users**, under "Use the site as" in the demo controls:
 
@@ -87,9 +87,9 @@ reload the page, or build again for production. Use only photos you may use.
 | File | Shows | Size |
 |---|---|---|
 | `hero.jpg` | People with a car | 1600 × 1400 |
-| `service-cab.jpg` | A passenger and a cab | 1600 × 1000 |
-| `service-hourly.jpg` | A driver with a customer | 1200 × 1200 |
-| `service-self-drive.jpg` | A person driving | 1600 × 1000 |
+| `service-cab.jpg` | A passenger and a cab | 1200 × 600 |
+| `service-hourly.jpg` | A driver with a customer | 1200 × 600 |
+| `service-self-drive.jpg` | A person driving | 1200 × 600 |
 | `partner.jpg` | A car owner with a car | 1400 × 1000 |
 
 If a photo shows something else, change its text for screen readers in `applications/web-customers/lib/photos.ts`.

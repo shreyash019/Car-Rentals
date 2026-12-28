@@ -31,7 +31,7 @@ export function AuthCard({ title, titleAs: Title = "h1", intro, demoNote, childr
 /** `fields`: how many fields the form has. */
 export function AuthCardSkeleton({ fields }: { fields: number }) {
   return (
-    <div role="status" className="mx-auto flex w-full max-w-lg flex-col gap-6 rounded-card border border-border p-4 sm:p-8">
+    <div role="status" className="mx-auto flex w-full max-w-lg flex-col gap-6 rounded-card border border-border bg-surface p-4 sm:p-8">
       <span className="sr-only">Loading…</span>
       <Skeleton className="h-9 w-40" />
       {Array.from({ length: fields }, (_, i) => (

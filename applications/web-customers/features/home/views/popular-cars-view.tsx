@@ -22,7 +22,7 @@ export function PopularCarsView({ cars }: { cars: PopularCar[] }) {
   return (
     <ul className={GRID}>
       {cars.map(({ id, name, type, typeLabel, seats, dailyRate, href }) => (
-        <Card key={id} as="li" interactive className="[--card-p:1rem]">
+        <Card key={id} as="li" interactive className="fx-car-roll [--card-p:1rem]">
           <CardMedia className={MEDIA}>
             <CarIllustration type={type} />
           </CardMedia>

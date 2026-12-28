@@ -1,16 +1,17 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AuthCardSkeleton } from "@car-rentals/web-kit/views";
-import { Login } from "@/features/auth";
+import { AuthMain } from "@/components/auth-main";
+import { Login, LoginGuide } from "@/features/auth";
 
 export const metadata: Metadata = { title: "Log in" };
 
 export default function Page() {
   return (
-    <main className="page-container flex-1 py-6 lg:py-10">
+    <AuthMain aside={<LoginGuide />}>
       <Suspense fallback={<AuthCardSkeleton fields={2} />}>
         <Login />
       </Suspense>
-    </main>
+    </AuthMain>
   );
 }

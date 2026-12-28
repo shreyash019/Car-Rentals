@@ -17,7 +17,7 @@ export function DeskBookingFrameView({ booking, deskHref, children }: DeskBookin
       <div className="grid items-start gap-gutter xl:grid-cols-2">
         <Card as="section" aria-labelledby="customer">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 id="customer" className="text-h3">
+            <h2 id="customer">
               {customer}
             </h2>
             <Badge tone={state.tone}>{state.label}</Badge>
@@ -48,7 +48,7 @@ export function DeskBookingFrameView({ booking, deskHref, children }: DeskBookin
 export function TaskView({ title, text, children }: { title: string; text: string; children?: ReactNode }) {
   return (
     <>
-      <h2 id="task" className="text-h3">
+      <h2 id="task">
         {title}
       </h2>
       <p>{text}</p>

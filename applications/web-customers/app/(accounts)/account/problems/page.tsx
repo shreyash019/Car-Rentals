@@ -10,7 +10,7 @@ export default function Page() {
   const skeleton = <AccountListSkeleton />;
   return (
     <>
-      <h1 className="text-h2">Reported problems</h1>
+      <h1>Reported problems</h1>
       <Suspense fallback={skeleton}>
         <RequireLogin skeleton={skeleton}>
           <ProblemList />

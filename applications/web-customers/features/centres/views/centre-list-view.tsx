@@ -19,7 +19,7 @@ export function CentreListView({ centres, markers, mapStyle }: CentreListViewPro
       <ul className={LIST}>
         {centres.map(({ id, name, address, hours, cars }) => (
           <Card key={id} as="li" interactive className="gap-1 [--card-p:1rem]">
-            <h2 className="text-body font-semibold">
+            <h2 className="text-h3">
               <Link href={`/centres/${id}`} className="after:absolute after:inset-0">
                 {name}
               </Link>

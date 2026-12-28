@@ -17,7 +17,7 @@ export function RateTripView({
 }: RateTripViewProps) {
   return (
     <section aria-labelledby="rate" className="flex max-w-2xl flex-col gap-4 print:hidden">
-      <h2 id="rate" className="text-h3">
+      <h2 id="rate">
         Rate your driver
       </h2>
       <form ref={formRef} noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
@@ -35,7 +35,7 @@ export function RateTripView({
 export function RatingGivenView({ stars, comment }: NonNullable<BookingDetailsView["rating"]>) {
   return (
     <section aria-labelledby="rate" className="flex max-w-2xl flex-col gap-4 print:hidden">
-      <h2 id="rate" className="text-h3">
+      <h2 id="rate">
         Your rating
       </h2>
       <Rating value={stars} />

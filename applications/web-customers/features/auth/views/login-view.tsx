@@ -63,7 +63,7 @@ function LoginFormView({ fields, errors, formError, isBusy, isPasswordVisible, o
   return (
     // method="post" keeps the password out of the URL if JavaScript hasn't loaded.
     <form method="post" noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
-      {formError && <Alert tone="danger">{formError}</Alert>}
+      {formError && <Alert tone="danger" className="fx-shake">{formError}</Alert>}
       <Input {...fields.email} label="Email" type="email" autoComplete="email" placeholder="you@example.com" error={errors.email} required />
       <PasswordField
         label="Password"

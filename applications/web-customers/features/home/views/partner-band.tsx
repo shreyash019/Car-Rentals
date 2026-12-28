@@ -9,7 +9,7 @@ export function PartnerBand({ photo }: { photo: ReactNode }) {
       <div className="page-container section grid items-center gap-gutter lg:grid-cols-2 lg:gap-12">
         <div className="flex flex-col items-start gap-5">
           <h2 id="earn">Earn with your car</h2>
-          <p className="max-w-md text-body-lg">List your cars, set your own prices and free days, and get paid every week.</p>
+          <p className="max-w-md">List your cars, set your own prices and free days, and get paid every week.</p>
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
             <ZoneLink zone="providers" href="/" className={buttonVariants({ size: "lg", variant: "secondary" })}>
               List your cars

@@ -18,13 +18,13 @@ export function OverviewView({ numbers, todo, history, money }: OverviewViewProp
       </section>
       <div className="grid items-start gap-gutter xl:grid-cols-2">
         <section aria-labelledby="todo" className="flex flex-col gap-4">
-          <h2 id="todo" className="text-h3">
+          <h2 id="todo">
             Needs you
           </h2>
           {todo.length === 0 && <EmptyState size="sm" title="Nothing is waiting" description="New checks and problems appear here." />}
           {todo.map(({ id, title, allHref, count, items }) => (
             <Card key={id} as="section" aria-labelledby={id} className="gap-2">
-              <h3 id={id} className="text-h4">
+              <h3 id={id}>
                 {title} ({count})
               </h3>
               <LinkListView items={items} />
@@ -33,7 +33,7 @@ export function OverviewView({ numbers, todo, history, money }: OverviewViewProp
           ))}
         </section>
         <section aria-labelledby="history" className="flex flex-col gap-4">
-          <h2 id="history" className="text-h3">
+          <h2 id="history">
             Last changes
           </h2>
           <Card className="gap-2">

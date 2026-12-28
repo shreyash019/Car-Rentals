@@ -9,7 +9,7 @@ export function ProblemView({ problem, reply, isClosing, onClose }: ProblemActio
   return (
     <section aria-labelledby="topic" className="flex max-w-3xl flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="topic" className="text-h3">
+        <h2 id="topic">
           {topic}
         </h2>
         <span role="status">

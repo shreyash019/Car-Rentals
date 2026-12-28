@@ -13,7 +13,7 @@ export function DriverTripView({ trip, map, eta, step, cancel }: DriverTripViewP
         <Card as="section" aria-labelledby="step">
           <div role="status" className="flex flex-col items-start gap-2">
             <Badge tone={state.tone}>{state.label}</Badge>
-            <h2 id="step" className="text-h3">
+            <h2 id="step">
               {title}
             </h2>
             <p className="text-muted-foreground">{message}</p>
@@ -33,7 +33,7 @@ export function DriverTripView({ trip, map, eta, step, cancel }: DriverTripViewP
       </div>
       <div className="flex min-w-0 flex-col gap-gutter">
         <Card as="section" aria-labelledby="trip">
-          <h2 id="trip" className="text-h3">
+          <h2 id="trip">
             Trip details
           </h2>
           <FactList facts={facts} />
@@ -45,7 +45,7 @@ export function DriverTripView({ trip, map, eta, step, cancel }: DriverTripViewP
           )}
         </Card>
         <Card as="section" aria-labelledby="history">
-          <h2 id="history" className="text-h3">
+          <h2 id="history">
             What has happened
           </h2>
           <Timeline items={timeline.map(({ isCurrent, ...entry }) => ({ ...entry, status: isCurrent && trip.step ? "current" : "complete" }))} />

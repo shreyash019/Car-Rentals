@@ -32,7 +32,7 @@ export function CarDetailsView({ car, carsHref, calendar, facts, booking }: CarD
           <ImageGallery images={images} label={`Photos of ${name}`} fallback={<CarScene type={type} />} />
           <div className="flex flex-col gap-2">
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-              <h1 className="text-h2">{name}</h1>
+              <h1>{name}</h1>
               {rating > 0 ? <Rating value={rating} size="sm" /> : <Badge>New</Badge>}
             </div>
             <p className="text-muted-foreground">
@@ -47,11 +47,11 @@ export function CarDetailsView({ car, carsHref, calendar, facts, booking }: CarD
         <div className="flex min-w-0 flex-col gap-8 max-lg:[&_:is(a,button)]:scroll-mb-28">
           <div className="grid gap-8 border-t border-border pt-8 sm:grid-cols-2">
             <section aria-labelledby="details" className={SECTION}>
-              <h2 id="details" className="text-h3">
+              <h2 id="details">
                 Details
               </h2>
               {facts}
-              <h3 className="border-t border-border pt-4 text-h4">Pick-up and return</h3>
+              <h3 className="border-t border-border pt-4">Pick-up and return</h3>
               <p>
                 <Link href={`/centres/${centre.id}`} className="link">
                   {centre.name}
@@ -63,7 +63,7 @@ export function CarDetailsView({ car, carsHref, calendar, facts, booking }: CarD
               </p>
             </section>
             <section aria-labelledby="free-days" className={SECTION}>
-              <h2 id="free-days" className="text-h3">
+              <h2 id="free-days">
                 Free days
               </h2>
               <AvailabilityCalendar {...calendar} label={`Days when ${name} is taken`} onChange={() => {}} readOnly />
@@ -74,7 +74,7 @@ export function CarDetailsView({ car, carsHref, calendar, facts, booking }: CarD
             </section>
           </div>
           <section aria-labelledby="rules" className={`${SECTION} border-t border-border pt-8`}>
-            <h2 id="rules" className="text-h3">
+            <h2 id="rules">
               Rules
             </h2>
             <ul className="flex max-w-3xl list-disc flex-col gap-2 ps-5">

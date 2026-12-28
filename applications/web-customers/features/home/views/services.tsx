@@ -47,7 +47,7 @@ export function Services({ photos, prices }: ServicesProps) {
             <Card key={mode} as="li" interactive className="fx-car-roll group">
               <CardMedia className={cn("relative h-44", tone)}>{photos[mode]}</CardMedia>
               <div>
-                <h3 className="text-h2">
+                <h3>
                   <Link href={href} className="inline-flex items-center gap-2 after:absolute after:inset-0">
                     {title}
                     <ArrowRightIcon className="size-5 transition-transform duration-200 group-hover:translate-x-1" />

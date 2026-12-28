@@ -18,7 +18,7 @@ export function AuthCard({ title, titleAs: Title = "h1", intro, demoNote, childr
   return (
     <div className="mx-auto flex w-full max-w-lg flex-col gap-6 rounded-card border border-border bg-surface p-4 text-foreground sm:p-8">
       <div className="flex flex-col gap-1">
-        <Title className="text-h2">{title}</Title>
+        <Title>{title}</Title>
         {intro && <p className="text-muted-foreground">{intro}</p>}
       </div>
       {demoNote && <Alert title="This is a demo">{demoNote}</Alert>}

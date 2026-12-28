@@ -10,7 +10,7 @@ export function ProblemCardsView({ problems }: { problems: ProblemRow[] }) {
       {problems.map(({ id, href, customer, topic, state, problem, time }) => (
         <Card key={id} as="li" interactive className="gap-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-h4">
+            <h2 className="text-h3">
               <Link href={href} className="after:absolute after:inset-0">
                 {customer.name}
               </Link>
@@ -32,7 +32,7 @@ export function ProblemView({ problem, customerHref, bookingHref, answer, isClos
   return (
     <Card as="section" aria-labelledby="topic" className="max-w-3xl">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="topic" className="text-h3">
+        <h2 id="topic">
           {topic}
         </h2>
         <span role="status">

@@ -25,20 +25,20 @@ has a light/dark toggle, and copies a class name when you click its label.
 - Sections change between white and a band of brand color (`bg-sky`, `bg-primary-subtle`), with at most **one** dark section on a page, not counting the navy footer. Page titles stand on a `tone-sky` band.
 - Blue is the only color for main buttons. Pink is only for offers.
 - Cards are only for things people choose. Use space and dividers for the rest.
-- Things move once, or because someone scrolls or points at them: cars drive in, roll forward and follow the page. No looping animations, `StarField`, `fx-bg-aurora` or gradient text. The only thing that keeps moving is the car on the map. (Loading placeholders may pulse.)
+- Things move once, or because someone scrolls, points at them or presses them: cars drive in, roll forward and follow the page. No looping animations, `StarField`, `fx-bg-aurora` or gradient text. Only three things keep moving: the car on the map, the small car (`fx-float`) that stands in for a spinner while we look for a driver, and the cars in the footer (`FleetStreet`), which have a button to stop them. (Loading placeholders may pulse.)
 - The main action is visible without scrolling at 1280×800 and 390×844.
 
-**Each area has its own color**, so people always see where they are. Main buttons stay blue everywhere.
+**Each area has its own color**, and its header is filled with it, so people always see where they are. No header is navy, because the footer is. Main buttons on the pages stay blue everywhere.
 
-| Area | Color | `area` |
+| Area | Header | `area` |
 |---|---|---|
-| Customers | Blue | none |
-| Partners | Indigo | `partner` |
+| Customers | Blue to indigo | none |
 | Drivers | Gold | `driver` |
-| Admins | Navy | `admin` |
+| Partners | Indigo to plum | `partner` |
+| Admins | Green | `admin` |
 | Centre staff | Sky | `centre` |
 
-Set it once on `ConsoleLayout` or `AppHeader`. It colors the line at the top and the open menu item. Use `<Badge tone="area">`, `tone-area` or `tone-area-subtle`
+Set it once on `ConsoleLayout` or `AppHeader`. It colors the header and the open menu item. Use `<Badge tone="area">`, `tone-area` or `tone-area-subtle`
 for your own parts inside. Without an area these are brand blue.
 
 Pages should only use the classes and components listed below. If you need something that
@@ -156,21 +156,23 @@ sites don't define them.
 
 ## 3. Typography
 
-Sizes are **fluid**: they grow smoothly between phone and desktop with no breakpoints.
-Plain `<h1>`–`<h4>` and `<body>` already use them, so you only need a class to make
-one element look like another (for example a `<p>` styled as a heading).
+Every size has **one job**, on every page of every app. Titles are **fluid**: they grow smoothly between phone and desktop
+with no breakpoints.
 
-| Class | Phone → desktop | Weight | Use for |
+| Class | Phone → desktop | Weight | Its job |
 |---|---|---|---|
-| `text-display` | 32 → 48px | 800 | Home page hero only |
-| `text-h1` | 28 → 40px | 700 | Page title (one per page) |
-| `text-h2` | 22 → 30px | 700 | Section titles |
-| `text-h3` | 18 → 22px | 600 | Card titles, sub-sections |
-| `text-h4` | 17 → 18px | 600 | Small headings, dialog titles |
-| `text-body-lg` | 17 → 20px | 400 | Intro paragraphs |
-| `text-body` | 15 → 16px | 400 | Default text (already on `<body>`) |
-| `text-small` | 14px | 400 | Table cells, buttons, helper text |
-| `text-caption` | 12px | 400 | Badges, timestamps, footnotes |
+| `text-display` | 32 → 48px | 800 | Hero of a start page (customer home, partner start page) |
+| `text-h1` | 24 → 32px | 700 | Page title, one per page |
+| `text-h2` | 20 → 24px | 700 | Title of a section or of a large card. Large amounts |
+| `text-h3` | 17 → 18px | 600 | Title of one item: a car, a step, an offer, a booking, a dialog. Prices of items |
+| `text-body` | 16px | 400 | Everything people read: sentences, messages, intro lines |
+| `text-small` | 14px | 400 | Facts about an item (place, date, type), tables, buttons, labels and help of form fields |
+| `text-caption` | 12px | 400 | Badges, times in a list, charts and maps |
+
+- Plain `<h1>`, `<h2>`, `<h3>` and `<body>` have these sizes already, so **headings need no class**. The heading level follows
+  the order of the page. If an item's title must be an `<h2>`, give it `text-h3`, so it still looks like an item.
+- `<Price size="sm">` takes the size of the text around it: use it in tables, lists and sentences.
+- Don't use any other size: no Tailwind sizes such as `text-lg`, and no sizes in pixels. `text-sizes.test.mjs` checks this.
 
 Fonts: `font-sans` (Geist, the default), `font-display` (headings; Geist until you pick a brand
 heading font) and `font-mono` (Geist Mono, for booking IDs and codes).
@@ -405,7 +407,7 @@ Don't combine it with `fx-text-gradient`, because the gradient may not show on t
   `fx-lift`, `fx-press`, `fx-tilt-hover`, `fx-zoom-hover`, `fx-pop-hover`, `fx-underline`,
   `fx-text-gradient`, `fx-text-glow`, `fx-text-3d`, `fx-text-stroke`, the `fx-grad-*` presets and
   `fx-color-*`.
-- **Use them sparingly.** The customer app uses no looping effects. In the other apps: at most one looping effect (`fx-glow`, `fx-shine`, `fx-pulse-ring`,
+- **Use them sparingly.** The customer app uses no looping effects, except the small car while we look for a driver and the cars in the footer. In the other apps: at most one looping effect (`fx-glow`, `fx-shine`, `fx-pulse-ring`,
   `fx-float`) per screen. Several moving things at once look busy and pull attention from each other.
 - **Inline delays:** for a computed delay in a loop, set `--fx-delay` inline as shown above.
   Tailwind only generates classes it can find written out in your code, so a built class like
@@ -485,6 +487,40 @@ theme. The navy footer does this. For the logo alone, give the mark the same col
 The icons are files in each app's `app/` folder: `icon.svg` (browser tab) and `apple-icon.png` (phone, 180×180). The customer app
 also has `opengraph-image.png` (shared links, 1200×630). If the logo changes, change these too.
 
+### RoadStory
+
+Steps along a road. In the middle of the screen the page waits while people scroll down: the car follows the scrolling, and each step
+appears when the car stops there. It never plays backwards. Once it has left the screen at the bottom, it is ready to play again.
+
+```tsx
+<RoadStory id="how-it-works" title="How it works" steps={[{ title: "Tell us the trip", body: "…" }]} car="HATCHBACK">
+  {/* The rest of the page */}
+</RoadStory>
+```
+
+Put everything that comes after it on the page inside. It waits below the story, so the story is only as high as its content and there is no gap.
+
+Use it once on a page, with two to four short steps. It needs `<AppHeader sticky>` above it, and no parent with `overflow: hidden`. All steps
+simply stand there with less motion, without JavaScript, for people who use the Tab key, and when the story is higher than the screen.
+
+### FleetStreet
+
+A city street over the whole width, for the end of a page. Rental cars drive by, wait at the red light, and go on when it is green.
+They move only while the street is on the screen. A button stops them, because movement that goes on needs one (WCAG 2.2.2). With less
+motion they stand still. Put it in a parent with `data-theme="dark"` for a street at night.
+
+### LoadOnView
+
+Content far down a page. It loads shortly before someone scrolls to it (400px), or as soon as someone uses the Tab key, and then stays.
+
+```tsx
+<LoadOnView placeholder={<div aria-hidden="true"><CarsSkeleton /></div>}>
+  <Cars />
+</LoadOnView>
+```
+
+Keep headings and fixed text outside, so search engines and screen readers always find them.
+
 ### CarIllustration, CarPicture and CarScene
 
 Our own car drawings, in theme colors. `type` is `HATCHBACK`, `SEDAN`, `SUV` or `PREMIUM`.
@@ -503,7 +539,8 @@ Leave out `label` when the name of the car is next to the drawing. Use `CarScene
 
 ### AppHeader
 
-`area` gives the header the color of a part of the product. `navAlign="start"` puts the links next to the logo, `"end"` (default) next to the buttons on the right.
+`variant="bar"` fills the header with the color of its `area`, or of the customer site without one. Links, buttons and badges inside take the colors of the bar by
+themselves. With the other variants, `area` only adds a line of color at the top. `ConsoleLayout` with an `area` always uses the bar. `navAlign="start"` puts the links next to the logo, `"end"` (default) next to the buttons on the right.
 
 ### ThemeToggle
 
@@ -534,7 +571,7 @@ Import them from `@car-rentals/ui`. Each prop is described in the component's fi
 | Feedback | `Alert` `toast` `Toaster` `Spinner` `Skeleton` `TableSkeleton` `EmptyState` `Tooltip` |
 | Overlays | `Dialog` `ConfirmDialog` `Drawer` `Popover` `DropdownMenu`. Open them with a `TriggerButton`. If a focused button inside is disabled, the dialog takes the focus, so Esc keeps working. |
 | Page frame | `AppHeader` `AppFooter` `MapLayout` `ConsoleLayout` `SideNav` `BottomNav` `Breadcrumbs` `Pagination` `UIProvider` |
-| Pictures | `Logo` `LogoMark` `CarIllustration` `CarPicture` `CarScene` |
+| Pictures | `Logo` `LogoMark` `CarIllustration` `CarPicture` `CarScene` `RoadStory` `FleetStreet` |
 | Other | icons such as `CalendarIcon`, `CabIcon` (side view, for menus) and `CarIcon` (from above, for maps), `SeatIcon`, `GearboxIcon` and `FuelIcon`, `StarField`, `formatPrice`, and date helpers such as `today` and `parseDate` |
 
 ### BottomNav
@@ -691,7 +728,7 @@ A page around one map: panel on the left (420px) and a map as high as the screen
 
 ```tsx
 <MapLayout map={<MapView isFullSize label="Your trip" markers={places} route={road} />} action={<Button size="lg" fullWidth>Book Sedan</Button>}>
-  <h1 className="text-h2">Confirm your cab</h1>
+  <h1>Confirm your cab</h1>
 </MapLayout>
 ```
 

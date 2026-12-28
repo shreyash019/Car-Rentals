@@ -28,7 +28,7 @@ export function EarningsView({ money, note, emptyNote, drivers = [], payouts, ea
       <p className="text-muted-foreground">{note}</p>
       {drivers.length > 0 && (
         <section aria-labelledby="drivers" className="flex flex-col gap-4">
-          <h2 id="drivers" className="text-h3">
+          <h2 id="drivers">
             Pay for your drivers
           </h2>
           <p className="text-muted-foreground">A trip counts for the driver as soon as it is finished, even if the customer hasn&apos;t paid yet.</p>
@@ -36,7 +36,7 @@ export function EarningsView({ money, note, emptyNote, drivers = [], payouts, ea
         </section>
       )}
       <section aria-labelledby="payouts" className="flex flex-col gap-4">
-        <h2 id="payouts" className="text-h3">
+        <h2 id="payouts">
           Payouts to you
         </h2>
         <DataTable
@@ -53,7 +53,7 @@ export function EarningsView({ money, note, emptyNote, drivers = [], payouts, ea
         />
       </section>
       <section ref={listRef} aria-labelledby="earnings" className="flex scroll-mt-8 flex-col gap-4">
-        <h2 id="earnings" className="text-h3">
+        <h2 id="earnings">
           Earnings by booking
         </h2>
         <DataTable

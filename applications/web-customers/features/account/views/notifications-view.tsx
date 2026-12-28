@@ -10,7 +10,7 @@ export function NotificationsView({ listRef, messages, newCount, isMarking, onMa
     <section ref={listRef} aria-labelledby="messages" className="flex max-w-3xl scroll-mt-8 flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-baseline gap-x-3">
-          <h2 id="messages" className="text-h3">
+          <h2 id="messages">
             Messages
           </h2>
           <p role="status" className="text-small text-muted-foreground">
@@ -25,7 +25,7 @@ export function NotificationsView({ listRef, messages, newCount, isMarking, onMa
         {messages.map(({ id, title, message, time, isNew, href, onOpen }) => (
           <li key={id} className="relative flex flex-col gap-1 px-3 py-4 hover:bg-muted/50">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-body font-semibold">
+              <h3>
                 <Link href={href} onClick={onOpen} className="after:absolute after:inset-0">
                   {title}
                 </Link>

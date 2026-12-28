@@ -21,14 +21,14 @@ import { AccountMenuView, type AccountMenuItem } from "@car-rentals/web-kit/view
 const ICONS = { "/cab": CabIcon, "/hourly": ClockIcon, "/self-drive": KeyIcon };
 const toIcon = (href: string) => {
   const Icon = Object.entries(ICONS).find(([path]) => path === href)?.[1];
-  return Icon && <Icon className="size-5" />;
+  return Icon && <Icon className="size-5 transition-transform duration-200 group-hover:translate-x-1" />;
 };
 
 type NavLink = { href: string; label: string };
 
 export type SiteHeaderViewProps = {
   /** `travel` is shown with icons, `logins` only in the menu of small screens. */
-  nav: { travel: NavLink[]; more: NavLink[]; logins: NavLink[] };
+  nav: { travel: NavLink[]; logins: NavLink[] };
   currentHref: string;
   user: { name: string; firstName: string; roleLabel: string } | null;
   isLoading: boolean;
@@ -43,6 +43,7 @@ export function SiteHeaderView({ nav, currentHref, user, isLoading, loginHref, n
   return (
     <AppHeader
       sticky
+      variant="bar"
       navAlign="start"
       className="print:hidden"
       brand={
@@ -51,12 +52,12 @@ export function SiteHeaderView({ nav, currentHref, user, isLoading, loginHref, n
         </Link>
       }
       classNames={{ nav: "ms-4 hidden gap-1 self-stretch lg:flex", actions: "gap-2" }}
-      nav={[...nav.travel, ...nav.more].map(({ href, label }) => (
+      nav={nav.travel.map(({ href, label }) => (
         <Link
           key={href}
           href={href}
           aria-current={href === currentHref ? "page" : undefined}
-          className="flex items-center gap-2 self-stretch border-y-2 border-transparent px-3 font-medium hover:text-link aria-[current=page]:border-b-primary aria-[current=page]:text-link"
+          className="group flex items-center gap-2 self-stretch border-y-2 border-transparent px-3 font-medium hover:border-b-primary/50 aria-[current=page]:border-b-primary aria-[current=page]:text-link"
         >
           {toIcon(href)}
           {label}
@@ -90,7 +91,6 @@ export function SiteHeaderView({ nav, currentHref, user, isLoading, loginHref, n
                 <SideNav
                   sections={[
                     { title: "Travel", items: nav.travel.map((item) => ({ ...item, icon: toIcon(item.href) })) },
-                    { title: "More", items: nav.more },
                     ...(user || isLoading ? [] : [{ title: "Partners and drivers", items: nav.logins }]),
                   ]}
                   currentHref={currentHref}

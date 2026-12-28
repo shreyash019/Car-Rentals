@@ -12,7 +12,7 @@ export function CarCalendarView({ carHref, name, calendar, blocks, error, canBlo
       </p>
       <div className="grid items-start gap-gutter xl:grid-cols-2">
         <Card as="section" aria-labelledby="days">
-          <h2 id="days" className="text-h3">
+          <h2 id="days">
             Block days
           </h2>
           <p className="text-muted-foreground">Choose the first and the last day you need the car. Customers can&apos;t book it then.</p>
@@ -23,7 +23,7 @@ export function CarCalendarView({ carHref, name, calendar, blocks, error, canBlo
           </Button>
         </Card>
         <Card as="section" aria-labelledby="blocks">
-          <h2 id="blocks" className="text-h3">
+          <h2 id="blocks">
             Blocked days
           </h2>
           {blocks.length > 0 ? (

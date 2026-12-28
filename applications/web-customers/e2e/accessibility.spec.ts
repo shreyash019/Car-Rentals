@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { findAccessibilityProblems, findKeyboardProblems } from "@car-rentals/web-kit/e2e";
-import { logInWithSample, useSampleMap } from "./helpers";
+import { logInWithSample, readToTheEnd, useSampleMap } from "./helpers";
 
 const DAY = new Date(Date.now() + 3 * 24 * 3_600_000).toISOString().slice(0, 10);
 const PUBLIC_PAGES = [
@@ -41,6 +41,7 @@ const OWN_PAGES = [
 async function open(page: Page, path: string) {
   await page.goto(path);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  if (path === "/") await readToTheEnd(page);
   await expect(page.getByRole("status").filter({ hasText: "Loading…" }).filter({ visible: true })).toHaveCount(0);
 }
 

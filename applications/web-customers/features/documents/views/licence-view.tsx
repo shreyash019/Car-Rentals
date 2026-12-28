@@ -11,13 +11,13 @@ export function LicenceStatusView({ licence, nextHref, children }: LicenceStatus
   return (
     <section aria-labelledby="licence" className="flex max-w-2xl flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="licence" className="text-h3">
+        <h2 id="licence">
           Driving licence
         </h2>
         <Badge tone={state.tone}>{state.label}</Badge>
       </div>
       <div role="status" className="flex flex-col gap-2">
-        <h3 className="text-h4">{title}</h3>
+        <h3>{title}</h3>
         <p>{message}</p>
         {file && (
           <p className="text-small break-words text-muted-foreground">

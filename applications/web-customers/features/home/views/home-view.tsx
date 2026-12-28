@@ -39,26 +39,27 @@ export function HomeView({ search, popularCars, prices, offers, centres, questio
         {popularCars}
       </HomeSection>
 
-      <HowItWorks />
-      {offers}
+      <HowItWorks>
+        {offers}
 
-      <HomeSection id="centres" title="Collect your car near you" intro="Staff hand over the car, and check it when you bring it back." band="bg-sky">
-        {centres}
-      </HomeSection>
+        <HomeSection id="centres" title="Collect your car near you" intro="Staff hand over the car, and check it when you bring it back." band="bg-sky">
+          {centres}
+        </HomeSection>
 
-      <HomeSection
-        id="questions"
-        title="Common questions"
-        intro={
-          <Link href="/help" className="link">
-            See all answers
-          </Link>
-        }
-      >
-        {questions}
-      </HomeSection>
+        <HomeSection
+          id="questions"
+          title="Common questions"
+          intro={
+            <Link href="/help" className="link">
+              See all answers
+            </Link>
+          }
+        >
+          {questions}
+        </HomeSection>
 
-      <PartnerBand photo={photos.partner} />
+        <PartnerBand photo={photos.partner} />
+      </HowItWorks>
     </>
   );
 }

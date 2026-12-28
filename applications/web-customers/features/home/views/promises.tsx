@@ -17,7 +17,7 @@ export function Promises() {
               <Icon className="size-6" />
             </span>
             <div>
-              <h2 className="text-h4">{title}</h2>
+              <h2 className="text-h3">{title}</h2>
               <p className="mt-1 text-muted-foreground">{body}</p>
             </div>
           </li>

@@ -22,7 +22,7 @@ export function PaymentsView({ listRef, payments, total, page, pageCount, pageSi
         {payments.map(({ id, bookingId, modeLabel, when, time, amount, state, refundNote, deposit }) => (
           <li key={id} className="relative flex flex-col gap-1 px-3 py-4 hover:bg-muted/50">
             <div className="flex items-start justify-between gap-4">
-              <h2 className="text-body font-semibold">
+              <h2 className="text-h3">
                 <Link href={`/bookings/${bookingId}`} className="after:absolute after:inset-0">
                   {modeLabel}
                 </Link>

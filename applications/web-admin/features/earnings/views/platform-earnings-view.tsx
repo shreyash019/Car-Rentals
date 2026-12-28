@@ -25,7 +25,7 @@ export function PlatformEarningsView({ fee, partners, children }: PlatformEarnin
         .
       </p>
       <section aria-labelledby="partners" className="flex flex-col gap-4">
-        <h2 id="partners" className="text-h3">
+        <h2 id="partners">
           Payouts to partners
         </h2>
         {partners.length > 0 ? (

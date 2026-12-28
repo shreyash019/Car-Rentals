@@ -11,7 +11,7 @@ export function CentreDetails({ centreId }: { centreId: string }) {
   if (result.status === "ERROR") {
     return (
       <>
-        <h1 className="text-h2">Centre</h1>
+        <h1>Centre</h1>
         <LoadError title="We couldn't load this centre" {...result} />
       </>
     );

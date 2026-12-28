@@ -7,7 +7,7 @@ import { Button, buttonVariants } from "@car-rentals/ui";
 export default function ErrorPage({ retry }: { error: unknown; retry: () => void }) {
   return (
     <main className="page-container section stack flex-1 items-center justify-center text-center">
-      <h1 className="text-h2">Something went wrong</h1>
+      <h1>Something went wrong</h1>
       <p className="max-w-md text-muted-foreground">This page has a problem. Your bookings are safe. Please try again.</p>
       <div className="flex flex-wrap justify-center gap-4">
         <Button onClick={retry}>Try again</Button>

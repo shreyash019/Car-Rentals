@@ -33,14 +33,14 @@ export function StatCard({ label, value, hint, trend, icon, className, className
           </span>
         )}
       </div>
-      <p className={cn("font-display text-h3 font-semibold tabular-nums", classNames.value)}>{value}</p>
+      <p className={cn("font-display text-h2 tabular-nums", classNames.value)}>{value}</p>
       {trend && (
         <p className={cn("flex items-center gap-1 text-small", TREND_TONE[trend.tone ?? "neutral"], classNames.trend)}>
           {trend.direction === "up" ? <ChevronUpIcon label="Up" /> : <ChevronDownIcon label="Down" />}
           {trend.label}
         </p>
       )}
-      {hint && <p className={cn("text-caption text-muted-foreground", classNames.hint)}>{hint}</p>}
+      {hint && <p className={cn("text-small text-muted-foreground", classNames.hint)}>{hint}</p>}
     </Card>
   );
 }

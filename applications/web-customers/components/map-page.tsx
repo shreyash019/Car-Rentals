@@ -5,7 +5,7 @@ import { Card, MapLayout, Skeleton } from "@car-rentals/ui";
 export function MapPageSkeleton({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <MapLayout map={<Skeleton className="h-full rounded-none" />}>
-      <h1 className="text-h2">{title}</h1>
+      <h1>{title}</h1>
       {children ?? <PanelContentSkeleton />}
     </MapLayout>
   );
@@ -32,7 +32,7 @@ export function PanelContentSkeleton() {
 export function MessagePage({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="page-container flex flex-col gap-6 py-6 lg:py-8">
-      <h1 className="text-h2">{title}</h1>
+      <h1>{title}</h1>
       {children}
     </div>
   );

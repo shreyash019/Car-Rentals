@@ -80,7 +80,7 @@ export function DoneView({ check: { state, title, message } }: { check: CheckVie
   return (
     <Card as="section" aria-labelledby="done" className="items-center text-center">
       <Badge tone={state.tone}>{state.label}</Badge>
-      <h2 id="done" className="text-h3">
+      <h2 id="done">
         {title}
       </h2>
       <p>{message}</p>

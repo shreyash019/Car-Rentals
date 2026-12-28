@@ -39,7 +39,7 @@ export function DashboardView({ alerts, cars, drivers, todayCount, money, childr
       </section>
       {money}
       <section aria-labelledby="today" className="flex max-w-3xl flex-col gap-4">
-        <h2 id="today" className="text-h3">
+        <h2 id="today">
           Today
         </h2>
         {todayCount > 0 ? (

@@ -16,7 +16,7 @@ export function CentreDetailsView({ centre, searchHref, cars }: CentreDetailsVie
     <>
       <Breadcrumbs linkComponent={Link} items={[{ label: "Centres", href: "/centres" }, { label: name }]} />
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-h2">{name}</h1>
+        <h1>{name}</h1>
         <Link href={searchHref} className={buttonVariants()}>
           Find a free car here
         </Link>
@@ -40,7 +40,7 @@ export function CentreDetailsView({ centre, searchHref, cars }: CentreDetailsVie
         </div>
       </dl>
       <section aria-labelledby="centre-cars" className="flex flex-col gap-4">
-        <h2 id="centre-cars" className="text-h3">
+        <h2 id="centre-cars">
           Cars at this centre
         </h2>
         {cars || <EmptyState title="There are no cars here yet" description="Look at our other centres to find one." />}

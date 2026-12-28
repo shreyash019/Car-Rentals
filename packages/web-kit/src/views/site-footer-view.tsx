@@ -1,6 +1,6 @@
 import type { ComponentProps, ReactNode } from "react";
 import Link from "next/link";
-import { BRAND, Logo, ThemeToggle, ZoneLink } from "@car-rentals/ui";
+import { BRAND, FleetStreet, Logo, ThemeToggle, ZoneLink } from "@car-rentals/ui";
 
 export type FooterLink = {
   label: string;
@@ -64,6 +64,7 @@ export function SiteFooterView({ description, groups, owner = BRAND.name, childr
             <ThemeToggle />
           </div>
         </div>
+        <FleetStreet />
       </div>
     </footer>
   );

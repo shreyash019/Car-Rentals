@@ -37,7 +37,7 @@ export function SearchFormFrame({ label, submitLabel, formRef, onSubmit, layout,
     <form ref={formRef} aria-label={label} noValidate onSubmit={onSubmit} className="@container">
       <div className={cn("flex flex-col gap-6", layout === "row" && ROW.form)}>
         <div className={cn(FIELDS, layout === "row" && [ROW.fields, ROW_COLUMNS[fields]])}>{children}</div>
-        <Button type="submit" size="lg" className={cn(SUBMIT, layout === "row" && ROW.submit)}>
+        <Button type="submit" size="lg" className={cn("fx-press fx-shine-hover", SUBMIT, layout === "row" && ROW.submit)}>
           <SearchIcon className="size-5" />
           {submitLabel}
         </Button>

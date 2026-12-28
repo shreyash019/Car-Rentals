@@ -14,12 +14,12 @@ export function HelpView({ topics }: { topics: HelpTopic[] }) {
     <div className="flex max-w-3xl flex-col gap-8">
       {topics.map(({ title, questions }) => (
         <section key={title} aria-label={title} className="flex flex-col gap-4">
-          <h2 className="text-h3">{title}</h2>
+          <h2>{title}</h2>
           <Accordion items={questions} />
         </section>
       ))}
       <section aria-labelledby="more" className="flex flex-col gap-4">
-        <h2 id="more" className="text-h3">
+        <h2 id="more">
           Read more
         </h2>
         <ul className="flex flex-col items-start gap-3">

@@ -8,7 +8,7 @@ export function BookingDetailsView({ booking }: { booking: PartnerBookingDetails
     <div className="grid items-start gap-gutter xl:grid-cols-2">
       <Card as="section" aria-labelledby="booking">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="booking" className="text-h3">
+          <h2 id="booking">
             {modeLabel}
           </h2>
           <Badge tone={state.tone}>{state.label}</Badge>
@@ -17,7 +17,7 @@ export function BookingDetailsView({ booking }: { booking: PartnerBookingDetails
       </Card>
       <div className="flex flex-col gap-gutter">
         <Card as="section" aria-labelledby="earning">
-          <h2 id="earning" className="text-h3">
+          <h2 id="earning">
             Your earnings
           </h2>
           {earning ? (
@@ -30,7 +30,7 @@ export function BookingDetailsView({ booking }: { booking: PartnerBookingDetails
           )}
         </Card>
         <Card as="section" aria-labelledby="history">
-          <h2 id="history" className="text-h3">
+          <h2 id="history">
             What happened
           </h2>
           <Timeline items={timeline.map(({ id, title, time, isCurrent }) => ({ id, title, time, status: isCurrent ? "current" : "complete" }))} />

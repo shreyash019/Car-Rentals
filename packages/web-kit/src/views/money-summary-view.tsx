@@ -38,7 +38,7 @@ export function MoneySummaryView({ money: { cards, split, weeks }, link }: Money
         {showsSplit && (
           <Card as="section" aria-labelledby="split" className="gap-4">
             <div>
-              <h2 id="split" className="text-h3">
+              <h2 id="split">
                 Where the money goes
               </h2>
               <p className="text-small text-muted-foreground">{split.note}</p>
@@ -48,7 +48,7 @@ export function MoneySummaryView({ money: { cards, split, weeks }, link }: Money
         )}
         <Card as="section" aria-labelledby="weeks" className="gap-4">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-            <h2 id="weeks" className="text-h3">
+            <h2 id="weeks">
               Earned in the last 8 weeks
             </h2>
             {link}

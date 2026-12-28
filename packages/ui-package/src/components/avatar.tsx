@@ -7,7 +7,7 @@ const SIZE = {
   sm: "size-8 text-caption",
   md: "size-10 text-small",
   lg: "size-14 text-body",
-  xl: "size-20 text-h4",
+  xl: "size-20 text-h3",
 } as const;
 
 const TONE = {

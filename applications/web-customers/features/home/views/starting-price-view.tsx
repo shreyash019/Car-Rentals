@@ -17,7 +17,7 @@ export function StartingPriceView({ parts }: { parts: PricePart[] }) {
   }
   return (
     <div className={BOX}>
-      <p className="text-caption text-muted-foreground">From</p>
+      <p className="text-small text-muted-foreground">From</p>
       <p className="flex flex-wrap items-baseline gap-x-2">
         {parts.map(({ amount, unit }, i) => (
           <span key={unit} className="whitespace-nowrap">

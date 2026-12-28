@@ -4,7 +4,7 @@ import type { OfferFormState, OffersState } from "../hooks/use-offers";
 export function OfferFormView({ formRef, modes, fields, errors, formError, isBusy, onSubmit }: OfferFormState) {
   return (
     <Card as="section" aria-labelledby="new-offer" className="max-w-3xl">
-      <h2 id="new-offer" className="text-h3">
+      <h2 id="new-offer">
         New offer
       </h2>
       <Alert tone="warning" title="Not at the checkout yet">
@@ -30,7 +30,7 @@ export function OfferFormView({ formRef, modes, fields, errors, formError, isBus
 export function OfferListView({ offers, onEnd }: Omit<OffersState, "status">) {
   return (
     <section aria-labelledby="offers" className="flex max-w-3xl flex-col gap-4">
-      <h2 id="offers" className="text-h3">
+      <h2 id="offers">
         All offers
       </h2>
       {offers.length === 0 && <EmptyState size="sm" title="There are no offers yet" description="Create the first one above." />}
@@ -38,7 +38,7 @@ export function OfferListView({ offers, onEnd }: Omit<OffersState, "status">) {
         {offers.map(({ id, code, title, modeLabel, details, state, canEnd }) => (
           <Card key={id} as="li" className="gap-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="font-mono text-h4 break-all">{code}</h3>
+              <h3 className="font-mono break-all">{code}</h3>
               <Badge tone={state.tone}>{state.label}</Badge>
             </div>
             <p>

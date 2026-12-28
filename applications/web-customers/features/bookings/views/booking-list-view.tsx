@@ -23,7 +23,7 @@ export function BookingListView({ listRef, hasBookings, bookings, total, page, p
     </Link>
   );
   if (!hasBookings) {
-    return <EmptyState title="You have no bookings yet" description="Take a cab, book a car with a driver, or drive yourself." action={findCar} />;
+    return <EmptyState icon={<CarIllustration type="SEDAN" className="fx-slide-in-left w-32" />} classNames={{ icon: "bg-transparent" }} title="You have no bookings yet" description="Take a cab, book a car with a driver, or drive yourself." action={findCar} />;
   }
   const list =
     bookings.length > 0 ? (
@@ -48,11 +48,11 @@ export function BookingListView({ listRef, hasBookings, bookings, total, page, p
 
 function BookingItem({ id, modeLabel, carType, state, when, where, total, needsPayment }: BookingSummaryView) {
   return (
-    <Card as="li" interactive className={ITEM}>
+    <Card as="li" interactive className={cn("fx-car-roll", ITEM)}>
       <span className="w-20 shrink-0 sm:w-28">{carType && <CarIllustration type={carType} />}</span>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex items-baseline justify-between gap-3">
-          <h2 className="text-body font-semibold">
+          <h2 className="text-h3">
             <Link href={`/bookings/${id}`} className="after:absolute after:inset-0">
               {modeLabel}
             </Link>

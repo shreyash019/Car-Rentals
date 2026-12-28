@@ -20,7 +20,7 @@ export function DriverListView({ listRef, drivers, total, page, pageCount, pageS
             <div className="flex items-center gap-4">
               <Avatar name={name} />
               <div className="min-w-0 flex-1">
-                <h2 className="text-h4">
+                <h2 className="text-h3">
                   <Link href={`/drivers/${id}`} className="after:absolute after:inset-0">
                     {name}
                   </Link>

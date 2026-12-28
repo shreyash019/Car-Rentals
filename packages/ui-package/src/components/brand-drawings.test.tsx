@@ -54,6 +54,13 @@ describe("AppHeader", () => {
     expect(container.querySelector("header")?.className).not.toContain("area-");
   });
 
+  it("fills the whole header with that color, and has one for customers too", () => {
+    const { container, rerender } = render(<AppHeader variant="bar" area="driver" actions={null} />);
+    expect(container.querySelector("header")?.className).toContain("bar-driver");
+    rerender(<AppHeader variant="bar" actions={null} />);
+    expect(container.querySelector("header")?.className).toContain("bar-customer");
+  });
+
   it.each(["start", "end"] as const)("shows the links once with navAlign=%s", (navAlign) => {
     render(<AppHeader navAlign={navAlign} nav={<a href="/cab">Cab</a>} actions={null} />);
     expect(screen.getAllByRole("link", { name: "Cab" })).toHaveLength(1);

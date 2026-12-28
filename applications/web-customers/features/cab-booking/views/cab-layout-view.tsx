@@ -33,7 +33,7 @@ export function CabLayoutView({ title, titleRef, map, mapStyle, cityCentre, acti
         />
       }
     >
-      <h1 ref={titleRef} tabIndex={titleRef && -1} className="scroll-mt-4 text-h2 outline-none">
+      <h1 ref={titleRef} tabIndex={titleRef && -1} className="scroll-mt-4 outline-none">
         {title}
       </h1>
       {children}

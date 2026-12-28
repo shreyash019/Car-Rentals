@@ -9,7 +9,7 @@ export function DepositResultView({ state, result }: DepositResultViewProps) {
   return (
     <section aria-labelledby="deposit" className="flex flex-col gap-4 border-t border-border pt-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 id="deposit" className="text-h4">
+        <h3 id="deposit">
           Your deposit
         </h3>
         <Badge tone={state.tone}>{state.label}</Badge>

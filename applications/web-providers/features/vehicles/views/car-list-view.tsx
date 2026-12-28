@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Badge, Card, EmptyState, Pagination, PlusIcon, Price, buttonVariants } from "@car-rentals/ui";
+import { Badge, Card, CarIllustration, EmptyState, Pagination, PlusIcon, Price, buttonVariants } from "@car-rentals/ui";
 import type { CarListState } from "../hooks/use-car-list";
 
 export function CarListView({ listRef, cars, total, page, pageCount, pageSize, getPageHref }: Omit<CarListState, "status">) {
@@ -9,7 +9,7 @@ export function CarListView({ listRef, cars, total, page, pageCount, pageSize, g
     </Link>
   );
   if (total === 0) {
-    return <EmptyState title="You have no cars yet" description="Add your first car. Customers can book it as soon as we have checked it." action={addCar} />;
+    return <EmptyState icon={<CarIllustration type="SUV" className="fx-slide-in-left w-32" />} classNames={{ icon: "bg-transparent" }} title="You have no cars yet" description="Add your first car. Customers can book it as soon as we have checked it." action={addCar} />;
   }
   return (
     <section ref={listRef} aria-label="Cars" className="flex scroll-mt-8 flex-col gap-4">
@@ -19,7 +19,7 @@ export function CarListView({ listRef, cars, total, page, pageCount, pageSize, g
           <Card key={id} as="li" interactive>
             <div className="flex flex-col gap-1">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-h4">
+                <h2 className="text-h3">
                   <Link href={`/vehicles/${id}`} className="after:absolute after:inset-0">
                     {name}
                   </Link>

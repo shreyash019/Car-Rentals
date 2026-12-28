@@ -17,7 +17,7 @@ describe("site header", () => {
   it("shows the main pages only", async () => {
     renderAt("/", <SiteHeader />);
     const nav = await screen.findByRole("navigation", { name: "Main" });
-    expect(within(nav).getAllByRole("link").map((link) => link.textContent)).toEqual(["Cab", "Hourly", "Self-drive", "Offers", "Help"]);
+    expect(within(nav).getAllByRole("link").map((link) => link.textContent)).toEqual(["Cab", "Hourly", "Self-drive"]);
   });
 
   it("leads car owners to the partner site", async () => {
@@ -35,7 +35,7 @@ describe("site header", () => {
     await screen.findByRole("link", { name: "Log in" });
     const menu = await openMenu();
     expect(menu.getAllByRole("link").map((link) => link.textContent)).toEqual([
-      "Cab", "Hourly", "Self-drive", "Offers", "Help", "Partner log in", "Driver log in", "List your cars",
+      "Cab", "Hourly", "Self-drive", "Partner log in", "Driver log in", "List your cars",
     ]);
     unmount();
 

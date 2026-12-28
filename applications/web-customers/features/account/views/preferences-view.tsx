@@ -10,7 +10,7 @@ const CHOICES = [
 export function PreferencesView({ preferences, isBusy, isDemo, onChange }: Omit<PreferencesState, "status"> & { isDemo: boolean }) {
   return (
     <section aria-labelledby="preferences" className="flex max-w-3xl flex-col gap-4 pt-4">
-      <h2 id="preferences" className="text-h3">
+      <h2 id="preferences">
         How we reach you
       </h2>
       <p>You always see messages on this page. Choose what else you want.</p>

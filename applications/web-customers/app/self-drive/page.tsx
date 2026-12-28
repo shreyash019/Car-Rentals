@@ -17,7 +17,7 @@ export default function Page() {
           <Link href="/centres" className="link">
             our centres
           </Link>{" "}
-          and drive it yourself.
+          and drive it yourself. Choose a pick-up and return time to see which cars are free.
         </>
       }
     >

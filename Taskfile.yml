@@ -135,13 +135,14 @@ tasks:
     cmds: [pnpm exec vitest run]
 
   test:e2e:
-    desc: Build all three apps, then run full trips in a real browser (the first run downloads the browser)
+    desc: "Build all three apps, then test them in real browsers. One app only: task test:e2e APP=web-admin"
     deps: [build]
+    vars:
+      APPS: '{{.APP | default "web-customers web-providers web-admin"}}'
     cmds:
-      - pnpm exec playwright install --only-shell chromium
-      - pnpm exec playwright test -c applications/web-customers/playwright.config.ts
-      - pnpm exec playwright test -c applications/web-providers/playwright.config.ts
-      - pnpm exec playwright test -c applications/web-admin/playwright.config.ts
+      - pnpm exec playwright install --only-shell chromium webkit
+      - for: { var: APPS, split: " " }
+        cmd: pnpm exec playwright test -c applications/{{.ITEM}}/playwright.config.ts
 
   check:
     desc: Lint, type-check and test everything

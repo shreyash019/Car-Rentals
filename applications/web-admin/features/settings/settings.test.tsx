@@ -61,8 +61,8 @@ describe("offers", () => {
     await type(screen.getByLabelText(/^Code/), "spring20");
     await userEvent.click(screen.getByRole("button", { name: "Create offer" }));
     expect(await screen.findByRole("heading", { name: "SPRING20" })).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: "End SPRING20" }));
+    await userEvent.click(screen.getByRole("button", { name: "End now: SPRING20" }));
     await userEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "End offer" }));
-    await waitFor(() => expect(screen.queryByRole("button", { name: "End SPRING20" })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("button", { name: "End now: SPRING20" })).toBeNull());
   });
 });

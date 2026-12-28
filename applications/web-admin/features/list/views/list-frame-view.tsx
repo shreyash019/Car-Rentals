@@ -17,7 +17,7 @@ type ListFrameViewProps = ListFrame & {
 export function ListFrameView({ label, searchHint, empty, listRef, q, onSearch, show, options, onShow, clearHref, isFiltered, total, page, pageCount, pageSize, getPageHref, children }: ListFrameViewProps) {
   if (total === 0 && !isFiltered) return <EmptyState {...empty} />;
   return (
-    <section ref={listRef} aria-label={label} className="flex scroll-mt-24 flex-col gap-4">
+    <section ref={listRef} aria-label={label} className="flex scroll-mt-8 flex-col gap-4">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
         <SearchFormView hint={searchHint} q={q} onSearch={onSearch} />
         {options.length > 0 && <Select label="Show" options={options} value={show} onChange={(event) => onShow(event.target.value)} className="sm:w-52" />}

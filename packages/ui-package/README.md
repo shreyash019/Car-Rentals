@@ -108,7 +108,7 @@ sites don't define them.
 | `border-border` | Card edges, dividers, table lines |
 | `border-input` | Form field borders |
 | `outline-ring` / `ring-ring` | Focus outline (already applied to all elements by default) |
-| `text-link` | Inline links (or use the `link` class) |
+| `text-link` | Links on their own. In a text, use the `link` class: it is always underlined, because color alone isn't enough |
 | `bg-skeleton` | Loading placeholder color (or use the `skeleton` class) |
 | `bg-table-header`, `bg-table-hover`, `bg-table-stripe`, `border-table-border` | Used by `DataTable`; reuse for table-like lists |
 

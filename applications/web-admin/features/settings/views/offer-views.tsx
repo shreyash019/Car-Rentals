@@ -48,7 +48,7 @@ export function OfferListView({ offers, onEnd }: Omit<OffersState, "status">) {
             {canEnd && (
               <ConfirmDialog
                 trigger={
-                  <TriggerButton variant="outline" size="sm" className="self-start" aria-label={`End ${code}`}>
+                  <TriggerButton variant="outline" size="sm" className="self-start" aria-label={`End now: ${code}`}>
                     End now
                   </TriggerButton>
                 }

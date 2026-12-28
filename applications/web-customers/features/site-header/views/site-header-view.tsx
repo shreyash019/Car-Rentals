@@ -1,6 +1,7 @@
 import Link from "next/link";
 import {
   AppHeader,
+  BRAND,
   Badge,
   Drawer,
   DropdownMenu,
@@ -37,7 +38,7 @@ export function SiteHeaderView({ items, currentHref, user, isLoading, loginHref,
       navAlign="start"
       className="print:hidden"
       brand={
-        <Link href="/" className="shrink-0 rounded-control" aria-label="Home">
+        <Link href="/" className="shrink-0 rounded-control" aria-label={`${BRAND.name} home`}>
           <Logo />
         </Link>
       }

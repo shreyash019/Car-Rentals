@@ -32,7 +32,7 @@ async function bookCar(page: Page) {
   await expect(page.getByText(/Bring your original driving licence/)).toBeVisible();
 }
 
-test("a self-drive rental from the search to the deposit on the receipt", async ({ page }) => {
+test("a self-drive rental from the search to the deposit on the receipt", { tag: "@main" }, async ({ page }) => {
   await bookCar(page);
   await carsComeBack(page, "Damaged");
   for (let i = 0; i < 5; i++) await inDemoControls(page, moveForward);
@@ -58,7 +58,7 @@ test("a rejected licence is sent again, approved, and then the car can be booked
   await page.goto(`/self-drive/vehicle-14?${TIMES}`);
   await actAs(page, "Customer: Nisha Thomas");
   await page.getByRole("link", { name: "Send your licence" }).click();
-  await expect(page.getByText(/The photo is blurred/)).toBeVisible();
+  await expect(page.getByRole("status").getByText(/The photo is blurred/)).toBeVisible();
   await page.getByLabel(/Photo or scan/).setInputFiles({ name: "sample.png", mimeType: "image/png", buffer: Buffer.from("sample") });
   await page.getByRole("button", { name: "Send licence" }).click();
   await expect(page.getByText(/sample\.png/)).toBeVisible();

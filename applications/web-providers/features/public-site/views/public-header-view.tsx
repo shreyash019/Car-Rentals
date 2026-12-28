@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AppHeader, Badge, Logo, ThemeToggle, ZoneLink, buttonVariants } from "@car-rentals/ui";
+import { AppHeader, BRAND, Badge, Logo, ThemeToggle, ZoneLink, buttonVariants } from "@car-rentals/ui";
 
 /** `homeHref`: the pages of the person who is logged in. */
 export function PublicHeaderView({ homeHref }: { homeHref?: string }) {
@@ -7,7 +7,7 @@ export function PublicHeaderView({ homeHref }: { homeHref?: string }) {
     <AppHeader
       sticky
       brand={
-        <Link href="/" className="shrink-0 rounded-control" aria-label="Home">
+        <Link href="/" className="shrink-0 rounded-control" aria-label={`${BRAND.name} home`}>
           <Logo />
         </Link>
       }

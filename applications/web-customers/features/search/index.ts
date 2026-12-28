@@ -1,7 +1,6 @@
 export { CabSearchForm } from "./containers/cab-search-form";
 export { HourlySearchBar } from "./containers/hourly-search-bar";
-export { HourlySearchForm } from "./containers/hourly-search-form";
-export { SelfDriveSearchForm } from "./containers/self-drive-search-form";
+export { HourlySearchForm, SelfDriveSearchForm } from "./containers/lazy-search-forms";
 export { SelfDriveSearchBar } from "./containers/self-drive-search-bar";
 export { HomeSearch } from "./containers/home-search";
 export { SearchFormSkeleton } from "./views/search-form-frame";

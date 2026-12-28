@@ -39,7 +39,7 @@ export function EarningsView({ note, emptyNote, next, paid, payouts, earnings, l
           ]}
         />
       </section>
-      <section ref={listRef} aria-labelledby="earnings" className="flex scroll-mt-24 flex-col gap-4">
+      <section ref={listRef} aria-labelledby="earnings" className="flex scroll-mt-8 flex-col gap-4">
         <h2 id="earnings" className="text-h3">
           Earnings by booking
         </h2>

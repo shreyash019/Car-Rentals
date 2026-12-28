@@ -18,9 +18,9 @@ describe("search service", () => {
     const options = await services().search.getOptions();
     expect(options.earliestStart).toBe("2027-01-10T12:30");
     expect(options.places.length).toBeGreaterThan(5);
-    expect(options.centres).toHaveLength(6);
     expect(options.lengths.map((l) => l.label)).toEqual(expect.arrayContaining(["1 hour", "1.5 hours", "24 hours (1 day)", "2 days", "30 days"]));
     expect(new Set(options.lengths.map((l) => l.id)).size).toBe(options.lengths.length);
+    expect(await services().search.getCentreOptions()).toMatchObject({ earliestStart: "2027-01-10T12:30", centres: { length: 6 } });
   });
 
   it("finds cab prices for a trip", async () => {

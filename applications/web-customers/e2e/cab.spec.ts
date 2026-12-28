@@ -25,7 +25,7 @@ async function finishTrip(page: Page) {
   }
 }
 
-test("a cab trip from the home page to the rating", async ({ page }) => {
+test("a cab trip from the home page to the rating", { tag: "@main" }, async ({ page }) => {
   await page.goto("/");
   for (const [field, place] of [["Pickup", "New Delhi Railway Station"], ["Drop", "Khan Market"]] as const) {
     await page.getByRole("combobox", { name: field }).first().fill(place);

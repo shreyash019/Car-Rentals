@@ -2,7 +2,7 @@
 
 import { useHourlySearchBar } from "../hooks/use-search-bar";
 import { SearchBarView } from "../views/search-bar-view";
-import { HourlySearchForm } from "./hourly-search-form";
+import { HourlySearchForm } from "./lazy-search-forms";
 
 /** Search above the hourly prices. */
 export function HourlySearchBar() {

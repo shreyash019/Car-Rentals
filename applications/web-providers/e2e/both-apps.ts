@@ -10,7 +10,12 @@ export const test = base.extend({
   context: async ({ context }, runTest) => {
     await context.route(/\/providers(\/|\?|$)/, async (route) => {
       const { pathname, search } = new URL(route.request().url());
-      await route.fulfill({ response: await route.fetch({ url: `${PARTNER_APP}${pathname}${search}` }) });
+      try {
+        await route.fulfill({ response: await route.fetch({ url: `${PARTNER_APP}${pathname}${search}` }) });
+      } catch {
+        // The page was left before the answer came. If the page still needs it, the test fails there.
+        await route.abort().catch(() => undefined);
+      }
     });
     await runTest(context);
   },

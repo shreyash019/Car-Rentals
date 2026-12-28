@@ -3,8 +3,7 @@
 import { Tabs } from "@car-rentals/ui";
 import { HOME_TAB_CLASSES, HomeTabLabel } from "../views/home-tabs";
 import { CabSearchForm } from "./cab-search-form";
-import { HourlySearchForm } from "./hourly-search-form";
-import { SelfDriveSearchForm } from "./self-drive-search-form";
+import { HourlySearchForm, SelfDriveSearchForm } from "./lazy-search-forms";
 
 const TABS = [
   { value: "cab", label: <HomeTabLabel mode="cab" />, content: <CabSearchForm /> },

@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderAt } from "@car-rentals/web-kit/testing";
 import ErrorPage from "@/app/error";
 import { services } from "@/lib/services";
-import { CancellationPolicy, Help, Offers, Pricing, PrivacyPolicy, Terms } from ".";
+import { CancellationPolicy, CommonQuestions, Help, Offers, Pricing, PrivacyPolicy, Terms } from ".";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -48,6 +48,12 @@ describe("information pages", () => {
     expect(screen.getByText("What if no driver is free?")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Cancellation policy" }).getAttribute("href")).toBe("/cancellation-policy");
   });
+});
+
+it("repeats the common questions on the home page", () => {
+  const { container } = renderAt("/", <CommonQuestions />);
+  expect(container.querySelectorAll("details")).toHaveLength(5);
+  expect(screen.getByText("When do I pay for a cab?")).toBeTruthy();
 });
 
 describe("unexpected error", () => {

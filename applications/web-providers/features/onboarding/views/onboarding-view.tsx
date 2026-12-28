@@ -25,9 +25,9 @@ export function AccountStepView({ form, isDemo }: { form: ReturnType<typeof useA
       footer={
         <span>
           Already a partner?{" "}
-          <Link href="/login" className="link">
+          <ZoneLink zone="customers" href="/login?next=%2Fproviders%2Fdashboard" className="link">
             Log in
-          </Link>
+          </ZoneLink>
         </span>
       }
     >

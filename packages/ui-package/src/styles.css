@@ -169,6 +169,11 @@
   --deep-hover: var(--indigo-700);
   --deep-foreground: var(--gray-0);
 
+  --strong-subtle: color-mix(in oklab, var(--navy-200) 60%, var(--gray-0));
+  --strong-subtle-foreground: var(--navy-600);
+  --deep-subtle: var(--indigo-50);
+  --deep-subtle-foreground: var(--indigo-600);
+
   --info: var(--brand-600); /* info banners, "Free cancellation" (brand blue) */
   --info-foreground: var(--gray-0);
   --info-subtle: var(--brand-50);
@@ -244,6 +249,11 @@
 
     --highlight-subtle: var(--pink-950);
     --highlight-subtle-foreground: var(--pink-200);
+
+    --strong-subtle: var(--navy-950);
+    --strong-subtle-foreground: var(--navy-200);
+    --deep-subtle: color-mix(in oklab, var(--indigo-600) 45%, var(--gray-950));
+    --deep-subtle-foreground: var(--indigo-300);
 
     --info-subtle: var(--brand-950);
     --info-subtle-foreground: var(--brand-300);
@@ -321,10 +331,14 @@
 
   --color-strong: var(--strong);
   --color-strong-foreground: var(--strong-foreground);
+  --color-strong-subtle: var(--strong-subtle);
+  --color-strong-subtle-foreground: var(--strong-subtle-foreground);
 
   --color-deep: var(--deep);
   --color-deep-hover: var(--deep-hover);
   --color-deep-foreground: var(--deep-foreground);
+  --color-deep-subtle: var(--deep-subtle);
+  --color-deep-subtle-foreground: var(--deep-subtle-foreground);
 
   --color-info: var(--info);
   --color-info-foreground: var(--info-foreground);
@@ -776,6 +790,49 @@ html:has([data-sticky-header]) {
 @utility tone-callout-subtle {
   background-color: var(--callout-subtle);
   color: var(--callout-subtle-foreground);
+}
+@utility tone-strong-subtle {
+  background-color: var(--strong-subtle);
+  color: var(--strong-subtle-foreground);
+}
+@utility tone-deep-subtle {
+  background-color: var(--deep-subtle);
+  color: var(--deep-subtle-foreground);
+}
+
+/* Each area has its own color, so people see where they are. Set by the `area` prop of AppHeader and
+   ConsoleLayout. tone-area and tone-area-subtle use it, and are brand blue without an area. */
+@utility area-partner {
+  --area: var(--deep);
+  --area-foreground: var(--deep-foreground);
+  --area-subtle: var(--deep-subtle);
+  --area-subtle-foreground: var(--deep-subtle-foreground);
+}
+@utility area-driver {
+  --area: var(--accent);
+  --area-foreground: var(--accent-foreground);
+  --area-subtle: var(--warning-subtle);
+  --area-subtle-foreground: var(--warning-subtle-foreground);
+}
+@utility area-admin {
+  --area: var(--strong);
+  --area-foreground: var(--strong-foreground);
+  --area-subtle: var(--strong-subtle);
+  --area-subtle-foreground: var(--strong-subtle-foreground);
+}
+@utility area-centre {
+  --area: var(--sky);
+  --area-foreground: var(--sky-foreground);
+  --area-subtle: var(--sky);
+  --area-subtle-foreground: var(--sky-foreground);
+}
+@utility tone-area {
+  background-color: var(--area, var(--primary));
+  color: var(--area-foreground, var(--primary-foreground));
+}
+@utility tone-area-subtle {
+  background-color: var(--area-subtle, var(--primary-subtle));
+  color: var(--area-subtle-foreground, var(--primary-subtle-foreground));
 }
 
 /* --------------------------------------------------------------------------
@@ -1654,6 +1711,79 @@ html:has([data-sticky-header]) {
     animation-range: entry 0% cover 35%;
   }
 }
+/* Moves up into its place. Unlike fx-scroll-reveal it never fades, so the text can be read at any moment.
+   Distance: [--fx-rise:4rem]. Give columns different distances to let them arrive one after another. */
+@keyframes fx-scroll-rise {
+  from {
+    transform: translateY(var(--fx-rise, 2.5rem));
+  }
+}
+@utility fx-scroll-rise {
+  @supports (animation-timeline: view()) {
+    /* backwards: once in place, the element is free for hover effects. */
+    animation: fx-scroll-rise linear backwards;
+    animation-timeline: view();
+    animation-range: entry 0% entry 90%;
+  }
+}
+
+/* ---- Cars (CarIllustration and CarScene). Wheels turn as far as the car moves: 360 degrees = 2 x pi x radius ---- */
+@keyframes fx-car-drive-in {
+  from {
+    transform: translateX(-900px); /* units of the scene */
+  }
+}
+@keyframes fx-car-wheels {
+  from {
+    transform: rotate(var(--fx-car-turn, -1753deg));
+  }
+}
+/* Used by <CarScene drive>: comes in from the left once, and stops. */
+@utility fx-car-drive-in {
+  animation: fx-car-drive-in 2.6s cubic-bezier(0.16, 0.7, 0.3, 1) backwards;
+  & [data-car-wheel] {
+    animation: fx-car-wheels 2.6s cubic-bezier(0.16, 0.7, 0.3, 1) backwards;
+  }
+}
+/* On a card or link: the car inside rolls forward a little on hover or focus. */
+@utility fx-car-roll {
+  & [data-car],
+  & [data-car-wheel] {
+    transition: transform 600ms var(--ease-standard);
+  }
+  &:hover,
+  &:focus-within {
+    & [data-car] {
+      transform: translateX(6%);
+    }
+    & [data-car-wheel] {
+      transform: rotate(54deg);
+    }
+  }
+}
+/* The car drives from left to right while the page scrolls. Around one full-width element with the car at its right end.
+   Set the car's width with [--fx-car-width:9rem]. */
+@keyframes fx-car-along {
+  from {
+    transform: translateX(calc(-100% + var(--fx-car-width, 8rem)));
+  }
+}
+@utility fx-car-scroll {
+  @supports (animation-timeline: view()) {
+    view-timeline: --fx-car-scroll;
+    & > * {
+      animation: fx-car-along linear backwards;
+      animation-timeline: --fx-car-scroll;
+      animation-range: entry 100% cover 65%;
+    }
+    & [data-car-wheel] {
+      animation: fx-car-wheels linear backwards;
+      animation-timeline: --fx-car-scroll;
+      animation-range: entry 100% cover 65%;
+    }
+  }
+}
+
 /* Reading-progress bar pinned to the top of the page: <div class="fx-scroll-progress" /> */
 @utility fx-scroll-progress {
   display: none;

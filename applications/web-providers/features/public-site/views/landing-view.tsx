@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BRAND, Badge, Card, ZoneLink, buttonVariants } from "@car-rentals/ui";
+import { BRAND, Badge, Card, ZoneLink, buttonVariants, cn } from "@car-rentals/ui";
 
 const STEPS = [
   { title: "Create your account", body: "Tell us about your business and add your registration." },
@@ -11,27 +11,27 @@ export function LandingView() {
   return (
     <>
       <main className="flex-1">
-        <section className="tone-strong">
+        <section className="tone-deep">
           <div className="page-container section stack items-start">
             <h1 className="max-w-3xl">Grow your rental business with {BRAND.name}</h1>
             <p className="max-w-2xl text-body-lg">Reach more customers, fill empty days and get paid every week.</p>
             <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-              {/* The background is dark blue in both themes, so the button is light in both. */}
+              {/* The background is dark in both themes, so the button is light in both. */}
               <Link
                 href="/onboarding"
-                className={buttonVariants({ size: "lg", className: "bg-strong-foreground text-strong hover:bg-strong-foreground/90" })}
+                className={cn(buttonVariants({ size: "lg" }), "bg-deep-foreground text-deep hover:bg-deep-foreground/90")}
               >
                 Become a partner
               </Link>
-              <Link href="/login" className="font-medium underline underline-offset-4">
+              <ZoneLink zone="customers" href="/login?next=%2Fproviders%2Fdashboard" className="font-medium underline underline-offset-4">
                 Log in
-              </Link>
+              </ZoneLink>
             </div>
             <p>
               Do you drive for a partner?{" "}
-              <Link href="/login?next=%2Fdriver" className="font-medium underline underline-offset-4">
+              <ZoneLink zone="customers" href="/login?next=%2Fproviders%2Fdriver" className="font-medium underline underline-offset-4">
                 Driver log in
-              </Link>
+              </ZoneLink>
             </p>
           </div>
         </section>
@@ -42,7 +42,7 @@ export function LandingView() {
             {STEPS.map(({ title, body }, i) => (
               <li key={title}>
                 <Card className="stack h-full gap-2">
-                  <Badge tone="highlight" className="self-start">
+                  <Badge tone="deep" className="self-start">
                     Step {i + 1}
                   </Badge>
                   <h3>{title}</h3>

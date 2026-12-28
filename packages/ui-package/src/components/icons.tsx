@@ -165,3 +165,7 @@ export const FuelIcon = createIcon(
   </>,
 );
 export const ArrowRightIcon = createIcon("ArrowRightIcon", <><path d="M5 12h14" /><path d="m13 6 6 6-6 6" /></>);
+export const ShieldCheckIcon = createIcon("ShieldCheckIcon", <><path d="M12 22s8-3.6 8-10V5l-8-3-8 3v7c0 6.4 8 10 8 10" /><path d="m9 12 2 2 4-4" /></>);
+export const TagIcon = createIcon("TagIcon", <><path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z" /><path d="M7.5 7.5h.01" /></>);
+export const MapPinIcon = createIcon("MapPinIcon", <><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0" /><circle cx="12" cy="10" r="3" /></>);
+export const RefundIcon = createIcon("RefundIcon", <><path d="M3 7v6h6" /><path d="M21 17a9 9 0 0 0-15-6.7L3 13" /></>);

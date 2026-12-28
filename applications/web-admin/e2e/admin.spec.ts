@@ -29,8 +29,7 @@ test("an admin approves a new partner and a car, and a customer finds it", { tag
   await actAs(page, "Not logged in");
   await page.goto("/admin/partners/verify");
   await page.getByRole("link", { name: "Log in" }).click();
-  await page.getByRole("button", { name: "Fill in a sample login" }).click();
-  await page.getByRole("button", { name: "Log in" }).click();
+  await page.getByRole("button", { name: "Admin: Maya" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Checks" })).toBeVisible();
   for (const name of ["Jaguar XE", "Coastal Drives"]) {
     await openFromMenu(page, "Checks");
@@ -143,4 +142,32 @@ test("centre staff find the way to their desk, and customers see nothing", async
   await actAs(page, "Customer: Priya Sharma");
   await expect(page.getByText("You're logged in as Priya Sharma")).toBeVisible();
   await expect(page.getByRole("link", { name: "Checks" })).toHaveCount(0);
+});
+
+test("one login opens the right pages for every role", { tag: "@main" }, async ({ page }) => {
+  for (const [person, title] of [
+    ["Partner: Asha", "Dashboard"],
+    ["Driver: Arjun", "Your day"],
+    ["Admin: Maya", "Overview"],
+    ["Centre staff: Rahul", "Centre desk"],
+  ] as const) {
+    await page.goto("/login");
+    await page.getByRole("button", { name: person }).click();
+    await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+    await page.getByRole("banner").getByRole("button", { name: person.split(": ")[1] }).click();
+    await page.getByRole("menuitem", { name: "Log out" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Log in" })).toBeVisible();
+  }
+});
+
+test("someone with the wrong account changes it and comes back", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByRole("button", { name: "Partner: Asha" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible();
+  await page.goto("/admin/audit");
+  await expect(page.getByText("You're logged in as Asha Verma")).toBeVisible();
+  await page.getByRole("button", { name: "Use another account" }).click();
+  await expect(page.getByText("To open the admin pages, use an admin account.")).toBeVisible();
+  await page.getByRole("button", { name: "Admin: Maya" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "History" })).toBeVisible();
 });

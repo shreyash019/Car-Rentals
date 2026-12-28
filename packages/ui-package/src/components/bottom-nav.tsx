@@ -34,7 +34,7 @@ export function BottomNav({ items, currentHref, label = "Main menu", className }
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "flex min-h-14 items-center justify-center border-t-2 px-1 text-center text-small transition-colors outline-none data-focus-visible:focus-halo",
-                  active ? "border-link font-semibold text-link" : "border-transparent text-muted-foreground hover:text-foreground",
+                  active ? "tone-area-subtle border-[var(--area,var(--link))] font-semibold" : "border-transparent text-muted-foreground hover:text-foreground",
                 )}
               >
                 {item.label}

@@ -22,11 +22,24 @@ has a light/dark toggle, and copies a class name when you click its label.
 
 **How the customer app looks:**
 
-- White or very light grey backgrounds, with at most **one** dark section on a page.
+- Sections change between white and a band of brand color (`bg-sky`, `bg-primary-subtle`), with at most **one** dark section on a page. Page titles stand on a `tone-sky` band.
 - Blue is the only color for main buttons. Pink is only for offers.
 - Cards are only for things people choose. Use space and dividers for the rest.
-- No `StarField`, `fx-bg-aurora`, gradient text or looping animations. The only thing that keeps moving is the car on the map. (Loading placeholders may pulse.)
+- Things move once, or because someone scrolls or points at them: cars drive in, roll forward and follow the page. No looping animations, `StarField`, `fx-bg-aurora` or gradient text. The only thing that keeps moving is the car on the map. (Loading placeholders may pulse.)
 - The main action is visible without scrolling at 1280×800 and 390×844.
+
+**Each area has its own color**, so people always see where they are. Main buttons stay blue everywhere.
+
+| Area | Color | `area` |
+|---|---|---|
+| Customers | Blue | none |
+| Partners | Indigo | `partner` |
+| Drivers | Gold | `driver` |
+| Admins | Navy | `admin` |
+| Centre staff | Sky | `centre` |
+
+Set it once on `ConsoleLayout` or `AppHeader`. It colors the line at the top and the open menu item. Use `<Badge tone="area">`, `tone-area` or `tone-area-subtle`
+for your own parts inside. Without an area these are brand blue.
 
 Pages should only use the classes and components listed below. If you need something that
 isn't here, add it to this package first; don't hard-code it in a page.
@@ -131,6 +144,9 @@ sites don't define them.
 | `tone-callout` | Orange background, dark text |
 | `tone-sky` | Sky background, navy text |
 | `tone-rating` | Gold background, dark text |
+| `tone-strong-subtle` | Light navy background, navy text |
+| `tone-deep-subtle` | Light indigo background, indigo text |
+| `tone-area` / `tone-area-subtle` | Color of the area (see the start of this page) |
 
 ```tsx
 <div className="tone-accent rounded-card p-gutter">Weekend offer: 20% off SUVs</div>
@@ -321,7 +337,17 @@ the UI Kit app. They all stop automatically for users who turn on "reduce motion
 |---|---|
 | `fx-scroll-reveal` | Fades up as it scrolls into view |
 | `fx-scroll-scale` | Grows in as it scrolls into view |
+| `fx-scroll-rise` | Moves up into place without fading, so its text can always be read. Distance: `[--fx-rise:4rem]` |
 | `fx-scroll-progress` | Reading-progress bar pinned to the top: `<div className="fx-scroll-progress fx-grad-brand" />` |
+
+**Cars** (for `CarIllustration`; the wheels turn as far as the car moves)
+
+| Class | What it does |
+|---|---|
+| `fx-car-roll` | On a card or link: the car inside rolls forward a little on hover or focus |
+| `fx-car-scroll` | The car drives from left to right while the page scrolls. Put it around one full-width element with the car at its right end, and set `[--fx-car-width:9rem]` |
+
+`<CarScene drive>` drives the car in from the left once.
 
 **More text**
 
@@ -466,6 +492,7 @@ Our own car drawings, in theme colors. `type` is `HATCHBACK`, `SEDAN`, `SUV` or 
 <CarIllustration type="SUV" label="Grey SUV" />      // with a text for screen readers
 <CarScene type="SEDAN" />                            // the car on a city street, fills its box like a photo
 <CarScene type="SUV" place="home" />                 // in front of a house
+<CarScene type="SEDAN" drive />                      // the car drives in once: for the main picture of a page
 <CarPicture type="SUV" photo={car.photo} />          // 16:9 picture of a card: the photo, or the drawing without one
 ```
 
@@ -474,7 +501,7 @@ Leave out `label` when the name of the car is next to the drawing. Use `CarScene
 
 ### AppHeader
 
-`navAlign="start"` puts the links next to the logo, `"end"` (default) next to the buttons on the right.
+`area` gives the header the color of a part of the product. `navAlign="start"` puts the links next to the logo, `"end"` (default) next to the buttons on the right.
 
 ### ThemeToggle
 
@@ -651,7 +678,7 @@ Page frame for the partner and admin apps: a sidebar on large screens, a menu dr
 Paths don't include the app's basePath; `UIProvider` adds it.
 
 ```tsx
-<ConsoleLayout badge={<Badge>Admin</Badge>} sections={sections} currentHref={usePathname()}>
+<ConsoleLayout area="admin" badge={<Badge tone="area">Admin</Badge>} sections={sections} currentHref={usePathname()}>
   {children}
 </ConsoleLayout>
 ```

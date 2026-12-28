@@ -87,9 +87,12 @@ function Wheel({ x, y, r }: { x: number; y: number; r: number }) {
       <circle r={r + 3} fill="var(--car-tyre)" opacity="0.55" />
       <circle r={r} fill="var(--car-tyre)" />
       <circle r={r * 0.66} fill="var(--car-rim)" />
-      {SPOKES.map((angle) => (
-        <path key={angle} transform={`rotate(${angle})`} d={`M-2.6 -${r * 0.56}L2.6 -${r * 0.56}L1.3 -4L-1.3 -4Z`} fill="var(--car-tyre)" opacity="0.45" />
-      ))}
+      {/* Turned by the fx-car-* classes. */}
+      <g data-car-wheel="">
+        {SPOKES.map((angle) => (
+          <path key={angle} transform={`rotate(${angle})`} d={`M-2.6 -${r * 0.56}L2.6 -${r * 0.56}L1.3 -4L-1.3 -4Z`} fill="var(--car-tyre)" opacity="0.45" />
+        ))}
+      </g>
       <circle r="2.6" fill="var(--car-tyre)" opacity="0.7" />
     </g>
   );
@@ -137,6 +140,7 @@ export function CarIllustration({ type, label, className }: CarIllustrationProps
       aria-label={label}
       aria-hidden={label ? undefined : true}
       focusable="false"
+      data-car=""
       className={cn("h-auto w-full", className)}
     >
       <CarShape type={type} />
@@ -162,9 +166,9 @@ export function CarPicture({ type, photo, className }: CarPictureProps) {
   );
 }
 
-/** x, width and height of the houses behind the street. */
-const FAR: [number, number, number][] = [[-20, 90, 150], [64, 58, 210], [118, 84, 130], [208, 52, 240], [256, 78, 176], [340, 62, 226], [398, 92, 140], [486, 54, 198], [536, 124, 158]];
-const NEAR: [number, number, number][] = [[-30, 96, 92], [90, 74, 122], [184, 104, 76], [318, 80, 112], [428, 66, 84], [520, 88, 128], [604, 60, 90]];
+/** x, width and height of the houses behind the street. Those left of 0 show only with `overflow-visible`. */
+const FAR: [number, number, number][] = [[-600, 86, 168], [-528, 60, 224], [-452, 92, 142], [-346, 56, 206], [-276, 84, 160], [-178, 60, 232], [-104, 72, 172], [-20, 90, 150], [64, 58, 210], [118, 84, 130], [208, 52, 240], [256, 78, 176], [340, 62, 226], [398, 92, 140], [486, 54, 198], [536, 124, 158]];
+const NEAR: [number, number, number][] = [[-620, 80, 112], [-508, 100, 78], [-380, 72, 124], [-280, 92, 90], [-152, 84, 116], [-30, 96, 92], [90, 74, 122], [184, 104, 76], [318, 80, 112], [428, 66, 84], [520, 88, 128], [604, 60, 90]];
 const GROUND_Y = 350;
 
 function Houses({ houses, color, windows }: { houses: typeof FAR; color: string; windows?: boolean }) {
@@ -219,11 +223,16 @@ export type CarSceneProps = {
   type: CarType;
   /** What is behind the car. Default "city". */
   place?: "city" | "home";
+  /** The car drives in from the left once, and stops. For the main picture of a page. */
+  drive?: boolean;
   className?: string;
 };
 
-/** A car on a street. Fills its box like a photo with object-cover, so it can stand in for a missing one. */
-export function CarScene({ type, place = "city", className }: CarSceneProps) {
+/**
+ * A car on a street. Fills its box like a photo with object-cover, so it can stand in for a missing one.
+ * With `overflow-visible`, the city, the sky and the road go on to the left of the box.
+ */
+export function CarScene({ type, place = "city", drive = false, className }: CarSceneProps) {
   return (
     <svg viewBox="0 0 640 480" preserveAspectRatio="xMidYMax slice" fill="none" aria-hidden="true" focusable="false" className={cn("size-full", className)}>
       {/* Much higher than the picture: a tall box shows sky there. */}
@@ -233,9 +242,12 @@ export function CarScene({ type, place = "city", className }: CarSceneProps) {
       <rect x="-640" y={GROUND_Y} width="1920" height="26" fill="var(--scene-ground)" />
       <rect x="-640" y={GROUND_Y + 26} width="1920" height="140" fill="var(--scene-road)" />
       <path d="M-640 452H1280" stroke="var(--gray-0)" strokeWidth="5" strokeDasharray="46 34" opacity="0.55" />
-      <svg x="110" y="272" width="420" height="148.4" viewBox="0 0 300 106">
-        <CarShape type={type} />
-      </svg>
+      {/* A group, because a transform on an inner <svg> doesn't work in every browser. */}
+      <g className={drive ? "fx-car-drive-in" : undefined}>
+        <svg x="110" y="272" width="420" height="148.4" viewBox="0 0 300 106">
+          <CarShape type={type} />
+        </svg>
+      </g>
     </svg>
   );
 }

@@ -8,17 +8,19 @@ type PageMainProps = {
   children: ReactNode;
 };
 
-/** Frame of a normal page: a small title, and the content close to it. */
+/** Frame of a normal page: the title on a band of color, and the content below it. */
 export function PageMain({ title, intro, children }: PageMainProps) {
   return (
-    <main className="page-container flex flex-1 flex-col gap-6 py-6 lg:py-8">
+    <main className="flex flex-1 flex-col">
       {title && (
-        <div className="flex flex-col gap-1">
-          <h1 className="text-h2">{title}</h1>
-          {intro && <p className="text-muted-foreground">{intro}</p>}
+        <div className="tone-sky print:bg-transparent">
+          <div className="page-container flex flex-col gap-1 py-6">
+            <h1 className="text-h2">{title}</h1>
+            {intro && <p>{intro}</p>}
+          </div>
         </div>
       )}
-      {children}
+      <div className="page-container flex flex-1 flex-col gap-6 py-6 lg:py-8">{children}</div>
     </main>
   );
 }

@@ -45,7 +45,7 @@ export function SideNav({ sections, currentHref, onNavigate, label = "Main menu"
                     aria-current={active ? "page" : undefined}
                     className={cn(
                       "flex min-h-10 items-center gap-3 rounded-control px-3 py-2 text-small transition-colors data-focus-visible:focus-halo",
-                      active ? "tone-primary-subtle font-medium" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                      active ? "tone-area-subtle font-medium" : "text-muted-foreground hover:bg-muted hover:text-foreground",
                       classNames.link,
                     )}
                   >

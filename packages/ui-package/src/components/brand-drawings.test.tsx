@@ -37,7 +37,23 @@ describe("car drawings", () => {
   });
 });
 
+describe("moving cars", () => {
+  it("drives in only when it is asked to, and every wheel can turn", () => {
+    const { container, rerender } = render(<CarScene type="SEDAN" />);
+    expect(container.querySelector(".fx-car-drive-in")).toBeNull();
+    rerender(<CarScene type="SEDAN" drive />);
+    expect(container.querySelectorAll(".fx-car-drive-in [data-car-wheel]")).toHaveLength(2);
+  });
+});
+
 describe("AppHeader", () => {
+  it("has the color of its area", () => {
+    const { container, rerender } = render(<AppHeader area="driver" actions={null} />);
+    expect(container.querySelector("header")?.className).toContain("area-driver");
+    rerender(<AppHeader actions={null} />);
+    expect(container.querySelector("header")?.className).not.toContain("area-");
+  });
+
   it.each(["start", "end"] as const)("shows the links once with navAlign=%s", (navAlign) => {
     render(<AppHeader navAlign={navAlign} nav={<a href="/cab">Cab</a>} actions={null} />);
     expect(screen.getAllByRole("link", { name: "Cab" })).toHaveLength(1);

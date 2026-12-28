@@ -30,11 +30,10 @@ const GROUPS = [
   },
 ];
 
-/** Pages of the partner app. */
-const PARTNER_LINKS = [
-  { href: "/", label: "List your cars" },
-  { href: "/login", label: "Partner log in" },
-  { href: "/login?next=%2Fdriver", label: "Driver log in" },
+/** The one login, and the page to open after it. */
+const PARTNER_LOGINS = [
+  { href: "/login?next=%2Fproviders%2Fdashboard", label: "Partner log in" },
+  { href: "/login?next=%2Fproviders%2Fdriver", label: "Driver log in" },
 ];
 
 const LINK = "fx-underline text-muted-foreground hover:text-foreground";
@@ -69,11 +68,16 @@ const Footer = () => {
             </LinkGroup>
           ))}
           <LinkGroup title="Partners">
-            {PARTNER_LINKS.map(({ href, label }) => (
+            <li>
+              <ZoneLink zone="providers" href="/" className={LINK}>
+                List your cars
+              </ZoneLink>
+            </li>
+            {PARTNER_LOGINS.map(({ href, label }) => (
               <li key={href}>
-                <ZoneLink zone="providers" href={href} className={LINK}>
+                <Link href={href} className={LINK}>
                   {label}
-                </ZoneLink>
+                </Link>
               </li>
             ))}
           </LinkGroup>
